@@ -40,10 +40,10 @@ Route-group names in parentheses (`(auth)`, `(provider)`, `(admin)`, `(errors)`)
 | | `/register-provider` | Provider business registration (`POST /api/auth/register/provider`) |
 | | `/forgot-password`, `/reset-password` | Explain that password recovery is not available in the current backend |
 | **Provider Workspace** | `/provider/dashboard` | Backend metrics and booking analytics (booking charts use at most the first 100 records) |
-| | `/provider/creative-spaces` | Studio & darkroom CRUD, device image uploads, and single/bulk availability slot management (`/api/provider/spaces`, `/images`, `/availability`) |
-| | `/provider/equipment` | **3 tabs:**<br>1. **Equipment:** CRUD studio/darkroom gear (`/api/provider/equipment`)<br>2. **Darkroom Chemicals:** CRUD consumables, low-stock alerts, and stock movement adjustments (`/api/provider/chemicals`, `/stock-adjustments`)<br>3. **Maintenance Schedule:** CRUD maintenance logs for studios, darkrooms, and equipment (`/api/provider/maintenance`) |
+| | `/provider/creative-spaces` | Studio & darkroom CRUD, URL & device image uploads, and single/bulk availability slot management (`AVAILABLE`, `BLOCKED`, `CLOSED`) (`/api/provider/spaces`, `/images`, `/images/upload`, `/availability`) |
+| | `/provider/equipment` | **3 tabs:**<br>1. **Equipment:** CRUD studio/darkroom gear, equipment image upload/delete (`/image`), and single/bulk availability management (`/api/provider/equipment`, `/{id}/availability`)<br>2. **Darkroom Chemicals:** CRUD consumables, chemical image upload/delete (`/image`), low-stock alerts, and stock movement adjustments (`/api/provider/chemicals`, `/stock-adjustments`)<br>3. **Maintenance Schedule:** CRUD maintenance logs for studios, darkrooms, and equipment (`/api/provider/maintenance`) |
 | | `/provider/packages` | **2 tabs:**<br>1. **Service Packages:** CRUD packages and attach/remove package items across `STUDIO`, `DARKROOM`, `EQUIPMENT`, `CHEMICAL`, and `SERVICE` (`/api/provider/service-packages`, `/{id}/items`)<br>2. **Standalone Services:** CRUD add-on services (`/api/provider/services`) |
-| | `/provider/reservations` | Reservation queue, booking approval/rejection (`PATCH /decision`), resource schedule allocations, and slot reallocation (`/api/provider/bookings`, `/{id}/allocations`) |
+| | `/provider/reservations` | Reservation queue with equipment, chemicals & deposit details, segment check-in/check-out (`POST /check-in`, `POST /check-out`), booking cancellation with refund/package restoration summary (`POST /cancel`), resource schedule allocations, and space slot reallocation (`/api/provider/bookings`, `/{id}/allocations`, `/{id}/reallocate`) |
 | | `/provider/settings` | Provider business profile management (`GET / PUT /api/provider/account`), theme & language settings |
 | **Administration** | `/admin/dashboard` | Platform-wide live metrics and operational summary (`GET /api/admin/dashboard`) |
 | | `/users` | User management CRUD and status toggle across `PHOTOGRAPHER`, `PROVIDER`, `EXPERT`, and `ADMIN` (`/api/admin/users`) |
@@ -53,12 +53,26 @@ Route-group names in parentheses (`(auth)`, `(provider)`, `(admin)`, `(errors)`)
 | | `/settings`, `/settings/[section]` | Admin workspace preferences (`profile`, `account`, `appearance`); unsupported sections redirect to profile |
 | **Error Pages** | `/errors/401`, `/errors/403`, `/errors/404` | Dedicated `401 Unauthorized`, `403 Forbidden`, and `404 Not Found` status pages |
 
+## Performance, API Caching & Smart Revalidation
+
+To keep navigation fast and avoid redundant API traffic while keeping data fresh:
+
+- **Transparent GET Response Caching & Request Deduplication** (`src/services/apiCache.ts`, `src/services/httpClient.ts`):
+  - Caches GET responses in memory (30s TTL for lists/details, 45s TTL for dashboards/profiles, capped at 150 entries) and deduplicates concurrent identical requests.
+  - Automatically invalidates related cache prefixes after any `POST`, `PUT`, `PATCH`, or `DELETE` mutation, and clears the cache on logout or `401` responses.
+- **Smart Conditional Revalidation — No Continuous Polling** (`src/shared/hooks/useSmartApiRevalidation.ts`, `src/shared/components/SmartRefreshControl.tsx`):
+  - Never uses continuous `setInterval` polling. Instead, silently checks active route endpoints only on **tab visibility return** (with a 45-second cooldown), **network reconnect (`online`)**, or **manual toolbar refresh**.
+  - Compares content fingerprints (hash of response JSON) before touching the UI. If server data has not changed, the UI is left untouched (zero flicker, no lost tabs, filters, or scroll position).
+  - Background checks suppress global loading overlays and never force-reset open forms or modals: when new data is detected in the background, a compact **"New data" / "Có dữ liệu mới"** button appears in the toolbar so the user applies the already-cached fresh data on demand.
+- **Bundle Optimization** (`next.config.ts`):
+  - Enables `experimental.optimizePackageImports` for `lucide-react` and `recharts` to reduce client bundle size.
+
 ## Technology stack
 
 - **Framework:** Next.js 16.3.8 (App Router, Turbopack)
 - **UI:** React 19.2.8, Tailwind CSS 4, Lucide React
 - **Language:** TypeScript 5
-- **HTTP & State:** Axios, Zustand
+- **HTTP & State:** Axios (with in-memory caching & silent revalidation), Zustand
 - **Charts & QR Codes:** Recharts, `qrcode.react`
 - **API Contract & E2E Verification:** Node.js verification scripts, OpenAPI 3.0 snapshot, and GitHub Actions CI
 
@@ -68,15 +82,16 @@ Route-group names in parentheses (`(auth)`, `(provider)`, `(admin)`, `(errors)`)
 .
 ├── .github/
 │   └── workflows/
-│       └── api-contract.yml         # API contract CI on pushes and pull requests
+│       └── api-contract.yml         # API contract & dashboard tests CI on pushes and pull requests
 ├── api-contract/
 │   ├── openapi.json                 # Checked-in backend OpenAPI snapshot
 │   └── README.md                    # Contract update instructions
 ├── public/                          # Static assets and branding images
 ├── scripts/
 │   ├── check-api-contract.mjs       # Verifies frontend calls & api-tests.http against openapi.json
+│   ├── test-dashboard-aggregates.mjs # Unit tests for admin booking-value & 30-day trend aggregation
 │   ├── update-api-contract.mjs      # Syncs openapi.json from a running backend Swagger endpoint
-│   └── generate-api-test-log.mjs    # Automated 83-step live API E2E test runner & log generator
+│   └── generate-api-test-log.mjs    # Automated live API E2E test runner & log generator
 ├── src/
 │   ├── app/
 │   │   ├── (admin)/                 # Admin workspace routes (/admin/dashboard, /users, /providers, /spaces, /transactions, /settings)
@@ -101,13 +116,13 @@ Route-group names in parentheses (`(auth)`, `(provider)`, `(admin)`, `(errors)`)
 │   │   ├── provider-space/
 │   │   ├── reservation/
 │   │   └── service-package/
-│   ├── services/                    # API base URL resolver, endpoint constants, Axios client, auth token helpers
-│   ├── shared/                      # Shared UI components, workspace shells, RoleGuard, i18n (EN/VI), utilities
+│   ├── services/                    # API base URL resolver, endpoints, Axios client, apiCache, loadingState, auth token helpers
+│   ├── shared/                      # Shared UI components (SmartRefreshControl, Sidebar, etc.), hooks (useSmartApiRevalidation), workspace shells, RoleGuard, i18n (EN/VI)
 │   ├── store/                       # Zustand auth & session store
 │   └── types/                       # Shared TypeScript pagination & common types
 ├── api-test.log                     # Auto-generated execution log from npm run test:api-log
-├── api-tests.http                   # Manually runnable REST Client requests covering all 82 backend operations
-├── next.config.ts                   # API and upload rewrite proxy configuration
+├── api-tests.http                   # Manually runnable REST Client requests covering admin & provider operations
+├── next.config.ts                   # API/upload rewrite proxy & package import optimization
 └── package.json
 ```
 
@@ -173,7 +188,7 @@ The Next.js app supports either **proxying requests** through `/api/*` and `/upl
 ## API testing, logging, and CI
 
 ### 1. Static API contract check (`npm run test:api-contract`)
-Runs locally and in GitHub Actions on every push and pull request. It compares frontend `httpClient` calls and manual requests with the checked-in OpenAPI routes, checks the login request and selected registration, chemical and package request fields. `npm run test:dashboard` also runs in CI. These checks do not replace integration tests of backend behavior. Explicitly listed exceptions cover backend operations outside the admin/provider workspace without manual examples; the checker reports their counts.
+Runs locally and in GitHub Actions on every push and pull request. It compares all frontend `httpClient` calls (86 calls) and manual requests with the checked-in OpenAPI routes (127 operations), checks the login request and selected registration, chemical and package request fields. `npm run test:dashboard` also runs in CI. These checks do not replace integration tests of backend behavior. Explicitly listed exceptions cover backend operations outside the admin/provider workspace without manual examples; the checker reports their counts.
 
 When the backend API changes:
 1. Start the backend locally (`http://localhost:5038/swagger/v1/swagger.json`).
