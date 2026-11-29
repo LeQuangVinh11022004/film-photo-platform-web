@@ -47,13 +47,17 @@ export async function addMyProviderSpaceImage(spaceId: string, imageUrl: string)
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/images`,
 		{ imageUrl },
 	);
-	return response.data;
+	return { ...response.data, imageUrl: providerSpaceImageUrl(response.data.imageUrl) };
 }
 
 export async function listMyProviderSpaceAvailability(spaceId: string, params: { fromDate?: string; toDate?: string } = {}) {
+	const safeParams =
+		params.fromDate && params.toDate && params.fromDate <= params.toDate
+			? { fromDate: params.fromDate, toDate: params.toDate }
+			: {};
 	const response = await httpClient.get<ProviderSpaceAvailability[]>(
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/availability`,
-		{ params },
+		{ params: safeParams },
 	);
 	return response.data;
 }

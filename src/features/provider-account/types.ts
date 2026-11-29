@@ -1,5 +1,6 @@
 export type ProviderAccount = {
 	userId: string;
+	username?: string;
 	businessName: string;
 	businessDescription: string | null;
 	businessAddress: string;

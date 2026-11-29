@@ -21,6 +21,7 @@ export type ProviderChemical = {
 	expiresOn: string | null;
 	status: ProviderChemicalStatus | string;
 	statusNote: string | null;
+	imageUrl?: string | null;
 	createdAt: string;
 	updatedAt: string | null;
 };

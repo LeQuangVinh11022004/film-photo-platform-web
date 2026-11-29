@@ -448,6 +448,22 @@ Content-Type: application/json
 DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/availability/{{equipmentAvailabilityId}}
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
+### Upload provider equipment image (multipart/form-data)
+POST {{baseUrl}}/provider/equipment/{{equipmentId}}/image
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=EquipmentImageBoundary
+
+--EquipmentImageBoundary
+Content-Disposition: form-data; name="file"; filename="equipment.jpg"
+Content-Type: image/jpeg
+
+< ./test-image.jpg
+--EquipmentImageBoundary--
+
+### Delete provider equipment image (permanent)
+DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/image
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
 ### List provider chemicals
 GET {{baseUrl}}/provider/chemicals?page=1&pageSize=10
 Authorization: Bearer {{providerLogin.response.body.$.token}}
@@ -510,6 +526,22 @@ Content-Type: application/json
 
 ### Delete provider chemical (permanent)
 DELETE {{baseUrl}}/provider/chemicals/{{chemicalId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Upload provider chemical image (multipart/form-data)
+POST {{baseUrl}}/provider/chemicals/{{chemicalId}}/image
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=ChemicalImageBoundary
+
+--ChemicalImageBoundary
+Content-Disposition: form-data; name="file"; filename="chemical.jpg"
+Content-Type: image/jpeg
+
+< ./test-image.jpg
+--ChemicalImageBoundary--
+
+### Delete provider chemical image (permanent)
+DELETE {{baseUrl}}/provider/chemicals/{{chemicalId}}/image
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### List provider service packages

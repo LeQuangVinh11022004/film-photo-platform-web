@@ -21,6 +21,7 @@ export type ProviderEquipment = {
 	status: ProviderEquipmentStatus | string;
 	conditionStatus: ProviderEquipmentConditionStatus | string;
 	statusNote: string | null;
+	imageUrl?: string | null;
 	createdAt: string;
 	updatedAt: string | null;
 };
@@ -70,7 +71,7 @@ export type ProviderEquipmentAvailability = {
 	startTime: string;
 	endTime: string;
 	status: ProviderEquipmentAvailabilityStatus;
-	price: number;
+	price: number | null;
 };
 
 export type ProviderEquipmentAvailabilityRequest = {
@@ -78,11 +79,10 @@ export type ProviderEquipmentAvailabilityRequest = {
 	startTime: string;
 	endTime: string;
 	status: string;
-	price: number;
+	price: number | null;
 };
 
 export type ListProviderEquipmentAvailabilityParams = {
 	fromDate?: string;
 	toDate?: string;
 };
-

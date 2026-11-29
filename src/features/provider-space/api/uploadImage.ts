@@ -1,5 +1,6 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
+import { providerSpaceImageUrl } from "../imageUrl";
 import type { ProviderSpaceImage } from "../types";
 
 const maxImageSize = 10 * 1024 * 1024;
@@ -19,5 +20,5 @@ export async function uploadProviderSpaceImage(spaceId: string, file: File) {
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/images/upload`,
 		body,
 	);
-	return response.data;
+	return { ...response.data, imageUrl: providerSpaceImageUrl(response.data.imageUrl) };
 }

@@ -41,12 +41,12 @@ export type ProviderServicePackageItem = {
 	packageId: string;
 	componentType: ProviderPackageComponentType | string;
 	resourceId: string;
-	resourceName: string;
+	resourceName: string | null;
 	quantity: number;
 	stepOrder: number;
 	includedDurationMinutes: number | null;
 	includedChemicalQuantity: number | null;
-	notes: string;
+	notes: string | null;
 };
 
 /** Matches backend ProviderServicePackageItemRequestDTO. */

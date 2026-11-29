@@ -990,13 +990,24 @@ export default function EquipmentPage() {
                         key={item.equipmentId}
                         className="transition-colors hover:bg-[#fcfcfa]">
                         <td className="px-5 py-3.5">
-                          <p className="text-sm font-semibold text-[#292b27]">
-                            {item.name}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[#777973]">
-                            {item.variant ? `${item.variant} · ` : ""}
-                            {item.equipmentId.slice(0, 8)}
-                          </p>
+                          <div className="flex items-center gap-3">
+                            {item.imageUrl && (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="h-9 w-9 shrink-0 rounded-md object-cover border border-[#e0e0da]"
+                              />
+                            )}
+                            <div>
+                              <p className="text-sm font-semibold text-[#292b27]">
+                                {item.name}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[#777973]">
+                                {item.variant ? `${item.variant} · ` : ""}
+                                {item.equipmentId.slice(0, 8)}
+                              </p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           <p className="font-medium text-[#343630]">
@@ -1229,22 +1240,33 @@ export default function EquipmentPage() {
                         key={item.chemicalId}
                         className="transition-colors hover:bg-[#fcfcfa]">
                         <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-semibold text-[#292b27]">
-                              {item.name}
-                            </p>
-                            {item.isLowStock && (
-                              <span
-                                title="Low stock warning"
-                                className="inline-flex items-center gap-1 rounded-full bg-[#f5e4e1] px-2 py-0.5 text-[11px] font-semibold text-[#a34d42]">
-                                <AlertTriangle size={12} /> Low stock
-                              </span>
+                          <div className="flex items-center gap-3">
+                            {item.imageUrl && (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="h-9 w-9 shrink-0 rounded-md object-cover border border-[#e0e0da]"
+                              />
                             )}
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-semibold text-[#292b27]">
+                                  {item.name}
+                                </p>
+                                {item.isLowStock && (
+                                  <span
+                                    title="Low stock warning"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#f5e4e1] px-2 py-0.5 text-[11px] font-semibold text-[#a34d42]">
+                                    <AlertTriangle size={12} /> Low stock
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-[#777973]">
+                                {item.chemicalId.slice(0, 8)}
+                                {item.expiresOn ? ` · Exp: ${item.expiresOn}` : ""}
+                              </p>
+                            </div>
                           </div>
-                          <p className="mt-0.5 text-xs text-[#777973]">
-                            {item.chemicalId.slice(0, 8)}
-                            {item.expiresOn ? ` · Exp: ${item.expiresOn}` : ""}
-                          </p>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           {spaceNameById.get(item.darkroomId) ??
@@ -1577,6 +1599,10 @@ export default function EquipmentPage() {
             setSelectedEquipment(null);
             setManagingAvailabilityEquipment(item);
           }}
+          onUpdated={(updated) => {
+            setSelectedEquipment(updated);
+            setEquipmentReloadKey((k) => k + 1);
+          }}
         />
       )}
 
@@ -1608,6 +1634,10 @@ export default function EquipmentPage() {
           onAdjustStock={(item) => {
             setSelectedChemical(null);
             startAdjustStock(item);
+          }}
+          onUpdated={(updated) => {
+            setSelectedChemical(updated);
+            setChemicalReloadKey((k) => k + 1);
           }}
         />
       )}
