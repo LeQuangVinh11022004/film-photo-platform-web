@@ -4,7 +4,7 @@ export type ProviderServiceStatus = "ACTIVE" | "INACTIVE";
 export type ProviderService = {
 	serviceId: string;
 	name: string;
-	description: string;
+	description: string | null;
 	price: number;
 	status: ProviderServiceStatus | string;
 	createdAt: string | null;

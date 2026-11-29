@@ -1,5 +1,6 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
+import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
 import type { PagedResponse } from "@/types";
 import type {
 	ListProviderEquipmentAvailabilityParams,
@@ -11,21 +12,31 @@ import type {
 	ProviderEquipmentUpdateRequest,
 } from "../types";
 
+const maxImageSize = 10 * 1024 * 1024;
+const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
+	return {
+		...item,
+		imageUrl: item.imageUrl ? providerSpaceImageUrl(item.imageUrl) : null,
+	};
+}
+
 export async function listMyProviderEquipment(params: ListProviderEquipmentParams = {}) {
 	const response = await httpClient.get<PagedResponse<ProviderEquipment>>(endpoints.provider.equipment, { params });
-	return response.data;
+	return { ...response.data, items: response.data.items.map(normalizeEquipment) };
 }
 
 export async function getMyProviderEquipment(equipmentId: string) {
 	const response = await httpClient.get<ProviderEquipment>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}`,
 	);
-	return response.data;
+	return normalizeEquipment(response.data);
 }
 
 export async function createMyProviderEquipment(input: ProviderEquipmentCreateRequest) {
 	const response = await httpClient.post<ProviderEquipment>(endpoints.provider.equipment, input);
-	return response.data;
+	return normalizeEquipment(response.data);
 }
 
 export async function updateMyProviderEquipment(equipmentId: string, input: ProviderEquipmentUpdateRequest) {
@@ -33,20 +44,44 @@ export async function updateMyProviderEquipment(equipmentId: string, input: Prov
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}`,
 		input,
 	);
-	return response.data;
+	return normalizeEquipment(response.data);
 }
 
 export async function deleteMyProviderEquipment(equipmentId: string) {
 	await httpClient.delete(`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}`);
 }
 
+export async function uploadMyProviderEquipmentImage(equipmentId: string, file: File) {
+	if (!allowedImageTypes.has(file.type)) {
+		throw new Error("Choose a JPG, PNG, or WebP image.");
+	}
+	if (file.size > maxImageSize) {
+		throw new Error("Image size must be 10 MB or less.");
+	}
+	const body = new FormData();
+	body.append("file", file, file.name);
+	const response = await httpClient.post<ProviderEquipment>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/image`,
+		body,
+	);
+	return normalizeEquipment(response.data);
+}
+
+export async function deleteMyProviderEquipmentImage(equipmentId: string) {
+	await httpClient.delete(`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/image`);
+}
+
 export async function listMyProviderEquipmentAvailability(
 	equipmentId: string,
 	params: ListProviderEquipmentAvailabilityParams = {},
 ) {
+	const safeParams =
+		params.fromDate && params.toDate && params.fromDate <= params.toDate
+			? { fromDate: params.fromDate, toDate: params.toDate }
+			: {};
 	const response = await httpClient.get<ProviderEquipmentAvailability[]>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/availability`,
-		{ params },
+		{ params: safeParams },
 	);
 	return response.data;
 }
@@ -82,6 +117,3 @@ export async function deleteMyProviderEquipmentAvailability(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/availability/${encodeURIComponent(availabilityId)}`,
 	);
 }
-
-
-

@@ -523,6 +523,12 @@ export default function ReservationsPage() {
                 ["Start time", displayTime(selectedReservation.startTime)],
                 ["End time", displayTime(selectedReservation.endTime)],
                 ["Total amount", formatMoney(selectedReservation.totalAmount)],
+                ...(selectedReservation.depositAmount != null && selectedReservation.depositAmount > 0
+                  ? [[
+                      "Deposit",
+                      `${formatMoney(selectedReservation.depositAmount)}${selectedReservation.depositStatus ? ` (${statusLabel(selectedReservation.depositStatus)})` : ""}`,
+                    ]]
+                  : []),
                 ["Status", statusLabel(selectedReservation.status)],
                 ["Session status", statusLabel(selectedReservation.sessionStatus || "NOT_STARTED")],
                 ["Created at", formatCreatedAt(selectedReservation.createdAt)],
@@ -536,6 +542,18 @@ export default function ReservationsPage() {
               ))}
             </dl>
             {selectedReservation.equipment.length > 0 && <div className="mt-4"><h3 className="text-sm font-semibold text-[#343630]">Equipment</h3><ul className="mt-2 space-y-1 text-sm text-[#686a64]">{selectedReservation.equipment.map((item) => <li key={item.equipmentId}>{item.name} × {item.quantity}</li>)}</ul></div>}
+            {selectedReservation.chemicals && selectedReservation.chemicals.length > 0 && (
+              <div className="mt-4">
+                <h3 className="text-sm font-semibold text-[#343630]">Chemicals</h3>
+                <ul className="mt-2 space-y-1 text-sm text-[#686a64]">
+                  {selectedReservation.chemicals.map((chem) => (
+                    <li key={chem.chemicalId}>
+                      {chem.name} × {chem.quantity} {chem.stockUnit}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-5 border-t border-[#eeeeea] pt-4">
               <h3 className="text-sm font-semibold text-[#343630]">

@@ -2,17 +2,17 @@ export type ProviderSpaceImage = {
 	imageId: string;
 	imageUrl: string;
 	createdAt: string | null;
-	imageType?: "COVER" | "INTERIOR" | string | null;
+	imageType?: "COVER" | "INTERIOR" | "EQUIPMENT" | "AMENITY" | "OTHER" | string | null;
 };
 
 export type OperatingHours = {
-    monday?: string | null;
-    tuesday?: string | null;
-    wednesday?: string | null;
-    thursday?: string | null;
-    friday?: string | null;
-    saturday?: string | null;
-    sunday?: string | null;
+	monday?: string | null;
+	tuesday?: string | null;
+	wednesday?: string | null;
+	thursday?: string | null;
+	friday?: string | null;
+	saturday?: string | null;
+	sunday?: string | null;
 };
 
 export type ProviderSpaceDetails = {
@@ -26,7 +26,7 @@ export type ProviderSpaceDetails = {
 	acousticDetails: string | null;
 	usagePolicies: string | null;
 	amenities: string[] | Record<string, unknown> | string | null;
-    operatingHours: OperatingHours | Record<string, unknown> | string | null;
+	operatingHours: OperatingHours | Record<string, unknown> | string | null;
 };
 
 export type ProviderSpaceAvailabilityStatus = "AVAILABLE" | "BLOCKED" | "CLOSED";
@@ -58,6 +58,8 @@ export type ProviderSpace = {
 	address: string;
 	capacity: number | null;
 	status: string;
+	conditionStatus?: string;
+	statusNote?: string | null;
 	createdAt: string | null;
 	updatedAt: string | null;
 	details: ProviderSpaceDetails | null;

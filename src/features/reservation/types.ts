@@ -6,8 +6,19 @@ export type ProviderBookingStatus = "AWAITING_DEPOSIT" | "CONFIRMED" | "IN_PROGR
 export type ProviderBookingEquipment = {
 	equipmentId: string;
 	name: string;
+	imageUrl?: string | null;
 	quantity: number;
 	unitPrice: number;
+};
+
+export type ProviderBookingChemical = {
+	chemicalId: string;
+	name: string;
+	imageUrl?: string | null;
+	quantity: number;
+	stockUnit: string;
+	unitPrice: number;
+	lineTotal: number;
 };
 
 export type ProviderBooking = {
@@ -20,14 +31,21 @@ export type ProviderBooking = {
 	startTime: string;
 	endTime: string;
 	totalAmount: number;
+	depositAmount?: number;
+	depositDueAt?: string | null;
+	depositStatus?: string;
 	status: ProviderBookingStatus;
 	sessionStatus: string;
+	actualStartAt?: string | null;
+	actualEndAt?: string | null;
+	actualDurationMinutes?: number | null;
 	photographerName: string;
 	providerName: string;
 	spaceName: string;
 	packageName: string | null;
 	createdAt: string;
 	equipment: ProviderBookingEquipment[];
+	chemicals?: ProviderBookingChemical[];
 };
 
 /** Matches backend ProviderBookingAllocationResponseDTO. */

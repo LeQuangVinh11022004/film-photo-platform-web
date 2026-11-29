@@ -1,7 +1,13 @@
 "use client";
 
-import { X } from "lucide-react";
+import { useRef, useState } from "react";
+import axios from "axios";
+import { ImagePlus, Trash2, X } from "lucide-react";
 import type { ProviderEquipment } from "@/features/equipment";
+import {
+  deleteMyProviderEquipmentImage,
+  uploadMyProviderEquipmentImage,
+} from "@/features/equipment/api";
 
 type Props = {
   equipment: ProviderEquipment | null;
@@ -9,11 +15,21 @@ type Props = {
   onClose: () => void;
   onEdit: (equipment: ProviderEquipment) => void;
   onManageAvailability?: (equipment: ProviderEquipment) => void;
+  onUpdated?: (equipment: ProviderEquipment) => void;
 };
 
 function formatPrice(value: number | null) {
   if (value == null) return "—";
   return `${value.toLocaleString("vi-VN")} VND`;
+}
+
+function errorMessage(error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string } | undefined;
+    return data?.message ?? "Image action failed. Please try again.";
+  }
+  if (error instanceof Error) return error.message;
+  return "Image action failed. Please try again.";
 }
 
 function formatSpecifications(raw: string | null | undefined): string {
@@ -42,8 +58,42 @@ export function EquipmentDetailsModal({
   onClose,
   onEdit,
   onManageAvailability,
+  onUpdated,
 }: Props) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState("");
+
   if (!equipment) return null;
+
+  async function handleUploadImage(file: File | undefined) {
+    if (!file || !equipment) return;
+    setImageBusy(true);
+    setImageError("");
+    try {
+      const updated = await uploadMyProviderEquipmentImage(equipment.equipmentId, file);
+      onUpdated?.(updated);
+    } catch (err) {
+      setImageError(errorMessage(err));
+    } finally {
+      setImageBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function handleDeleteImage() {
+    if (!equipment) return;
+    setImageBusy(true);
+    setImageError("");
+    try {
+      await deleteMyProviderEquipmentImage(equipment.equipmentId);
+      onUpdated?.({ ...equipment, imageUrl: null });
+    } catch (err) {
+      setImageError(errorMessage(err));
+    } finally {
+      setImageBusy(false);
+    }
+  }
 
   const rows: [string, string][] = [
     ["Space", `${spaceName ?? equipment.spaceId} (${equipment.spaceType})`],
@@ -68,7 +118,7 @@ export function EquipmentDetailsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="equipment-detail-title"
-        className="w-full max-w-lg rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -90,7 +140,56 @@ export function EquipmentDetailsModal({
           </button>
         </div>
 
-        <dl className="mt-5 divide-y divide-[#eeeeea] text-sm">
+        {/* Equipment image */}
+        <div className="mt-4 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
+          {equipment.imageUrl ? (
+            <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+              <img
+                src={equipment.imageUrl}
+                alt={equipment.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <p className="text-xs text-[#777973]">No image uploaded yet (JPG, PNG, WebP up to 10 MB).</p>
+          )}
+          {imageError && (
+            <p role="alert" className="mt-2 text-xs text-[#a34d42]">
+              {imageError}
+            </p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(event) => void handleUploadImage(event.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={imageBusy}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+            >
+              <ImagePlus size={14} />
+              {imageBusy ? "Uploading…" : equipment.imageUrl ? "Replace image" : "Upload image"}
+            </button>
+            {equipment.imageUrl && (
+              <button
+                type="button"
+                disabled={imageBusy}
+                onClick={() => void handleDeleteImage()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+              >
+                <Trash2 size={14} />
+                Remove
+              </button>
+            )}
+          </div>
+        </div>
+
+        <dl className="mt-4 divide-y divide-[#eeeeea] text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-2.5">
               <dt className="text-[#777973]">{label}</dt>

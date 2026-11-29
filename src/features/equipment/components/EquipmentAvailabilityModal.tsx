@@ -157,15 +157,18 @@ export function EquipmentAvailabilityModal({
 
   const loadAvailability = useCallback(async () => {
     if (!equipmentId) return;
+    if (fromDate && toDate && fromDate > toDate) {
+      setError("From date must be on or before To date.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       const data = await listMyProviderEquipmentAvailability(
         equipmentId,
-        {
-          fromDate: fromDate || undefined,
-          toDate: toDate || undefined,
-        },
+        fromDate && toDate
+          ? { fromDate, toDate }
+          : {},
       );
       setAvailability(data);
     } catch (err) {
@@ -177,11 +180,15 @@ export function EquipmentAvailabilityModal({
 
   useEffect(() => {
     if (!isOpen || !equipmentId) return;
+    if (fromDate && toDate && fromDate > toDate) {
+      setError("From date must be on or before To date.");
+      return;
+    }
     let cancelled = false;
-    listMyProviderEquipmentAvailability(equipmentId, {
-      fromDate: fromDate || undefined,
-      toDate: toDate || undefined,
-    })
+    listMyProviderEquipmentAvailability(
+      equipmentId,
+      fromDate && toDate ? { fromDate, toDate } : {},
+    )
       .then((data) => {
         if (!cancelled) {
           setAvailability(data);
@@ -198,6 +205,14 @@ export function EquipmentAvailabilityModal({
       cancelled = true;
     };
   }, [isOpen, equipmentId, fromDate, toDate]);
+
+  const displayedAvailability = useMemo(() => {
+    return availability.filter((slot) => {
+      if (fromDate && slot.availableDate < fromDate) return false;
+      if (toDate && slot.availableDate > toDate) return false;
+      return true;
+    });
+  }, [availability, fromDate, toDate]);
 
   const loadSpaceAvailability = useCallback(async () => {
     if (!spaceId) return;
@@ -561,7 +576,7 @@ export function EquipmentAvailabilityModal({
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-[#777973]">
-                  {availability.length} slot{availability.length === 1 ? "" : "s"}
+                  {displayedAvailability.length} slot{displayedAvailability.length === 1 ? "" : "s"}
                 </span>
                 <button
                   type="button"
@@ -601,7 +616,7 @@ export function EquipmentAvailabilityModal({
                         Loading availability slots…
                       </td>
                     </tr>
-                  ) : availability.length === 0 ? (
+                  ) : displayedAvailability.length === 0 ? (
                     <tr>
                       <td
                         colSpan={5}
@@ -612,7 +627,7 @@ export function EquipmentAvailabilityModal({
                       </td>
                     </tr>
                   ) : (
-                    availability.map((slot) => (
+                    displayedAvailability.map((slot) => (
                       <tr
                         key={slot.availabilityId}
                         className={`transition-colors hover:bg-[#fcfcfa] ${
@@ -795,12 +810,12 @@ export function EquipmentAvailabilityModal({
                       type="number"
                       min="0"
                       step="1000"
-                      required
-                      value={form.price}
+                      placeholder="Default rental price"
+                      value={form.price ?? ""}
                       onChange={(e) =>
                         setForm((prev) => ({
                           ...prev,
-                          price: Number(e.target.value),
+                          price: e.target.value === "" ? null : Number(e.target.value),
                         }))
                       }
                       className={fieldClassName}
