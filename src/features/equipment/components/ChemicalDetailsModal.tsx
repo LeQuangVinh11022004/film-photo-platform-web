@@ -73,114 +73,128 @@ export function ChemicalDetailsModal({
     }
   }
 
-  const rows: [string, string][] = [
+  const summaryItems: [string, string][] = [
     ["Darkroom", darkroomName ?? chemical.darkroomId],
     ["Chemical type", chemical.chemicalType],
     ["Brand", chemical.brand || "—"],
+    ["Expires on", chemical.expiresOn || "—"],
     ["Stock quantity", `${chemical.stockQuantity} ${chemical.stockUnit}`],
     ["Minimum stock", `${chemical.minimumStock} ${chemical.stockUnit}`],
-    ["Low-stock alert", chemical.isLowStock ? "YES (Low stock)" : "No"],
     ["Unit cost", formatPrice(chemical.unitCost)],
     ["Unit selling price", formatPrice(chemical.unitSellingPrice)],
-    ["Expires on", chemical.expiresOn || "—"],
+    ["Low-stock alert", chemical.isLowStock ? "YES (Low stock)" : "No"],
     ["Status", chemical.status],
-    ["Status note", chemical.statusNote || "—"],
   ];
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#171815]/35 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="chemical-detail-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
-              {chemical.chemicalId}
+              Chemical details · {chemical.chemicalId.slice(0, 8)}
             </p>
             <h2 id="chemical-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
               {chemical.name}
             </h2>
+            <p className="mt-1 text-sm text-[#777973]">
+              {chemical.chemicalType}
+              {chemical.brand ? ` · ${chemical.brand}` : ""}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close chemical details"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Chemical image */}
-        <div className="mt-4 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
-          {chemical.imageUrl ? (
-            <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
-              <img
-                src={chemical.imageUrl}
-                alt={chemical.name}
-                className="h-full w-full object-cover"
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+          {/* Chemical image */}
+          <div className="rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
+            {chemical.imageUrl ? (
+              <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+                <img
+                  src={chemical.imageUrl}
+                  alt={chemical.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <p className="text-xs text-[#777973]">No image uploaded yet (JPG, PNG, WebP up to 10 MB).</p>
+            )}
+            {imageError && (
+              <p role="alert" className="mt-2 text-xs text-[#a34d42]">
+                {imageError}
+              </p>
+            )}
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(event) => void handleUploadImage(event.target.files?.[0])}
               />
-            </div>
-          ) : (
-            <p className="text-xs text-[#777973]">No image uploaded yet (JPG, PNG, WebP up to 10 MB).</p>
-          )}
-          {imageError && (
-            <p role="alert" className="mt-2 text-xs text-[#a34d42]">
-              {imageError}
-            </p>
-          )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(event) => void handleUploadImage(event.target.files?.[0])}
-            />
-            <button
-              type="button"
-              disabled={imageBusy}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
-            >
-              <ImagePlus size={14} />
-              {imageBusy ? "Uploading…" : chemical.imageUrl ? "Replace image" : "Upload image"}
-            </button>
-            {chemical.imageUrl && (
               <button
                 type="button"
                 disabled={imageBusy}
-                onClick={() => void handleDeleteImage()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
               >
-                <Trash2 size={14} />
-                Remove
+                <ImagePlus size={14} />
+                {imageBusy ? "Uploading…" : chemical.imageUrl ? "Replace image" : "Upload image"}
               </button>
-            )}
+              {chemical.imageUrl && (
+                <button
+                  type="button"
+                  disabled={imageBusy}
+                  onClick={() => void handleDeleteImage()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                >
+                  <Trash2 size={14} />
+                  Remove
+                </button>
+              )}
+            </div>
           </div>
+
+          <dl className="grid gap-3 rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-4 text-sm sm:grid-cols-2">
+            {summaryItems.map(([label, value]) => (
+              <div key={label} className="space-y-0.5">
+                <dt className="text-xs font-medium text-[#777973]">{label}</dt>
+                <dd className="font-medium text-[#20221f]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {chemical.statusNote && (
+            <div className="rounded-lg border border-[#eeeeea] p-3.5 text-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                Status note
+              </p>
+              <p className="mt-1 text-[#343630]">{chemical.statusNote}</p>
+            </div>
+          )}
         </div>
 
-        <dl className="mt-4 divide-y divide-[#eeeeea] text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[#777973]">{label}</dt>
-              <dd className="max-w-[65%] text-right font-medium text-[#343630]">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-5 flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
           <button
             type="button"
             onClick={() => onAdjustStock(chemical)}
-            className="h-9 rounded-md border border-[#39724b] px-3 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
+            className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
           >
             Adjust stock
           </button>

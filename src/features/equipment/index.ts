@@ -17,11 +17,14 @@ export {
 	createMyProviderEquipmentAvailability,
 	deleteMyProviderEquipment,
 	deleteMyProviderEquipmentAvailability,
+	deleteMyProviderEquipmentImage,
 	getMyProviderEquipment,
 	listMyProviderEquipment,
 	listMyProviderEquipmentAvailability,
 	updateMyProviderEquipment,
 	updateMyProviderEquipmentAvailability,
+	uploadMyProviderEquipmentImage,
+	validateEquipmentImageFile,
 } from "./api";
 
 export { EquipmentAvailabilityModal } from "./components/EquipmentAvailabilityModal";

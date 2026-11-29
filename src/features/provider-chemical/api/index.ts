@@ -13,6 +13,16 @@ import type {
 const maxImageSize = 10 * 1024 * 1024;
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+export function validateChemicalImageFile(file: File): string | null {
+	if (!allowedImageTypes.has(file.type)) {
+		return "Choose a JPG, PNG, or WebP image.";
+	}
+	if (file.size > maxImageSize) {
+		return "Image size must be 10 MB or less.";
+	}
+	return null;
+}
+
 function normalizeChemical(item: ProviderChemical): ProviderChemical {
 	return {
 		...item,
@@ -57,11 +67,9 @@ export async function adjustMyProviderChemicalStock(
 }
 
 export async function uploadMyProviderChemicalImage(chemicalId: string, file: File) {
-	if (!allowedImageTypes.has(file.type)) {
-		throw new Error("Choose a JPG, PNG, or WebP image.");
-	}
-	if (file.size > maxImageSize) {
-		throw new Error("Image size must be 10 MB or less.");
+	const validationError = validateChemicalImageFile(file);
+	if (validationError) {
+		throw new Error(validationError);
 	}
 	const body = new FormData();
 	body.append("file", file, file.name);

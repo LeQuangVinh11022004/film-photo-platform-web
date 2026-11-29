@@ -15,6 +15,16 @@ import type {
 const maxImageSize = 10 * 1024 * 1024;
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+export function validateEquipmentImageFile(file: File): string | null {
+	if (!allowedImageTypes.has(file.type)) {
+		return "Choose a JPG, PNG, or WebP image.";
+	}
+	if (file.size > maxImageSize) {
+		return "Image size must be 10 MB or less.";
+	}
+	return null;
+}
+
 function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 	return {
 		...item,
@@ -52,11 +62,9 @@ export async function deleteMyProviderEquipment(equipmentId: string) {
 }
 
 export async function uploadMyProviderEquipmentImage(equipmentId: string, file: File) {
-	if (!allowedImageTypes.has(file.type)) {
-		throw new Error("Choose a JPG, PNG, or WebP image.");
-	}
-	if (file.size > maxImageSize) {
-		throw new Error("Image size must be 10 MB or less.");
+	const validationError = validateEquipmentImageFile(file);
+	if (validationError) {
+		throw new Error(validationError);
 	}
 	const body = new FormData();
 	body.append("file", file, file.name);
