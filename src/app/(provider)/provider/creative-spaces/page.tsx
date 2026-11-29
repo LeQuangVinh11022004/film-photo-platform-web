@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { LayoutGrid, MapPin, Table2 } from "lucide-react";
+import { LayoutGrid, MapPin, Pencil, Table2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
-import { CreativeSpaceModal } from "@/features/creative-space/components/CreativeSpaceModal";
+import { CreativeSpaceModal } from "@/features/provider-space/components/CreativeSpaceModal";
 import {
   createMyProviderSpace,
   deleteMyProviderSpace,
@@ -16,6 +16,7 @@ import {
 import { uploadProviderSpaceImage } from "@/features/provider-space/api/uploadImage";
 import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
 import { ProviderSpaceDetailsDialog } from "@/features/provider-space/components/ProviderSpaceDetailsDialog";
+import { ProviderSpaceAvailabilityModal } from "@/features/provider-space/components/ProviderSpaceAvailabilityModal";
 import type {
   ProviderSpace,
   ProviderSpaceImage,
@@ -122,12 +123,15 @@ export default function CreativeSpacesPage() {
   const [error, setError] = useState("");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [query, setQuery] = useState("");
+  const [spaceType, setSpaceType] = useState<"" | "STUDIO" | "DARKROOM">("");
   const [status, setStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedSpace, setSelectedSpace] = useState<ProviderSpace | null>(
     null,
   );
+  const [managingAvailabilitySpace, setManagingAvailabilitySpace] =
+    useState<ProviderSpace | null>(null);
   const [spaceModalOpen, setSpaceModalOpen] = useState(false);
   const [modalVersion, setModalVersion] = useState(0);
   const [spaceModalMode, setSpaceModalMode] = useState<"create" | "edit">(
@@ -142,6 +146,7 @@ export default function CreativeSpacesPage() {
     let cancelled = false;
     Promise.allSettled([
       listMyProviderSpaces({
+        type: spaceType || undefined,
         status: status || undefined,
         page: currentPage,
         pageSize,
@@ -166,11 +171,11 @@ export default function CreativeSpacesPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, reloadKey, status]);
+  }, [currentPage, reloadKey, spaceType, status]);
 
   const spaces = useMemo(() => result?.items ?? [], [result?.items]);
   const trimmedQuery = query.trim().toLowerCase();
-  const hasActiveFilter = Boolean(status || trimmedQuery);
+  const hasActiveFilter = Boolean(status || spaceType || trimmedQuery);
   const filteredSpaces = useMemo(() => {
     if (!trimmedQuery) return spaces;
     return spaces.filter((space) =>
@@ -185,9 +190,10 @@ export default function CreativeSpacesPage() {
   );
 
   function resetFilters() {
-    if (status) {
+    if (status || spaceType) {
       setLoading(true);
       setStatus("");
+      setSpaceType("");
       setCurrentPage(1);
     }
     setQuery("");
@@ -196,6 +202,7 @@ export default function CreativeSpacesPage() {
   async function refreshSpaces() {
     const [spacesResult, activeResult] = await Promise.all([
       listMyProviderSpaces({
+        type: spaceType || undefined,
         status: status || undefined,
         page: currentPage,
         pageSize,
@@ -265,14 +272,16 @@ export default function CreativeSpacesPage() {
           : await createMyProviderSpace(data);
       let uploadError = "";
       if (imageFiles && imageFiles.length > 0) {
-        const uploadErrors: string[] = [];
-        for (const file of imageFiles) {
-          try {
-            await uploadProviderSpaceImage(savedSpace.spaceId, file);
-          } catch (requestError) {
-            uploadErrors.push(errorMessage(requestError));
-          }
-        }
+        const uploadResults = await Promise.allSettled(
+          imageFiles.map((file) =>
+            uploadProviderSpaceImage(savedSpace.spaceId, file),
+          ),
+        );
+        const uploadErrors = uploadResults
+          .filter(
+            (r): r is PromiseRejectedResult => r.status === "rejected",
+          )
+          .map((r) => errorMessage(r.reason));
         if (uploadErrors.length > 0) {
           uploadError = uploadErrors.join("; ");
         }
@@ -436,12 +445,44 @@ export default function CreativeSpacesPage() {
               />
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <button
-                type="button"
-                onClick={startCreate}
-                className="h-9 w-fit shrink-0 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]">
-                Add new space
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={startCreate}
+                  className="h-9 w-fit shrink-0 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]">
+                  Add new space
+                </button>
+                <div
+                  role="group"
+                  aria-label="Filter by space type"
+                  className="inline-flex h-9 items-center rounded-md border border-[#d8d8d1] bg-white p-0.5">
+                  {(
+                    [
+                      { value: "", label: "All" },
+                      { value: "STUDIO", label: "Studio" },
+                      { value: "DARKROOM", label: "Darkroom" },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.label}
+                      type="button"
+                      onClick={() => {
+                        if (spaceType !== option.value) {
+                          setLoading(true);
+                          setSpaceType(option.value);
+                          setCurrentPage(1);
+                        }
+                      }}
+                      className={`h-full rounded px-3 text-xs font-semibold transition-colors ${
+                        spaceType === option.value
+                          ? "bg-[#39724b] text-white"
+                          : "text-[#555750] hover:bg-[#f0f0ec]"
+                      }`}>
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <div className="grid gap-2 sm:grid-cols-[minmax(180px,260px)_150px]">
                   <label className="sr-only" htmlFor="space-search">
@@ -510,7 +551,7 @@ export default function CreativeSpacesPage() {
                     <th className="px-4 py-3">Capacity</th>
                     <th className="px-4 py-3">Hourly rate</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-5 py-3 text-right">Details</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#eeeeea]">
@@ -569,12 +610,36 @@ export default function CreativeSpacesPage() {
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => void openDetails(space.spaceId)}
-                            className="text-sm font-semibold text-[#39724b] hover:underline">
-                            View
-                          </button>
+                          <div className="flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void openDetails(space.spaceId)}
+                              className="rounded-md px-2 py-1 text-xs font-semibold text-[#39724b] hover:bg-[#e5f0e8]">
+                              View
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setManagingAvailabilitySpace(space)}
+                              title="Manage availability"
+                              aria-label={`Manage availability for ${space.name}`}
+                              className="rounded-md px-2 py-1 text-xs font-semibold text-[#39724b] hover:bg-[#e5f0e8]">
+                              Availability
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEdit(space)}
+                              aria-label={`Edit ${space.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]">
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteSpace(space)}
+                              aria-label={`Delete ${space.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]">
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -697,8 +762,20 @@ export default function CreativeSpacesPage() {
             setSelectedSpace(null);
             startEdit(space);
           }}
+          onManageAvailability={(space) => {
+            setSelectedSpace(null);
+            setManagingAvailabilitySpace(space);
+          }}
           onRefresh={refreshSelectedSpace}
           onUpdated={refreshSpaces}
+        />
+      )}
+      {managingAvailabilitySpace && (
+        <ProviderSpaceAvailabilityModal
+          key={managingAvailabilitySpace.spaceId}
+          space={managingAvailabilitySpace}
+          isOpen={Boolean(managingAvailabilitySpace)}
+          onClose={() => setManagingAvailabilitySpace(null)}
         />
       )}
       {spaceModalOpen && (
