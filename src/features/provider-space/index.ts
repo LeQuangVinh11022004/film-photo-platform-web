@@ -7,3 +7,7 @@ export type {
 	ProviderSpaceImage,
 	ProviderSpaceRequest,
 } from "./types";
+
+export { CreativeSpaceModal } from "./components/CreativeSpaceModal";
+export { ProviderSpaceAvailabilityModal } from "./components/ProviderSpaceAvailabilityModal";
+export { ProviderSpaceDetailsDialog } from "./components/ProviderSpaceDetailsDialog";
