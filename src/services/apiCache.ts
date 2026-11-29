@@ -1,8 +1,21 @@
 import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 type CacheEntry = {
+  key: string;
+  url: string;
+  params?: unknown;
   response: AxiosResponse;
+  fingerprint: string;
   expiresAt: number;
+  lastAccessedAt: number;
+  routePath: string;
+};
+
+export type ActiveCacheTarget = {
+  key: string;
+  url: string;
+  params?: unknown;
+  fingerprint: string;
 };
 
 const DEFAULT_TTL_MS = 30_000; // 30 seconds for lists & details
@@ -11,6 +24,25 @@ const MAX_CACHE_ENTRIES = 150;
 
 const responseCache = new Map<string, CacheEntry>();
 const inFlightRequests = new Map<string, Promise<AxiosResponse>>();
+
+function currentRoutePath(): string {
+  if (typeof window === "undefined") return "";
+  return window.location.pathname || "";
+}
+
+export function computeDataFingerprint(data: unknown): string {
+  try {
+    const serialized = JSON.stringify(data) ?? "";
+    let hash = 2166136261;
+    for (let i = 0; i < serialized.length; i += 1) {
+      hash ^= serialized.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `${serialized.length}:${(hash >>> 0).toString(36)}`;
+  } catch {
+    return `${Date.now()}`;
+  }
+}
 
 function serializeParams(params: unknown): string {
   if (!params || typeof params !== "object") return "";
@@ -43,9 +75,10 @@ export function getCachedApiResponse(key: string): AxiosResponse | null {
   const entry = responseCache.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
-    responseCache.delete(key);
     return null;
   }
+  entry.lastAccessedAt = Date.now();
+  entry.routePath = currentRoutePath();
   return entry.response;
 }
 
@@ -53,15 +86,65 @@ export function setCachedApiResponse(
   key: string,
   response: AxiosResponse,
   ttlMs: number,
+  meta?: { url?: string; params?: unknown },
 ): void {
-  if (responseCache.size >= MAX_CACHE_ENTRIES) {
+  if (!responseCache.has(key) && responseCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = responseCache.keys().next().value;
     if (oldestKey !== undefined) responseCache.delete(oldestKey);
   }
+  const now = Date.now();
+  const existing = responseCache.get(key);
   responseCache.set(key, {
+    key,
+    url: meta?.url ?? existing?.url ?? response.config?.url ?? "",
+    params: meta?.params !== undefined ? meta.params : existing?.params,
     response,
-    expiresAt: Date.now() + ttlMs,
+    fingerprint: computeDataFingerprint(response.data),
+    expiresAt: now + ttlMs,
+    lastAccessedAt: now,
+    routePath: currentRoutePath(),
   });
+}
+
+export function updateCachedEntryAndCheckChanged(
+  key: string,
+  freshResponse: AxiosResponse,
+  ttlMs: number,
+  meta?: { url?: string; params?: unknown },
+): boolean {
+  const existing = responseCache.get(key);
+  const nextFingerprint = computeDataFingerprint(freshResponse.data);
+  const changed = existing ? existing.fingerprint !== nextFingerprint : false;
+  const now = Date.now();
+
+  responseCache.set(key, {
+    key,
+    url: meta?.url ?? existing?.url ?? freshResponse.config?.url ?? "",
+    params: meta?.params !== undefined ? meta.params : existing?.params,
+    response: freshResponse,
+    fingerprint: nextFingerprint,
+    expiresAt: now + ttlMs,
+    lastAccessedAt: existing?.lastAccessedAt ?? now,
+    routePath: existing?.routePath ?? currentRoutePath(),
+  });
+
+  return changed;
+}
+
+export function getActiveRouteCacheTargets(
+  routePath: string,
+  maxTargets = 6,
+): ActiveCacheTarget[] {
+  const targets: CacheEntry[] = [];
+  for (const entry of responseCache.values()) {
+    if (!entry.url || entry.url.includes("/auth/")) continue;
+    if (entry.routePath !== routePath) continue;
+    targets.push(entry);
+  }
+  return targets
+    .sort((a, b) => b.lastAccessedAt - a.lastAccessedAt)
+    .slice(0, maxTargets)
+    .map(({ key, url, params, fingerprint }) => ({ key, url, params, fingerprint }));
 }
 
 export function getInFlightApiRequest(key: string): Promise<AxiosResponse> | undefined {
@@ -134,13 +217,20 @@ export function invalidateCacheForMutation(url: string | undefined): void {
   invalidateByPrefixes([clean]);
 }
 
+function readHeaderFlag(config: AxiosRequestConfig | undefined, name: string): boolean {
+  const headers = config?.headers as Record<string, unknown> | undefined;
+  if (!headers) return false;
+  const lower = name.toLowerCase();
+  return headers[name] === "true" || headers[lower] === "true";
+}
+
 export function shouldBypassCache(config?: AxiosRequestConfig): boolean {
   if (typeof window === "undefined") return true;
-  const headers = config?.headers as Record<string, unknown> | undefined;
-  if (headers && (headers["X-Bypass-Cache"] === "true" || headers["x-bypass-cache"] === "true")) {
-    return true;
-  }
-  return false;
+  return readHeaderFlag(config, "X-Bypass-Cache");
+}
+
+export function shouldSkipLoadingIndicator(config?: AxiosRequestConfig): boolean {
+  return readHeaderFlag(config, "X-Silent-Request");
 }
 
 export function clearApiCache(): void {

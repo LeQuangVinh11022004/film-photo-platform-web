@@ -4,6 +4,8 @@ import { createContext, useContext, useState, useSyncExternalStore, type FormEve
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Search, Shield, Sun, UserRound } from "lucide-react";
 import { Sidebar } from "@/shared/components/Sidebar";
+import { SmartRefreshControl } from "@/shared/components/SmartRefreshControl";
+import { useSmartApiRevalidation, type RevalidationFeedback } from "@/shared/hooks/useSmartApiRevalidation";
 import { AdminLoadingState } from "@/shared/components/AdminLoadingState";
 import { AdminToastHost } from "@/shared/components/AdminToastHost";
 import { AdminLanguageProvider, useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
@@ -44,7 +46,7 @@ export function useAdminTheme() {
   return useContext(AdminThemeContext);
 }
 
-function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, onToggleTheme, onNavigate }: { sidebarCollapsed: boolean; theme: AdminTheme; onMenuClick: () => void; onToggleSidebar: () => void; onToggleTheme: () => void; onNavigate: (href: string) => void }) {
+function AdminToolbar({ sidebarCollapsed, theme, checking, hasNewData, feedback, onRefresh, onMenuClick, onToggleSidebar, onToggleTheme, onNavigate }: { sidebarCollapsed: boolean; theme: AdminTheme; checking: boolean; hasNewData: boolean; feedback: RevalidationFeedback; onRefresh: () => void; onMenuClick: () => void; onToggleSidebar: () => void; onToggleTheme: () => void; onNavigate: (href: string) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const { locale, messages, setLocale } = useAdminLanguage();
@@ -112,12 +114,15 @@ function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, o
           </div>
         )}
       </form>
-      <div role="group" aria-label={messages.common.language} className="ml-auto flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 p-1">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <SmartRefreshControl locale={locale} checking={checking} hasNewData={hasNewData} feedback={feedback} onRefresh={onRefresh} />
+        <div role="group" aria-label={messages.common.language} className="flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 p-1">
         {(["en", "vi"] as const).map((language) => (
           <button key={language} type="button" lang={language} aria-pressed={locale === language} onClick={() => changeLocale(language)} className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${locale === language ? "bg-white text-slate-950 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
             {language.toUpperCase()}
           </button>
         ))}
+        </div>
       </div>
       <button type="button" onClick={onToggleTheme} aria-label={theme === "light" ? messages.common.switchToDark : messages.common.switchToLight} title={theme === "light" ? messages.common.switchToDark : messages.common.switchToLight} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
         {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
@@ -151,6 +156,7 @@ function AdminWorkspaceContent({ children }: { children: ReactNode }) {
   const apiLoading = useSyncExternalStore(subscribeToApiLoading, isApiLoading, getServerApiLoadingSnapshot);
   const pathname = usePathname();
   const { messages } = useAdminLanguage();
+  const { contentVersion, checking, hasNewData, feedback, checkNow } = useSmartApiRevalidation(pathname);
   const isNavigating = pendingPath !== null && pendingPath !== pathname;
   const isLoading = isNavigating || apiLoading;
 
@@ -182,8 +188,8 @@ function AdminWorkspaceContent({ children }: { children: ReactNode }) {
       </div>
       <div className="min-w-0 flex-1 p-2 sm:p-3">
         <div className="min-h-[calc(100vh-1rem)] rounded-xl border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
-          <AdminToolbar sidebarCollapsed={sidebarCollapsed} theme={theme} onMenuClick={() => setMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} onToggleTheme={() => updateAdminTheme(theme === "light" ? "dark" : "light")} onNavigate={navigateTo} />
-          <main aria-busy={isLoading} className="relative min-w-0 p-4 sm:p-6 lg:p-8">{isLoading && <AdminLoadingState label={messages.common.loading} mode="overlay" />}{children}</main>
+          <AdminToolbar sidebarCollapsed={sidebarCollapsed} theme={theme} checking={checking} hasNewData={hasNewData} feedback={feedback} onRefresh={() => void checkNow()} onMenuClick={() => setMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} onToggleTheme={() => updateAdminTheme(theme === "light" ? "dark" : "light")} onNavigate={navigateTo} />
+          <main aria-busy={isLoading} className="relative min-w-0 p-4 sm:p-6 lg:p-8">{isLoading && <AdminLoadingState label={messages.common.loading} mode="overlay" />}<div key={contentVersion}>{children}</div></main>
         </div>
       </div>
       <AdminToastHost />
