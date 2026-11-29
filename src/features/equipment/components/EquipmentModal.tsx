@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ImagePlus, Trash2, X } from "lucide-react";
+import { validateEquipmentImageFile } from "@/features/equipment/api";
 import type {
   ProviderEquipment,
   ProviderEquipmentConditionStatus,
@@ -11,6 +12,11 @@ import type {
 } from "@/features/equipment";
 import type { ProviderSpace } from "@/features/provider-space";
 
+export type EquipmentModalImageOptions = {
+  imageFile?: File | null;
+  removeImage?: boolean;
+};
+
 type EquipmentModalProps = {
   open: boolean;
   mode: "create" | "edit";
@@ -19,8 +25,14 @@ type EquipmentModalProps = {
   error?: string;
   submitting?: boolean;
   onClose: () => void;
-  onCreate: (data: ProviderEquipmentCreateRequest) => void;
-  onUpdate: (data: ProviderEquipmentUpdateRequest) => void;
+  onCreate: (
+    data: ProviderEquipmentCreateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) => void;
+  onUpdate: (
+    data: ProviderEquipmentUpdateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) => void;
 };
 
 const inputClassName =
@@ -93,8 +105,54 @@ export function EquipmentModal({
         "GOOD",
     );
   const [statusNote, setStatusNote] = useState(equipment?.statusNote ?? "");
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const previewUrl = useMemo(
+    () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
+    [selectedImageFile],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   if (!open) return null;
+
+  const displayedImageUrl =
+    previewUrl ??
+    (isEditMode && !removeExistingImage ? equipment?.imageUrl ?? null : null);
+
+  const handleSelectImage = (file: File | undefined) => {
+    if (!file) return;
+    const validationError = validateEquipmentImageFile(file);
+    if (validationError) {
+      setImageError(validationError);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setImageError("");
+    setSelectedImageFile(file);
+    setRemoveExistingImage(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleRemoveImage = () => {
+    setImageError("");
+    if (selectedImageFile) {
+      setSelectedImageFile(null);
+      if (!isEditMode || !equipment?.imageUrl) {
+        setRemoveExistingImage(false);
+      }
+    } else if (isEditMode && equipment?.imageUrl) {
+      setRemoveExistingImage(true);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -114,31 +172,42 @@ export function EquipmentModal({
     };
 
     if (isEditMode) {
-      onUpdate({
-        ...common,
-        status,
-        conditionStatus,
-        statusNote: statusNote.trim() || null,
-      });
+      onUpdate(
+        {
+          ...common,
+          status,
+          conditionStatus,
+          statusNote: statusNote.trim() || null,
+        },
+        {
+          imageFile: selectedImageFile,
+          removeImage: removeExistingImage && !selectedImageFile,
+        },
+      );
     } else {
-      onCreate({
-        spaceId,
-        ...common,
-      });
+      onCreate(
+        {
+          spaceId,
+          ...common,
+        },
+        {
+          imageFile: selectedImageFile,
+        },
+      );
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
       onClick={onClose}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="equipment-modal-title"
-        className="my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
         onClick={(event) => event.stopPropagation()}>
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
               Equipment management
@@ -148,18 +217,23 @@ export function EquipmentModal({
               className="mt-1 text-xl font-semibold text-[#20221f]">
               {isEditMode ? "Edit equipment" : "Add new equipment"}
             </h2>
+            <p className="mt-1 text-sm text-[#777973]">
+              {isEditMode
+                ? "Update the details, condition, and image of this equipment."
+                : "Add a new equipment item to your studio or darkroom."}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]">
             <X size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid min-h-0 gap-4 overflow-y-auto px-6 py-5 sm:grid-cols-2">
+          <div className="grid min-h-0 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
             {error && (
               <p
                 role="alert"
@@ -336,9 +410,62 @@ export function EquipmentModal({
                 className={inputClassName}
               />
             </label>
+
+            <div className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+              <span>Equipment image (optional)</span>
+              <div className="rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
+                {displayedImageUrl ? (
+                  <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+                    <img
+                      src={displayedImageUrl}
+                      alt={name || equipment?.name || "Equipment preview"}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#777973]">
+                    No image selected yet (JPG, PNG, WebP up to 10 MB).
+                  </p>
+                )}
+                {imageError && (
+                  <p role="alert" className="mt-2 text-xs text-[#a34d42]">
+                    {imageError}
+                  </p>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(event) =>
+                      handleSelectImage(event.target.files?.[0])
+                    }
+                  />
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50">
+                    <ImagePlus size={14} />
+                    {displayedImageUrl ? "Replace image" : "Upload image"}
+                  </button>
+                  {displayedImageUrl && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleRemoveImage}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50">
+                      <Trash2 size={14} />
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-6 py-4">
+          <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
             <button
               type="button"
               onClick={onClose}

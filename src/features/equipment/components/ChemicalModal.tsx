@@ -1,13 +1,19 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ImagePlus, Trash2, X } from "lucide-react";
+import { validateChemicalImageFile } from "@/features/provider-chemical/api";
 import type {
   ProviderChemical,
   ProviderChemicalStatus,
   ProviderChemicalRequest,
 } from "@/features/provider-chemical";
 import type { ProviderSpace } from "@/features/provider-space";
+
+export type ChemicalModalImageOptions = {
+  imageFile?: File | null;
+  removeImage?: boolean;
+};
 
 const fieldClassName =
   "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
@@ -36,7 +42,11 @@ type Props = {
   submitting: boolean;
   onChange: (values: ChemicalFormValues) => void;
   onClose: () => void;
-  onSubmit: (payload: ProviderChemicalRequest, darkroomId: string) => void;
+  onSubmit: (
+    payload: ProviderChemicalRequest,
+    darkroomId: string,
+    imageOptions?: ChemicalModalImageOptions,
+  ) => void;
 };
 
 export function ChemicalModal({
@@ -50,10 +60,58 @@ export function ChemicalModal({
   onClose,
   onSubmit,
 }: Props) {
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const previewUrl = useMemo(
+    () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
+    [selectedImageFile],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
   if (!open) return null;
+
+  const isEditMode = Boolean(chemical);
+  const displayedImageUrl =
+    previewUrl ??
+    (isEditMode && !removeExistingImage ? chemical?.imageUrl ?? null : null);
 
   const set = <K extends keyof ChemicalFormValues,>(key: K, value: ChemicalFormValues[K]) =>
     onChange({ ...values, [key]: value });
+
+  function handleSelectImage(file: File | undefined) {
+    if (!file) return;
+    const validationError = validateChemicalImageFile(file);
+    if (validationError) {
+      setImageError(validationError);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setImageError("");
+    setSelectedImageFile(file);
+    setRemoveExistingImage(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleRemoveImage() {
+    setImageError("");
+    if (selectedImageFile) {
+      setSelectedImageFile(null);
+      if (!isEditMode || !chemical?.imageUrl) {
+        setRemoveExistingImage(false);
+      }
+    } else if (isEditMode && chemical?.imageUrl) {
+      setRemoveExistingImage(true);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,36 +130,51 @@ export function ChemicalModal({
         statusNote: values.statusNote.trim() || null,
       },
       values.darkroomId,
+      {
+        imageFile: selectedImageFile,
+        removeImage: isEditMode && removeExistingImage && !selectedImageFile,
+      },
     );
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
       onClick={onClose}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="chemical-modal-title"
-        className="my-auto w-full max-w-xl rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#eeeeea] px-6 py-4">
-          <h2 id="chemical-modal-title" className="text-lg font-semibold text-[#20221f]">
-            {chemical ? "Edit chemical" : "Add darkroom chemical"}
-          </h2>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+              Darkroom chemicals
+            </p>
+            <h2 id="chemical-modal-title" className="mt-1 text-xl font-semibold text-[#20221f]">
+              {chemical ? "Edit chemical" : "Add darkroom chemical"}
+            </h2>
+            <p className="mt-1 text-sm text-[#777973]">
+              {chemical
+                ? "Update stock thresholds, pricing, and image for this chemical."
+                : "Add a new chemical to your darkroom inventory."}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid gap-4 p-6 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="grid min-h-0 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
           {error && (
             <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2">
               {error}
@@ -140,13 +213,18 @@ export function ChemicalModal({
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-            Stock unit
-            <input required maxLength={30} value={values.stockUnit} onChange={(e) => set("stockUnit", e.target.value)} placeholder="e.g. L, mL, pack" className={fieldClassName} />
+            Expires on (optional)
+            <input type="date" value={values.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} className={fieldClassName} />
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
             Stock quantity
             <input type="number" required min={0} step="0.001" value={values.stockQuantity} onChange={(e) => set("stockQuantity", e.target.value)} className={fieldClassName} />
+          </label>
+
+          <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
+            Stock unit
+            <input required maxLength={30} value={values.stockUnit} onChange={(e) => set("stockUnit", e.target.value)} placeholder="e.g. L, mL, pack" className={fieldClassName} />
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
@@ -165,11 +243,6 @@ export function ChemicalModal({
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-            Expires on (optional)
-            <input type="date" value={values.expiresOn} onChange={(e) => set("expiresOn", e.target.value)} className={fieldClassName} />
-          </label>
-
-          <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
             Status
             <select value={values.status} onChange={(e) => set("status", e.target.value as ProviderChemicalStatus)} className={fieldClassName}>
               <option value="ACTIVE">ACTIVE</option>
@@ -177,12 +250,66 @@ export function ChemicalModal({
             </select>
           </label>
 
-          <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
+          <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
             Status note (optional)
-            <input maxLength={1000} value={values.statusNote} onChange={(e) => set("statusNote", e.target.value)} className={fieldClassName} />
+            <input maxLength={1000} value={values.statusNote} onChange={(e) => set("statusNote", e.target.value)} placeholder="Optional note about stock or status" className={fieldClassName} />
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2">
+          <div className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+            <span>Chemical image (optional)</span>
+            <div className="rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
+              {displayedImageUrl ? (
+                <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+                  <img
+                    src={displayedImageUrl}
+                    alt={values.name || chemical?.name || "Chemical preview"}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-[#777973]">
+                  No image selected yet (JPG, PNG, WebP up to 10 MB).
+                </p>
+              )}
+              {imageError && (
+                <p role="alert" className="mt-2 text-xs text-[#a34d42]">
+                  {imageError}
+                </p>
+              )}
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => handleSelectImage(event.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+                >
+                  <ImagePlus size={14} />
+                  {displayedImageUrl ? "Replace image" : "Upload image"}
+                </button>
+                {displayedImageUrl && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleRemoveImage}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                  >
+                    <Trash2 size={14} />
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          </div>
+
+          <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
             <button type="button" onClick={onClose} className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
               Cancel
             </button>

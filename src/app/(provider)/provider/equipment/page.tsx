@@ -16,13 +16,17 @@ import {
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
-import { EquipmentModal } from "@/features/equipment/components/EquipmentModal";
+import {
+  EquipmentModal,
+  type EquipmentModalImageOptions,
+} from "@/features/equipment/components/EquipmentModal";
 import { EquipmentDetailsModal } from "@/features/equipment/components/EquipmentDetailsModal";
 import { EquipmentAvailabilityModal } from "@/features/equipment/components/EquipmentAvailabilityModal";
 import { ChemicalDetailsModal } from "@/features/equipment/components/ChemicalDetailsModal";
 import {
   ChemicalModal,
   type ChemicalFormValues,
+  type ChemicalModalImageOptions,
 } from "@/features/equipment/components/ChemicalModal";
 import {
   ChemicalStockAdjustmentModal,
@@ -31,9 +35,11 @@ import {
 import {
   createMyProviderEquipment,
   deleteMyProviderEquipment,
+  deleteMyProviderEquipmentImage,
   getMyProviderEquipment,
   listMyProviderEquipment,
   updateMyProviderEquipment,
+  uploadMyProviderEquipmentImage,
 } from "@/features/equipment/api";
 import type {
   ProviderEquipment,
@@ -44,9 +50,11 @@ import {
   adjustMyProviderChemicalStock,
   createMyProviderChemical,
   deleteMyProviderChemical,
+  deleteMyProviderChemicalImage,
   getMyProviderChemical,
   listMyProviderChemicals,
   updateMyProviderChemical,
+  uploadMyProviderChemicalImage,
 } from "@/features/provider-chemical/api";
 import type {
   ProviderChemical,
@@ -136,6 +144,46 @@ function toLocalDateTimeInput(isoString: string | null | undefined) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function ResourceThumbnail({
+  imageUrl,
+  name,
+  kind = "equipment",
+}: {
+  imageUrl?: string | null;
+  name: string;
+  kind?: "equipment" | "chemical";
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [imageUrl]);
+
+  if (!imageUrl || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e0e0da] bg-[#f5f5f1] text-[#858680]"
+      >
+        {kind === "chemical" ? (
+          <FlaskConical size={16} />
+        ) : (
+          <Camera size={16} />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={imageUrl}
+      alt={name}
+      onError={() => setFailed(true)}
+      className="h-10 w-10 shrink-0 rounded-md border border-[#e0e0da] object-cover"
+    />
+  );
+}
+
 export default function EquipmentPage() {
   const { messages } = useProviderLanguage();
   const eq = messages.equipment;
@@ -188,6 +236,7 @@ export default function EquipmentPage() {
   const [selectedChemical, setSelectedChemical] =
     useState<ProviderChemical | null>(null);
   const [chemicalModalOpen, setChemicalModalOpen] = useState(false);
+  const [chemicalModalVersion, setChemicalModalVersion] = useState(0);
   const [editingChemical, setEditingChemical] =
     useState<ProviderChemical | null>(null);
   const [savingChemical, setSavingChemical] = useState(false);
@@ -419,11 +468,29 @@ export default function EquipmentPage() {
     setEquipmentModalOpen(true);
   }
 
-  async function handleCreateEquipment(input: ProviderEquipmentCreateRequest) {
+  async function handleCreateEquipment(
+    input: ProviderEquipmentCreateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) {
     setSavingEquipment(true);
     setEquipmentError("");
     try {
-      await createMyProviderEquipment(input);
+      const created = await createMyProviderEquipment(input);
+      if (imageOptions?.imageFile) {
+        try {
+          await uploadMyProviderEquipmentImage(
+            created.equipmentId,
+            imageOptions.imageFile,
+          );
+        } catch (uploadErr) {
+          setEquipmentModalOpen(false);
+          setEquipmentReloadKey((k) => k + 1);
+          setEquipmentError(
+            `Equipment created, but image upload failed: ${errorMessage(uploadErr)}`,
+          );
+          return;
+        }
+      }
       setEquipmentModalOpen(false);
       setEquipmentReloadKey((k) => k + 1);
     } catch (err) {
@@ -433,15 +500,27 @@ export default function EquipmentPage() {
     }
   }
 
-  async function handleUpdateEquipment(input: ProviderEquipmentUpdateRequest) {
+  async function handleUpdateEquipment(
+    input: ProviderEquipmentUpdateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) {
     if (!editingEquipment) return;
     setSavingEquipment(true);
     setEquipmentError("");
     try {
-      const updated = await updateMyProviderEquipment(
+      let updated = await updateMyProviderEquipment(
         editingEquipment.equipmentId,
         input,
       );
+      if (imageOptions?.imageFile) {
+        updated = await uploadMyProviderEquipmentImage(
+          editingEquipment.equipmentId,
+          imageOptions.imageFile,
+        );
+      } else if (imageOptions?.removeImage && editingEquipment.imageUrl) {
+        await deleteMyProviderEquipmentImage(editingEquipment.equipmentId);
+        updated = { ...updated, imageUrl: null };
+      }
       setEquipmentModalOpen(false);
       setEditingEquipment(null);
       if (selectedEquipment?.equipmentId === updated.equipmentId) {
@@ -506,6 +585,7 @@ export default function EquipmentPage() {
       status: "ACTIVE",
       statusNote: "",
     });
+    setChemicalModalVersion((v) => v + 1);
     setChemicalModalOpen(true);
   }
 
@@ -526,22 +606,33 @@ export default function EquipmentPage() {
       status: item.status.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE",
       statusNote: item.statusNote ?? "",
     });
+    setChemicalModalVersion((v) => v + 1);
     setChemicalModalOpen(true);
   }
 
   async function handleSaveChemical(
     payload: ProviderChemicalRequest,
     darkroomId: string,
+    imageOptions?: ChemicalModalImageOptions,
   ) {
     setSavingChemical(true);
     setChemicalError("");
 
     try {
       if (editingChemical) {
-        const updated = await updateMyProviderChemical(
+        let updated = await updateMyProviderChemical(
           editingChemical.chemicalId,
           payload,
         );
+        if (imageOptions?.imageFile) {
+          updated = await uploadMyProviderChemicalImage(
+            editingChemical.chemicalId,
+            imageOptions.imageFile,
+          );
+        } else if (imageOptions?.removeImage && editingChemical.imageUrl) {
+          await deleteMyProviderChemicalImage(editingChemical.chemicalId);
+          updated = { ...updated, imageUrl: null };
+        }
         if (selectedChemical?.chemicalId === updated.chemicalId) {
           setSelectedChemical(updated);
         }
@@ -550,7 +641,22 @@ export default function EquipmentPage() {
           ...payload,
           darkroomId,
         };
-        await createMyProviderChemical(createPayload);
+        const created = await createMyProviderChemical(createPayload);
+        if (imageOptions?.imageFile) {
+          try {
+            await uploadMyProviderChemicalImage(
+              created.chemicalId,
+              imageOptions.imageFile,
+            );
+          } catch (uploadErr) {
+            setChemicalModalOpen(false);
+            setChemicalReloadKey((key) => key + 1);
+            setChemicalError(
+              `Chemical created, but image upload failed: ${errorMessage(uploadErr)}`,
+            );
+            return;
+          }
+        }
       }
 
       setChemicalModalOpen(false);
@@ -991,13 +1097,10 @@ export default function EquipmentPage() {
                         className="transition-colors hover:bg-[#fcfcfa]">
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            {item.imageUrl && (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                className="h-9 w-9 shrink-0 rounded-md object-cover border border-[#e0e0da]"
-                              />
-                            )}
+                            <ResourceThumbnail
+                              imageUrl={item.imageUrl}
+                              name={item.name}
+                            />
                             <div>
                               <p className="text-sm font-semibold text-[#292b27]">
                                 {item.name}
@@ -1241,13 +1344,11 @@ export default function EquipmentPage() {
                         className="transition-colors hover:bg-[#fcfcfa]">
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            {item.imageUrl && (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                className="h-9 w-9 shrink-0 rounded-md object-cover border border-[#e0e0da]"
-                              />
-                            )}
+                            <ResourceThumbnail
+                              imageUrl={item.imageUrl}
+                              name={item.name}
+                              kind="chemical"
+                            />
                             <div>
                               <div className="flex items-center gap-2">
                                 <p className="text-sm font-semibold text-[#292b27]">
@@ -1645,6 +1746,7 @@ export default function EquipmentPage() {
       {/* Chemical Create/Edit Modal */}
       {chemicalModalOpen && (
         <ChemicalModal
+          key={chemicalModalVersion}
           open={chemicalModalOpen}
           chemical={editingChemical}
           darkrooms={darkrooms}
@@ -1653,8 +1755,8 @@ export default function EquipmentPage() {
           submitting={savingChemical}
           onChange={setChemicalForm}
           onClose={() => setChemicalModalOpen(false)}
-          onSubmit={(payload, darkroomId) =>
-            void handleSaveChemical(payload, darkroomId)
+          onSubmit={(payload, darkroomId, imageOptions) =>
+            void handleSaveChemical(payload, darkroomId, imageOptions)
           }
         />
       )}
@@ -1684,8 +1786,12 @@ export default function EquipmentPage() {
           setEquipmentModalOpen(false);
           setEditingEquipment(null);
         }}
-        onCreate={(data) => void handleCreateEquipment(data)}
-        onUpdate={(data) => void handleUpdateEquipment(data)}
+        onCreate={(data, imageOptions) =>
+          void handleCreateEquipment(data, imageOptions)
+        }
+        onUpdate={(data, imageOptions) =>
+          void handleUpdateEquipment(data, imageOptions)
+        }
       />
 
       {pendingDeleteEquipment && (
