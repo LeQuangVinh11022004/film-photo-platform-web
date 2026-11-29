@@ -6,6 +6,7 @@ import { useAuthStore } from "@/store/authStore";
 import {
   buildApiCacheKey,
   clearApiCache,
+  getActiveRouteCacheTargets,
   getCachedApiResponse,
   getInFlightApiRequest,
   getTtlForUrl,
@@ -13,6 +14,8 @@ import {
   setCachedApiResponse,
   setInFlightApiRequest,
   shouldBypassCache,
+  shouldSkipLoadingIndicator,
+  updateCachedEntryAndCheckChanged,
 } from "@/services/apiCache";
 
 export const httpClient = axios.create({
@@ -31,7 +34,14 @@ httpClient.interceptors.request.use((config) => {
     config.headers.delete("Content-Type");
   }
 
-  if (typeof window !== "undefined") releaseByRequest.set(config, startApiRequest());
+  const silent = shouldSkipLoadingIndicator(config);
+  // Strip internal client-only control headers so CORS preflights are never triggered
+  config.headers.delete("X-Bypass-Cache");
+  config.headers.delete("X-Silent-Request");
+
+  if (typeof window !== "undefined" && !silent) {
+    releaseByRequest.set(config, startApiRequest());
+  }
   return config;
 });
 
@@ -98,10 +108,80 @@ httpClient.get = (function cachedGet(
   }
 
   const requestPromise = rawGet(url, config).then((response) => {
-    setCachedApiResponse(cacheKey, response as AxiosResponse, getTtlForUrl(url));
+    setCachedApiResponse(
+      cacheKey,
+      response as AxiosResponse,
+      getTtlForUrl(url),
+      { url, params: config?.params },
+    );
     return response as AxiosResponse;
   });
 
   setInFlightApiRequest(cacheKey, requestPromise);
   return requestPromise;
 }) as typeof httpClient.get;
+
+export type RevalidationResult = {
+  checked: number;
+  changed: boolean;
+};
+
+let activeRevalidation: Promise<RevalidationResult> | null = null;
+
+/**
+ * Silently checks the active route's cached GET endpoints against the backend.
+ * Updates the in-memory cache and reports `changed: true` ONLY when response data actually differs.
+ * Does not trigger global loading overlays or mutate UI directly.
+ */
+export function revalidateActiveRouteData(routePath?: string): Promise<RevalidationResult> {
+  if (typeof window === "undefined") {
+    return Promise.resolve({ checked: 0, changed: false });
+  }
+  if (activeRevalidation) {
+    return activeRevalidation;
+  }
+
+  const targetRoute = routePath ?? window.location.pathname;
+  const targets = getActiveRouteCacheTargets(targetRoute);
+  if (targets.length === 0) {
+    return Promise.resolve({ checked: 0, changed: false });
+  }
+
+  const promise = Promise.allSettled(
+    targets.map((target) =>
+      rawGet(target.url, {
+        params: target.params,
+        headers: {
+          "X-Bypass-Cache": "true",
+          "X-Silent-Request": "true",
+        },
+      }).then((response) =>
+        updateCachedEntryAndCheckChanged(
+          target.key,
+          response as AxiosResponse,
+          getTtlForUrl(target.url),
+          { url: target.url, params: target.params },
+        ),
+      ),
+    ),
+  )
+    .then((results) => {
+      let checked = 0;
+      let changed = false;
+      for (const result of results) {
+        if (result.status === "fulfilled") {
+          checked += 1;
+          if (result.value) changed = true;
+        }
+      }
+      return { checked, changed };
+    })
+    .finally(() => {
+      if (activeRevalidation === promise) {
+        activeRevalidation = null;
+      }
+    });
+
+  activeRevalidation = promise;
+  return promise;
+}
