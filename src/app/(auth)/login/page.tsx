@@ -7,6 +7,7 @@ import axios from "axios";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthPageLayout } from "@/shared/components/AuthPageLayout";
 import { loginUser } from "@/features/admin-auth/api";
+import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
 import { useAuthStore } from "@/store/authStore";
 
 export default function LoginPage() {
@@ -34,11 +35,9 @@ export default function LoginPage() {
       const normalizedRole = result.user.role.trim().toUpperCase();
       const role = normalizedRole === "ADMIN"
         ? "admin"
-        : normalizedRole === "MODERATOR"
-          ? "moderator"
-          : normalizedRole === "PROVIDER" || normalizedRole === "SERVICE_PROVIDER"
-            ? "provider"
-            : null;
+        : normalizedRole === "PROVIDER" || normalizedRole === "SERVICE_PROVIDER"
+          ? "provider"
+          : null;
 
       if (!role) {
         setError(`This account role (${result.user.role}) does not have a workspace here.`);
@@ -50,8 +49,9 @@ export default function LoginPage() {
         name: result.user.fullName,
         email: result.user.email,
         role,
+        avatarUrl: result.user.avatarUrl ? providerSpaceImageUrl(result.user.avatarUrl) : null,
       }, result.expiresAtUtc);
-      router.replace(role === "admin" ? "/admin/dashboard" : role === "provider" ? "/provider/dashboard" : "/moderator");
+      router.replace(role === "admin" ? "/admin/dashboard" : "/provider/dashboard");
     } catch (err) {
       if (axios.isAxiosError(err)) {
         const message = (err.response?.data as { message?: string } | undefined)?.message;

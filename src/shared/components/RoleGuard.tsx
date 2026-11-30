@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useAuthStore } from "@/store/authStore";
+import { useAuthStore, type UserRole } from "@/store/authStore";
 import { getAuthToken } from "@/services/authToken";
 import { ErrorStatusPage } from "@/shared/components/ErrorPages";
 
-export function RoleGuard({ role, children }: { role: "provider" | "moderator" | "admin"; children: ReactNode }) {
+export function RoleGuard({ role, children }: { role: UserRole; children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const storeToken = useAuthStore((state) => state.token);
   const currentRole = useAuthStore((state) => state.user?.role);

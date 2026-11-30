@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import { Moon, Palette, Shield, Sun, UserRound } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { AccountAvatarCard } from "@/shared/components/AccountAvatarCard";
 import { getMyProviderAccount, updateMyProviderAccount } from "@/features/provider-account/api";
 import type { ProviderAccount, ProviderAccountRequest } from "@/features/provider-account/types";
 import { useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
@@ -149,6 +150,13 @@ function ProviderProfileContent() {
 					{loading ? (
 						<p className="px-5 py-12 text-center text-sm text-[#777973]">{messages.common.loading}</p>
 					) : (
+						<>
+						<div className="p-5 pb-0">
+							<AccountAvatarCard
+								locale={locale}
+								fallbackInitials={(form.businessName || "PV").split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "PV"}
+							/>
+						</div>
 						<form onSubmit={handleSubmit} className="grid gap-5 p-5 sm:grid-cols-2">
 							{error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-4 py-3 text-sm text-[#9c4339] sm:col-span-2">{error}</p>}
 							{success && <p role="status" className="rounded-md border border-[#c9dfcd] bg-[#eef6ef] px-4 py-3 text-sm text-[#39724b] sm:col-span-2">{success}</p>}
@@ -178,6 +186,7 @@ function ProviderProfileContent() {
 								</button>
 							</div>
 						</form>
+						</>
 					)}
 				</section>
 			)}

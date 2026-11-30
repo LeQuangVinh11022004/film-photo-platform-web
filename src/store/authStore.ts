@@ -3,8 +3,8 @@ import { persist } from "zustand/middleware";
 import { clearAuthToken, setAuthToken } from "@/services/authToken";
 import { clearApiCache } from "@/services/apiCache";
 
-export type UserRole = "provider" | "moderator" | "admin";
-export type AuthUser = { id: string; name: string; email: string; role: UserRole };
+export type UserRole = "provider" | "expert" | "admin";
+export type AuthUser = { id: string; name: string; email: string; role: UserRole; avatarUrl?: string | null };
 export type AuthErrorCode = "401" | "403" | null;
 
 type AuthState = {
@@ -14,6 +14,7 @@ type AuthState = {
   authErrorCode: AuthErrorCode;
   isLoggingOut: boolean;
   setSession: (token: string, user: AuthUser, expiresAtUtc?: string | null) => void;
+  updateUser: (patch: Partial<AuthUser>) => void;
   setAuthError: (code: AuthErrorCode) => void;
   clearSession: () => void;
   startLogout: () => void;
@@ -32,6 +33,8 @@ export const useAuthStore = create<AuthState>()(persist((set) => ({
     else setAuthToken(token);
     set((state) => ({ token, user, authErrorCode: null, isLoggingOut: false, expiresAtUtc: expiresAtUtc === undefined ? state.expiresAtUtc : expiresAtUtc }));
   },
+  updateUser: (patch) =>
+    set((state) => (state.user ? { user: { ...state.user, ...patch } } : state)),
   setAuthError: (authErrorCode) => set({ authErrorCode }),
   clearSession: () => {
     clearApiCache();

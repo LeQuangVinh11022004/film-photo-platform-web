@@ -779,3 +779,23 @@ Content-Type: application/json
 # /auth/forgot-password, /auth/reset-password
 # The last four are called by frontend code but are absent from the backend OpenAPI document.
 # Google auth is a browser redirect, not a JSON API request.
+
+### Get current account profile (Admin / Provider)
+GET {{baseUrl}}/account/me
+Authorization: Bearer {{providerToken}}
+
+### Upload current account avatar
+POST {{baseUrl}}/account/me/avatar
+Authorization: Bearer {{providerToken}}
+Content-Type: multipart/form-data; boundary=----AccountAvatarBoundary
+
+------AccountAvatarBoundary
+Content-Disposition: form-data; name="file"; filename="avatar.png"
+Content-Type: image/png
+
+< ./public/images/auth/logo.jpg
+------AccountAvatarBoundary--
+
+### Delete current account avatar
+DELETE {{baseUrl}}/account/me/avatar
+Authorization: Bearer {{providerToken}}
