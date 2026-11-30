@@ -12,6 +12,13 @@ import { useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useProviderTheme } from "@/shared/layouts/ProviderWorkspaceShell";
 import { useAuthStore } from "@/store/authStore";
+import {
+  addError,
+  optionalText,
+  phoneError,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 const fieldClassName = "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 const blankProfile: ProviderAccountRequest = { businessName: "", businessDescription: "", businessAddress: "", businessPhone: "" };
@@ -83,9 +90,21 @@ function ProviderProfileContent() {
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		setSaving(true);
 		setError("");
 		setSuccess("");
+
+		const errors: Record<string, string> = {};
+		addError(errors, "businessName", requiredText(form.businessName, "Business name", { min: 2, max: 200 }));
+		addError(errors, "businessAddress", requiredText(form.businessAddress, "Address", { min: 5, max: 500 }));
+		addError(errors, "businessPhone", phoneError(form.businessPhone));
+		addError(errors, "businessDescription", optionalText(form.businessDescription, "Description", 4000));
+		const validationError = validationMessage(errors);
+		if (validationError) {
+			setError(validationError);
+			return;
+		}
+
+		setSaving(true);
 		try {
 			const profile = await updateMyProviderAccount(form);
 			setForm(toForm(profile));
@@ -162,7 +181,7 @@ function ProviderProfileContent() {
 							{success && <p role="status" className="rounded-md border border-[#c9dfcd] bg-[#eef6ef] px-4 py-3 text-sm text-[#39724b] sm:col-span-2">{success}</p>}
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
 								{t.displayName}
-								<input required maxLength={150} value={form.businessName} onChange={(event) => setField("businessName", event.target.value)} className={fieldClassName} />
+								<input required maxLength={200} value={form.businessName} onChange={(event) => setField("businessName", event.target.value)} className={fieldClassName} />
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
 								{t.email}

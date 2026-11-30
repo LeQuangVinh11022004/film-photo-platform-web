@@ -26,7 +26,7 @@ import type { PagedResponse } from "@/types";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 
-const pageSize = 15;
+const pageSize = 5;
 const fieldClassName =
   "h-10 rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 

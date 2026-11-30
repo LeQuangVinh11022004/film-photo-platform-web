@@ -7,6 +7,13 @@ import type {
   CustomPricingRule,
   PricingRuleFormData,
 } from "@/features/provider-pricing-policy/types";
+import {
+  addError,
+  dateRangeError,
+  numberError,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 type Props = {
   open: boolean;
@@ -50,21 +57,16 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setError("");
 
-    const amount = Number(percentage);
+    const errors: Record<string, string> = {};
+    addError(errors, "name", requiredText(name, "Rule name", { min: 2, max: 200 }));
+    addError(errors, "dateRange", dateRangeError(startDate, endDate));
+    addError(errors, "percentage", numberError(percentage, "Percentage", { required: true, min: 0.01, max: 100 }));
 
-    if (!name.trim()) {
-      setError("Please enter a rule name.");
-      return;
-    }
-
-    if (startDate > endDate) {
-      setError("The end date must be on or after the start date.");
-      return;
-    }
-
-    if (!Number.isFinite(amount) || amount <= 0 || amount > 100) {
-      setError("Enter a percentage greater than 0 and at most 100.");
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -73,7 +75,7 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
       startDate,
       endDate,
       adjustmentType,
-      percentage: amount,
+      percentage: Number(percentage),
       scope,
       enabled,
     });

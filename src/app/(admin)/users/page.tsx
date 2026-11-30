@@ -12,6 +12,14 @@ import type { AdminMessages } from "@/shared/i18n/adminMessages";
 import { createAdminUser, deleteAdminUser, getAdminUserById, listAdminUsers, updateAdminUser, updateAdminUserStatus } from "@/features/admin-user/api";
 import { getAdminDashboard } from "@/features/admin-dashboard/api";
 import type { AdminUser } from "@/features/admin-user/types";
+import {
+	addError,
+	emailError,
+	passwordError,
+	requiredText,
+	usernameError,
+	validationMessage,
+} from "@/shared/utils/validation";
 
 type AccountRole = "Provider" | "Customer" | "Expert" | "Admin" | string;
 type AccountStatus = "Active" | "Inactive";
@@ -29,7 +37,7 @@ type Account = {
 type AccountDraft = Pick<Account, "name" | "username" | "email" | "role" | "status"> & { password: string };
 
 const fieldClassName = "h-10 rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
-const pageSize = 20;
+const pageSize = 5;
 
 function toBackendRole(role: string): string {
 	const upper = role.trim().toUpperCase();
@@ -195,7 +203,18 @@ export default function UsersPage() {
 	async function saveAccount(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const normalized = { ...accountDraft, name: accountDraft.name.trim(), username: accountDraft.username.trim(), email: accountDraft.email.trim(), password: accountDraft.password.trim() };
-		if (!normalized.name || !normalized.email) return;
+		const errors: Record<string, string> = {};
+		addError(errors, "name", requiredText(normalized.name, t.columns.account, { min: 2, max: 150 }));
+		addError(errors, "username", usernameError(normalized.username));
+		addError(errors, "email", emailError(normalized.email));
+		addError(errors, "password", passwordError(normalized.password, { required: editorMode === "create", max: 128 }));
+		addError(errors, "role", ["Provider", "Customer", "Expert", "Admin"].includes(normalized.role) ? "" : "Select a valid role.");
+		addError(errors, "status", ["Active", "Inactive"].includes(normalized.status) ? "" : "Select a valid status.");
+		const validationError = validationMessage(errors);
+		if (validationError) {
+			setAccountError(validationError);
+			return;
+		}
 		setAccountError("");
 		try {
 			const payload = {
@@ -206,10 +225,6 @@ export default function UsersPage() {
 				status: normalized.status.toUpperCase() as "ACTIVE" | "INACTIVE",
 			};
 			if (editorMode === "create") {
-				if (normalized.password.length < 8) {
-					setAccountError("Password must be at least 8 characters.");
-					return;
-				}
 				await createAdminUser({ ...payload, password: normalized.password });
 				showAdminToast({ title: messages.toast.accountCreated, message: normalized.name });
 				if (page !== 1) setPage(1);
@@ -335,10 +350,10 @@ export default function UsersPage() {
 					<header className="flex items-start justify-between gap-4 border-b border-[#e8e8e2] px-5 py-4"><div><h2 id="account-editor-title" className="text-lg font-semibold text-[#20221f]">{editorMode === "create" ? t.createAccount : t.editAccount}</h2><p className="mt-1 text-sm text-[#777973]">{t.editorDescription}</p></div><button type="button" aria-label={messages.common.close} onClick={() => setEditorMode(null)} className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"><X size={17} /></button></header>
 					<form onSubmit={saveAccount} className="flex min-h-0 flex-1 flex-col">
 						<div className="grid gap-4 overflow-y-auto p-5 sm:grid-cols-2">
-							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.columns.account}<input required autoFocus value={accountDraft.name} onChange={(event) => { setAccountDraft((draft) => ({ ...draft, name: event.target.value })); setAccountError(""); }} className={`${fieldClassName} w-full`} /></label>
+							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.columns.account}<input required autoFocus maxLength={150} value={accountDraft.name} onChange={(event) => { setAccountDraft((draft) => ({ ...draft, name: event.target.value })); setAccountError(""); }} className={`${fieldClassName} w-full`} /></label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.username}<input required autoComplete="username" minLength={3} maxLength={50} pattern="(?:[A-Za-z0-9._]|-)+" value={accountDraft.username} onChange={(event) => { setAccountDraft((draft) => ({ ...draft, username: event.target.value })); setAccountError(""); }} className={`${fieldClassName} w-full`} /></label>
-							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.email}<input required type="email" value={accountDraft.email} onChange={(event) => { setAccountDraft((draft) => ({ ...draft, email: event.target.value })); setAccountError(""); }} className={`${fieldClassName} w-full`} /></label>
-							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">Password {editorMode === "edit" ? "(optional)" : ""}<input type="password" minLength={8} required={editorMode === "create"} placeholder={editorMode === "edit" ? "Leave blank to keep" : ""} value={accountDraft.password} onChange={(event) => setAccountDraft((draft) => ({ ...draft, password: event.target.value }))} className={`${fieldClassName} w-full`} /></label>
+							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.email}<input required type="email" maxLength={255} value={accountDraft.email} onChange={(event) => { setAccountDraft((draft) => ({ ...draft, email: event.target.value })); setAccountError(""); }} className={`${fieldClassName} w-full`} /></label>
+							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">Password {editorMode === "edit" ? "(optional)" : ""}<input type="password" minLength={8} maxLength={128} required={editorMode === "create"} placeholder={editorMode === "edit" ? "Leave blank to keep" : ""} value={accountDraft.password} onChange={(event) => setAccountDraft((draft) => ({ ...draft, password: event.target.value }))} className={`${fieldClassName} w-full`} /></label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.columns.role}<select value={accountDraft.role} onChange={(event) => setAccountDraft((draft) => ({ ...draft, role: event.target.value as AccountRole }))} className={`${fieldClassName} w-full`}>{(Object.keys(t.roles) as AccountRole[]).map((option) => <option key={option} value={option}>{t.roles[option as keyof typeof t.roles]}</option>)}</select></label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#4c4e48]">{t.columns.status}<select value={accountDraft.status} onChange={(event) => setAccountDraft((draft) => ({ ...draft, status: event.target.value as AccountStatus }))} className={`${fieldClassName} w-full`}>{(Object.keys(t.statuses) as AccountStatus[]).map((option) => <option key={option} value={option}>{t.statuses[option]}</option>)}</select></label>
 							{accountError && <p role="alert" className="text-sm text-[#a34d42] sm:col-span-2">{accountError}</p>}

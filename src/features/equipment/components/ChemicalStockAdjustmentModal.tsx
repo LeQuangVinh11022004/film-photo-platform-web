@@ -1,12 +1,18 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import type {
   ProviderChemical,
   ProviderChemicalMovementType,
   ProviderChemicalStockAdjustmentRequest,
 } from "@/features/provider-chemical";
+import {
+  addError,
+  numberError,
+  optionalText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 const fieldClassName =
   "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
@@ -38,6 +44,8 @@ export function ChemicalStockAdjustmentModal({
   onClose,
   onSubmit,
 }: Props) {
+  const [formError, setFormError] = useState("");
+
   if (!chemical) return null;
 
   const set = <K extends keyof StockAdjustmentFormValues,>(
@@ -47,6 +55,21 @@ export function ChemicalStockAdjustmentModal({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFormError("");
+
+    const errors: Record<string, string> = {};
+    addError(errors, "movementType", ["PURCHASE", "CONSUMPTION", "ADJUSTMENT", "WASTE"].includes(values.movementType) ? "" : "Select a valid movement type.");
+    addError(errors, "quantityDelta", numberError(values.quantityDelta, "Quantity delta", { required: true, min: -999999999.999, max: 999999999.999 }));
+    addError(errors, "unitCost", numberError(values.unitCost, "Unit cost", { min: 0, max: 9999999999.99 }));
+    addError(errors, "supplierOrReference", optionalText(values.supplierOrReference, "Supplier or reference", 255));
+    addError(errors, "note", optionalText(values.note, "Note", 1000));
+
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     const rawDelta = Number(values.quantityDelta);
     const quantityDelta =
       (values.movementType === "CONSUMPTION" || values.movementType === "WASTE") &&
@@ -87,6 +110,9 @@ export function ChemicalStockAdjustmentModal({
         <form onSubmit={handleSubmit} className="grid gap-4 p-6">
           {error && (
             <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{error}</p>
+          )}
+          {formError && (
+            <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{formError}</p>
           )}
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">

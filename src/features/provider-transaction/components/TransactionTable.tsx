@@ -90,7 +90,7 @@ export function TransactionTable({ transactions }: Props) {
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const pageSize = 5;
 
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();

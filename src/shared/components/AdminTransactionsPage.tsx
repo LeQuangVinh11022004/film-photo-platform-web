@@ -10,7 +10,7 @@ import { AdminPagination } from "@/shared/components/AdminPagination";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import type { PagedResponse } from "@/types";
 
-const pageSize = 20;
+const pageSize = 5;
 const fieldClassName = "h-10 rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
 function errorMessage(error: unknown) {

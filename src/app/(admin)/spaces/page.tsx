@@ -18,8 +18,15 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import type { PagedResponse } from "@/types";
+import {
+	addError,
+	numberError,
+	optionalText,
+	requiredText,
+	validationMessage,
+} from "@/shared/utils/validation";
 
-const pageSize = 20;
+const pageSize = 5;
 const fieldClassName = "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 type SpaceForm = Omit<AdminSpaceRequest, "capacity"> & { capacity: number | null };
 const blankForm: SpaceForm = { providerId: "", name: "", type: "STUDIO", description: "", address: "", capacity: null, status: "INACTIVE" };
@@ -118,14 +125,25 @@ export default function AdminSpacesPage() {
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (form.capacity === null || !Number.isInteger(form.capacity) || form.capacity < 1) {
-			setError("Capacity must be at least 1.");
+		const errors: Record<string, string> = {};
+		addError(errors, "providerId", requiredText(form.providerId, "Provider"));
+		addError(errors, "name", requiredText(form.name, "Name", { min: 2, max: 200 }));
+		addError(errors, "address", requiredText(form.address, "Address", { min: 5, max: 500 }));
+		addError(errors, "capacity", numberError(form.capacity ?? "", "Capacity", { required: true, min: 1, integer: true }));
+		addError(errors, "type", ["STUDIO", "DARKROOM"].includes(form.type) ? "" : "Select a valid space type.");
+		addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(form.status) ? "" : "Select a valid status.");
+		addError(errors, "description", optionalText(form.description, "Description", 1000));
+		const validationError = validationMessage(errors);
+		if (validationError) {
+			setError(validationError);
 			return;
 		}
+
 		setSaving(true);
 		setError("");
 		try {
-			await createAdminSpace({ ...form, capacity: form.capacity });
+			const capacity = form.capacity as number;
+			await createAdminSpace({ ...form, capacity });
 			setModalOpen(false);
 			await refresh();
 		} catch (requestError) {
