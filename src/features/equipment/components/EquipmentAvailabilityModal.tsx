@@ -155,12 +155,13 @@ export function EquipmentAvailabilityModal({
   const equipmentId = equipment?.equipmentId;
   const spaceId = equipment?.spaceId;
 
+  const dateRangeError =
+    fromDate && toDate && fromDate > toDate
+      ? "From date must be on or before To date."
+      : "";
+
   const loadAvailability = useCallback(async () => {
-    if (!equipmentId) return;
-    if (fromDate && toDate && fromDate > toDate) {
-      setError("From date must be on or before To date.");
-      return;
-    }
+    if (!equipmentId || dateRangeError) return;
     setLoading(true);
     setError("");
     try {
@@ -176,14 +177,10 @@ export function EquipmentAvailabilityModal({
     } finally {
       setLoading(false);
     }
-  }, [equipmentId, fromDate, toDate]);
+  }, [equipmentId, fromDate, toDate, dateRangeError]);
 
   useEffect(() => {
-    if (!isOpen || !equipmentId) return;
-    if (fromDate && toDate && fromDate > toDate) {
-      setError("From date must be on or before To date.");
-      return;
-    }
+    if (!isOpen || !equipmentId || dateRangeError) return;
     let cancelled = false;
     listMyProviderEquipmentAvailability(
       equipmentId,
@@ -204,7 +201,7 @@ export function EquipmentAvailabilityModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, equipmentId, fromDate, toDate]);
+  }, [isOpen, equipmentId, fromDate, toDate, dateRangeError]);
 
   const displayedAvailability = useMemo(() => {
     return availability.filter((slot) => {
@@ -524,12 +521,12 @@ export function EquipmentAvailabilityModal({
           {/* Body Content */}
           <div className="flex-1 overflow-y-auto px-6 py-4">
             {/* Notices and Errors */}
-            {error && (
+            {(dateRangeError || error) && (
               <p
                 role="alert"
                 className="mb-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3.5 py-2.5 text-sm text-[#9c4339]"
               >
-                {error}
+                {dateRangeError || error}
               </p>
             )}
             {notice && (

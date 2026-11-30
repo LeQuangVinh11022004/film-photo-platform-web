@@ -153,13 +153,9 @@ function ResourceThumbnail({
   name: string;
   kind?: "equipment" | "chemical";
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFailed(false);
-  }, [imageUrl]);
-
-  if (!imageUrl || failed) {
+  if (!imageUrl || failedUrl === imageUrl) {
     return (
       <div
         aria-hidden="true"
@@ -178,7 +174,7 @@ function ResourceThumbnail({
     <img
       src={imageUrl}
       alt={name}
-      onError={() => setFailed(true)}
+      onError={() => setFailedUrl(imageUrl)}
       className="h-10 w-10 shrink-0 rounded-md border border-[#e0e0da] object-cover"
     />
   );

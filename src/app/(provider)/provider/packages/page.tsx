@@ -340,6 +340,14 @@ export default function PackagesPage() {
   async function handleAddPackageItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPackage || !itemResourceId) return;
+    const isChemical = itemComponentType === "CHEMICAL";
+    const isSpace = itemComponentType === "STUDIO" || itemComponentType === "DARKROOM";
+    const parsedChemicalQty =
+      itemChemicalQty.trim() === "" ? null : Number(itemChemicalQty);
+    if (isChemical && (parsedChemicalQty == null || !Number.isFinite(parsedChemicalQty) || parsedChemicalQty <= 0)) {
+      setItemError("Included chemical quantity is required and must be greater than 0.");
+      return;
+    }
     setAddingItem(true);
     setItemError("");
     try {
@@ -351,11 +359,10 @@ export default function PackagesPage() {
           quantity: Math.max(1, Number.parseInt(itemQuantity, 10) || 1),
           stepOrder: Number(itemStepOrder),
           includedDurationMinutes:
-            itemDurationMinutes.trim() === ""
-              ? null
-              : Number.parseInt(itemDurationMinutes, 10),
-          includedChemicalQuantity:
-            itemChemicalQty.trim() === "" ? null : Number(itemChemicalQty),
+            isSpace && itemDurationMinutes.trim() !== ""
+              ? Number.parseInt(itemDurationMinutes, 10)
+              : null,
+          includedChemicalQuantity: isChemical ? parsedChemicalQty : null,
           notes: itemNotes.trim() || null,
         },
       );

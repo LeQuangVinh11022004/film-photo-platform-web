@@ -32,15 +32,20 @@ type ReallocationSlotOption = ProviderSpaceAvailability & {
   spaceType: string;
 };
 
+function normalizeHHMMSS(value: string) {
+  const clean = value.slice(0, 8);
+  return clean.length === 5 ? `${clean}:00` : clean;
+}
+
 function slotCoversAllocation(slot: ProviderSpaceAvailability, alloc: ProviderBookingAllocation) {
-  const startDate = new Date(alloc.startAt);
-  const endDate = new Date(alloc.endAt);
-  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return true;
   const allocDate = alloc.startAt.slice(0, 10);
-  if (slot.availableDate !== allocDate) return false;
-  const slotStart = new Date(`${slot.availableDate}T${slot.startTime.slice(0, 8)}Z`).getTime();
-  const slotEnd = new Date(`${slot.availableDate}T${slot.endTime.slice(0, 8)}Z`).getTime();
-  return slotStart <= startDate.getTime() && slotEnd >= endDate.getTime();
+  if (!allocDate || slot.availableDate !== allocDate) return false;
+  const allocStartTime = normalizeHHMMSS(alloc.startAt.slice(11, 19));
+  const allocEndTime = normalizeHHMMSS(alloc.endAt.slice(11, 19));
+  if (!allocStartTime || !allocEndTime) return true;
+  const slotStart = normalizeHHMMSS(slot.startTime);
+  const slotEnd = normalizeHHMMSS(slot.endTime);
+  return slotStart <= allocStartTime && slotEnd >= allocEndTime;
 }
 
 const pageSize = 20;
