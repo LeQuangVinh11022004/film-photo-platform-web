@@ -231,7 +231,7 @@ export function CreativeSpaceModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="creative-space-modal-title"
-                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
                 onClick={(event) => event.stopPropagation()}>
                 {/* Header */}
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
@@ -264,7 +264,7 @@ export function CreativeSpaceModal({
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-                    <div className="grid min-h-0 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
+                    <div className="grid min-h-0 gap-3.5 overflow-y-auto px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6">
                         {error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2">{error}</p>}
 
                         {/* Name */}
@@ -322,7 +322,7 @@ export function CreativeSpaceModal({
                         </div>
 
                         {/* Images */}
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 lg:col-span-3">
                             <div className="flex items-center justify-between gap-3">
                                 <label htmlFor="space-images" className="mb-1.5 block text-sm font-medium text-[#343630]">
                                     Space images <span className="font-normal text-[#777973]">(optional)</span>
@@ -353,7 +353,7 @@ export function CreativeSpaceModal({
                                 </p>
                             )}
                             {imagePreviews.length > 0 && (
-                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                <div className="mt-2.5 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
                                     {imagePreviews.map((item, index) => (
                                         <div
                                             key={item.id}
@@ -444,7 +444,7 @@ export function CreativeSpaceModal({
                         </div>
 
                         {/* Description */}
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 lg:col-span-3">
                             <label
                                 htmlFor="space-description"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">

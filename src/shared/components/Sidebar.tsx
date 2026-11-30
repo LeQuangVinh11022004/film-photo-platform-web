@@ -16,7 +16,7 @@ const iconByPath: Record<string, LucideIcon> = {
   "/expert/dashboard": LayoutDashboard,
   "/users": UsersRound,
   "/providers": Building2,
-  "/spaces": Building2,
+  "/spaces": Aperture,
   "/content": ClipboardCheck,
   "/transactions": CreditCard,
   "/disputes": MessageSquareWarning,
@@ -83,10 +83,11 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
   const currentRoleLabel = role === "admin" ? adminMessages.settings.adminRole : providerMessages.settings.providerRole;
   const currentWorkspaceBadge = role === "admin" ? adminMessages.common.adminWorkspace : providerMessages.common.providerWorkspace;
   const currentInitials = role === "admin" ? adminInitials : providerInitials;
+  const workspaceHomeHref = role === "admin" ? "/admin/dashboard" : role === "provider" ? "/provider/dashboard" : "/expert/dashboard";
 
   return (
     <aside className={`flex h-full min-h-0 w-full flex-col overflow-hidden bg-white px-3 py-5 ${role === "admin" || role === "provider" ? "md:border-r md:border-slate-200" : "border-b border-stone-200 lg:border-b-0"}`}>
-      <Link href="/" onClick={onNavigate} title={collapsed ? "Film Photo" : undefined} className={`flex items-center gap-3 px-2 text-slate-950 ${collapsed ? "justify-center" : ""}`}>
+      <Link href={workspaceHomeHref} onClick={onNavigate} title={collapsed ? "Film Photo" : undefined} className={`flex items-center gap-3 px-2 text-slate-950 ${collapsed ? "justify-center" : ""}`}>
         <Image src="/images/auth/logo.jpg" alt="" width={500} height={500} className="h-11 w-11 shrink-0 rounded-md object-contain" />
         {!collapsed && <span className="text-sm font-semibold tracking-tight">Film Photo</span>}
       </Link>

@@ -205,7 +205,7 @@ export function EquipmentModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="equipment-modal-title"
-        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
         onClick={(event) => event.stopPropagation()}>
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
@@ -233,7 +233,7 @@ export function EquipmentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="grid min-h-0 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2 sm:px-6 sm:py-5">
+          <div className="grid min-h-0 gap-3.5 overflow-y-auto px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6">
             {error && (
               <p
                 role="alert"
@@ -375,7 +375,7 @@ export function EquipmentModal({
                   </select>
                 </label>
 
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+                <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
                   Status / Maintenance note (optional)
                   <input
                     type="text"
@@ -400,7 +400,7 @@ export function EquipmentModal({
               />
             </label>
 
-            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+            <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
               Specifications JSON (optional)
               <input
                 type="text"
@@ -411,28 +411,29 @@ export function EquipmentModal({
               />
             </label>
 
-            <div className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+            <div className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
               <span>Equipment image (optional)</span>
-              <div className="rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
                 {displayedImageUrl ? (
-                  <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+                  <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
                     <img
                       src={displayedImageUrl}
                       alt={name || equipment?.name || "Equipment preview"}
                       className="h-full w-full object-cover"
                     />
                   </div>
-                ) : (
+                ) : null}
+                <div className="min-w-0 flex-1">
                   <p className="text-xs text-[#777973]">
-                    No image selected yet (JPG, PNG, WebP up to 10 MB).
+                    {displayedImageUrl ? "Selected image ready to save." : "No image selected yet (JPG, PNG, WebP up to 10 MB)."}
                   </p>
-                )}
-                {imageError && (
-                  <p role="alert" className="mt-2 text-xs text-[#a34d42]">
-                    {imageError}
-                  </p>
-                )}
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {imageError && (
+                    <p role="alert" className="mt-1 text-xs text-[#a34d42]">
+                      {imageError}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -465,7 +466,7 @@ export function EquipmentModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
+          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#eeeeea] bg-[#fafaf8] px-5 py-3.5 sm:px-6">
             <button
               type="button"
               onClick={onClose}
