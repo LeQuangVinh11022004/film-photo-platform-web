@@ -143,24 +143,27 @@ export function EquipmentDetailsModal({
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
           {/* Equipment image */}
-          <div className="rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
             {equipment.imageUrl ? (
-              <div className="relative aspect-16/9 w-full overflow-hidden rounded-md bg-[#f0f0ec]">
+              <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
                 <img
                   src={equipment.imageUrl}
                   alt={equipment.name}
                   className="h-full w-full object-cover"
                 />
               </div>
-            ) : (
-              <p className="text-xs text-[#777973]">No image uploaded yet (JPG, PNG, WebP up to 10 MB).</p>
-            )}
-            {imageError && (
-              <p role="alert" className="mt-2 text-xs text-[#a34d42]">
-                {imageError}
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-[#777973]">
+                {equipment.imageUrl ? "Equipment photo" : "No image uploaded yet (JPG, PNG, WebP up to 10 MB)."}
               </p>
-            )}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {imageError && (
+                <p role="alert" className="mt-1 text-xs text-[#a34d42]">
+                  {imageError}
+                </p>
+              )}
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"

@@ -491,7 +491,7 @@ export default function ProvidersPage() {
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="provider-form-title"
-						className="my-auto w-full max-w-xl rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+						className="my-auto flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
 					>
 						<div className="flex items-center justify-between border-b border-[#e8e8e2] px-5 py-4">
 							<h2 id="provider-form-title" className="text-lg font-semibold text-[#20221f]">
@@ -543,7 +543,7 @@ export default function ProvidersPage() {
 											className={fieldClassName}
 										/>
 									</label>
-									<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
+									<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
 										Password
 										<input
 											required
@@ -589,7 +589,7 @@ export default function ProvidersPage() {
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
 								Description
 								<textarea
-									rows={3}
+									rows={2}
 									maxLength={1000}
 									value={form.description ?? ""}
 									onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
@@ -601,7 +601,7 @@ export default function ProvidersPage() {
 									{formError}
 								</p>
 							)}
-							<div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2">
+							<div className="flex items-center justify-end gap-2.5 border-t border-[#eeeeea] pt-4 sm:col-span-2">
 								<button
 									type="button"
 									onClick={() => setModalMode(null)}
