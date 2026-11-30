@@ -189,7 +189,7 @@ function ProviderProfileContent() {
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
 								Address
-								<input required maxLength={300} value={form.businessAddress} onChange={(event) => setField("businessAddress", event.target.value)} className={fieldClassName} />
+								<input required maxLength={500} value={form.businessAddress} onChange={(event) => setField("businessAddress", event.target.value)} className={fieldClassName} />
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
 								Phone
@@ -197,7 +197,7 @@ function ProviderProfileContent() {
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
 								Description
-								<textarea rows={4} maxLength={2000} value={form.businessDescription} onChange={(event) => setField("businessDescription", event.target.value)} className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15" />
+								<textarea rows={4} maxLength={4000} value={form.businessDescription} onChange={(event) => setField("businessDescription", event.target.value)} className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15" />
 							</label>
 							<div className="flex justify-end border-t border-[#eeeeea] pt-4 sm:col-span-2">
 								<button type="submit" disabled={saving} className="h-10 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:cursor-not-allowed disabled:opacity-60">

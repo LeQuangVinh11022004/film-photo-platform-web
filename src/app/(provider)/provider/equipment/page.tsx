@@ -812,10 +812,17 @@ export default function EquipmentPage() {
     }
     addError(errors, "maintenanceDate", dateTimeError(maintenanceForm.maintenanceDate, "Maintenance date", { required: true }));
     addError(errors, "completedAt", dateTimeError(maintenanceForm.completedAt, "Completed at"));
-    addError(errors, "description", requiredText(maintenanceForm.description, "Description", { min: 2, max: 2000 }));
+    addError(errors, "description", requiredText(maintenanceForm.description, "Description", { min: 2, max: 4000 }));
     addError(errors, "status", ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(maintenanceForm.status) ? "" : "Select a valid status.");
-    addError(errors, "cost", numberError(maintenanceForm.cost, "Cost", { min: 0 }));
-    addError(errors, "repairNote", optionalText(maintenanceForm.repairNote, "Repair note", 2000));
+    addError(errors, "cost", numberError(maintenanceForm.cost, "Cost", { min: 0, max: 999999999 }));
+    addError(errors, "repairNote", optionalText(maintenanceForm.repairNote, "Repair note", 4000));
+    if (
+      maintenanceForm.completedAt &&
+      maintenanceForm.maintenanceDate &&
+      maintenanceForm.completedAt < maintenanceForm.maintenanceDate
+    ) {
+      addError(errors, "completedAt", "Completed at must be on or after the maintenance date.");
+    }
     const validationError = validationMessage(errors);
     if (validationError) {
       setMaintenanceError(validationError);

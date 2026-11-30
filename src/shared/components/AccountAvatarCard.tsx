@@ -51,6 +51,14 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
 
   async function handleFileChange(file: File | undefined) {
     if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError(isVi ? "Chọn ảnh JPG, PNG hoặc WebP." : "Please choose a JPG, PNG or WebP image.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError(isVi ? "Ảnh không được vượt quá 10 MB." : "Image must be 10 MB or smaller.");
+      return;
+    }
     setBusy(true);
     setError("");
     setStatus("");

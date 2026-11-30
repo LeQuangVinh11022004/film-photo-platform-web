@@ -148,6 +148,7 @@ export function AdminTransactionsPage() {
 						<div className="mt-3 flex flex-col gap-2 sm:flex-row">
 							<input
 								type="text"
+								maxLength={1000}
 								value={staffNote}
 								onChange={(event) => setStaffNote(event.target.value)}
 								placeholder="Optional staff note…"

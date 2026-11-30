@@ -129,10 +129,10 @@ export default function AdminSpacesPage() {
 		addError(errors, "providerId", requiredText(form.providerId, "Provider"));
 		addError(errors, "name", requiredText(form.name, "Name", { min: 2, max: 200 }));
 		addError(errors, "address", requiredText(form.address, "Address", { min: 5, max: 500 }));
-		addError(errors, "capacity", numberError(form.capacity ?? "", "Capacity", { required: true, min: 1, integer: true }));
+		addError(errors, "capacity", numberError(form.capacity ?? "", "Capacity", { required: true, min: 1, max: 2147483647, integer: true }));
 		addError(errors, "type", ["STUDIO", "DARKROOM"].includes(form.type) ? "" : "Select a valid space type.");
 		addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(form.status) ? "" : "Select a valid status.");
-		addError(errors, "description", optionalText(form.description, "Description", 1000));
+		addError(errors, "description", optionalText(form.description, "Description", 4000));
 		const validationError = validationMessage(errors);
 		if (validationError) {
 			setError(validationError);
