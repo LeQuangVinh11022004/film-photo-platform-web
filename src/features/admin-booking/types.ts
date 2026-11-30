@@ -5,6 +5,7 @@ export type AdminBooking = {
 	startTime: string;
 	endTime: string;
 	totalAmount: number;
+	depositAmount?: number;
 	status: string;
 	photographerName: string;
 	providerName: string;
@@ -13,6 +14,7 @@ export type AdminBooking = {
 
 /** Matches backend AdminBookingPaymentDTO. */
 export type AdminBookingPayment = {
+	transactionType?: string;
 	amount: number;
 	paymentMethod: string;
 	status: string;
@@ -35,6 +37,7 @@ export type AdminBookingDetail = {
 	startTime: string;
 	endTime: string;
 	totalAmount: number;
+	depositAmount?: number;
 	status: string;
 	createdAt: string;
 	updatedAt: string | null;

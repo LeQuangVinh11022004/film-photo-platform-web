@@ -21,7 +21,7 @@ export type AdminRegisterProviderRequest = {
 	phone: string;
 };
 
-/** Matches backend AdminUserResponseDTO. */
+/** Matches backend LoginUserResponseDTO. */
 export type AdminSessionUser = {
 	userId: string;
 	fullName: string;
@@ -29,6 +29,7 @@ export type AdminSessionUser = {
 	email: string;
 	role: string;
 	status: string;
+	avatarUrl?: string;
 	createdAt: string;
 };
 

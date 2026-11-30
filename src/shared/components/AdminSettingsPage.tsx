@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Moon, Palette, Shield, Sun, UserRound } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { AccountAvatarCard } from "@/shared/components/AccountAvatarCard";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminTheme } from "@/shared/layouts/AdminWorkspaceShell";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
@@ -75,6 +76,10 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
 
       {section === "profile" && (
         <SettingsPanel title={sectionNames.profile} description={t.profileDescription}>
+          <AccountAvatarCard
+            locale={locale}
+            fallbackInitials={displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "AD"}
+          />
           <form onSubmit={saveProfile} className="grid gap-5 sm:grid-cols-2">
             {saved && (
               <p role="status" className="rounded-md border border-[#c9dfcd] bg-[#eef6ef] px-4 py-3 text-sm text-[#39724b] sm:col-span-2">

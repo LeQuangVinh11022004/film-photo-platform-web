@@ -21,6 +21,23 @@ export type ProviderBookingChemical = {
 	lineTotal: number;
 };
 
+export type ProviderBookingSegment = {
+	scheduleId: string;
+	availabilityId: string;
+	resourceType: string;
+	resourceId: string;
+	resourceName: string;
+	startAt: string;
+	endAt: string;
+	status: string;
+	checkInAt: string | null;
+	checkOutAt: string | null;
+	actualStartAt: string | null;
+	actualEndAt: string | null;
+	actualDurationMinutes: number | null;
+	equipment: ProviderBookingEquipment[];
+};
+
 export type ProviderBooking = {
 	bookingId: string;
 	photographerId: string;
@@ -36,14 +53,18 @@ export type ProviderBooking = {
 	depositStatus?: string;
 	status: ProviderBookingStatus;
 	sessionStatus: string;
+	checkInAt?: string | null;
+	checkOutAt?: string | null;
 	actualStartAt?: string | null;
 	actualEndAt?: string | null;
 	actualDurationMinutes?: number | null;
 	photographerName: string;
 	providerName: string;
 	spaceName: string;
+	equipmentName?: string | null;
 	packageName: string | null;
 	createdAt: string;
+	segments?: ProviderBookingSegment[];
 	equipment: ProviderBookingEquipment[];
 	chemicals?: ProviderBookingChemical[];
 };

@@ -78,6 +78,7 @@ function ProviderToolbar({
   const [query, setQuery] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const startLogout = useAuthStore((state) => state.startLogout);
+  const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
 
   const pages = [
     { label: messages.nav.dashboard, href: "/provider/dashboard" },
@@ -218,9 +219,13 @@ function ProviderToolbar({
           onClick={() => setAccountMenuOpen((open) => !open)}
           className="flex h-9 items-center gap-1.5 rounded-full p-0.5 pr-1.5 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
-            {avatarInitials}
-          </span>
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={displayName} className="h-8 w-8 rounded-full object-cover border border-slate-200" />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
+              {avatarInitials}
+            </span>
+          )}
           <ChevronDown size={14} aria-hidden="true" />
         </button>
 

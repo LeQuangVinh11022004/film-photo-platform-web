@@ -5,6 +5,7 @@ export type AdminProvider = {
 	description: string;
 	address: string;
 	phone: string;
+	username?: string;
 	email: string;
 	accountStatus: string;
 	approvalStatus: string;

@@ -9,10 +9,11 @@ import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
+import { useAuthStore, type UserRole } from "@/store/authStore";
 
 const iconByPath: Record<string, LucideIcon> = {
   "/admin/dashboard": LayoutDashboard,
-  "/moderator/dashboard": LayoutDashboard,
+  "/expert/dashboard": LayoutDashboard,
   "/users": UsersRound,
   "/providers": Building2,
   "/spaces": Building2,
@@ -33,26 +34,27 @@ const iconByPath: Record<string, LucideIcon> = {
   "/provider/pricing-policy": BadgeDollarSign,
   "/provider/settings": Settings2,
 
-  "/moderator/creative-spaces": Aperture,
-  "/moderator/equipment": Camera,
-  "/moderator/reservations": CalendarDays,
-  "/moderator/packages": Package,
+  "/expert/creative-spaces": Aperture,
+  "/expert/equipment": Camera,
+  "/expert/reservations": CalendarDays,
+  "/expert/packages": Package,
 };
 
-const moderatorLinks = [
-  ["Dashboard", "/moderator/dashboard"],
-  ["Creative spaces", "/moderator/creative-spaces"],
-  ["Equipment", "/moderator/equipment"],
-  ["Reservations", "/moderator/reservations"],
-  ["Packages", "/moderator/packages"],
+const expertLinks = [
+  ["Dashboard", "/expert/dashboard"],
+  ["Creative spaces", "/expert/creative-spaces"],
+  ["Equipment", "/expert/equipment"],
+  ["Reservations", "/expert/reservations"],
+  ["Packages", "/expert/packages"],
 ];
 
-export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNavigate }: { role: "provider" | "moderator" | "admin"; collapsed?: boolean; onNavigate?: () => void }) {
+export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNavigate }: { role: UserRole; collapsed?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const { messages: adminMessages } = useAdminLanguage();
   const { displayName: adminDisplayName } = useAdminProfile();
   const { messages: providerMessages } = useProviderLanguage();
   const { displayName: providerDisplayName } = useProviderProfile();
+  const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
 
   const adminInitials = adminDisplayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "AD";
   const providerInitials = providerDisplayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "PV";
@@ -75,7 +77,7 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
           { label: providerMessages.nav.packages, href: "/provider/packages" },
           { label: providerMessages.nav.settings, href: "/provider/settings" },
         ]
-      : moderatorLinks.map(([label, href]) => ({ label, href }));
+      : expertLinks.map(([label, href]) => ({ label, href }));
 
   const currentDisplayName = role === "admin" ? adminDisplayName : providerDisplayName;
   const currentRoleLabel = role === "admin" ? adminMessages.settings.adminRole : providerMessages.settings.providerRole;
@@ -122,9 +124,13 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
             title={collapsed ? `${currentDisplayName} · ${currentRoleLabel}` : undefined}
             className={`flex items-center gap-3 transition-colors ${collapsed ? "justify-center" : "rounded-lg bg-slate-50 p-3 hover:bg-slate-100"}`}
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
-              {currentInitials}
-            </span>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={currentDisplayName} className="h-9 w-9 shrink-0 rounded-full object-cover border border-slate-200" />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">
+                {currentInitials}
+              </span>
+            )}
             {!collapsed && (
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">

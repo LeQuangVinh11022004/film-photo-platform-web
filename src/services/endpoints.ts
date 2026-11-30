@@ -5,6 +5,10 @@ export const endpoints = {
     registerPhotographer: "/auth/register/photographer",
     registerProvider: "/auth/register/provider",
   },
+  account: {
+    me: "/account/me",
+    avatar: "/account/me/avatar",
+  },
   creativeSpaces: "/creative-spaces",
   equipment: "/equipment",
   reservations: "/reservations",

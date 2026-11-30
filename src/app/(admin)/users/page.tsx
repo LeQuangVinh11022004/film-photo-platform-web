@@ -13,7 +13,7 @@ import { createAdminUser, deleteAdminUser, getAdminUserById, listAdminUsers, upd
 import { getAdminDashboard } from "@/features/admin-dashboard/api";
 import type { AdminUser } from "@/features/admin-user/types";
 
-type AccountRole = "Provider" | "Customer" | "Moderator" | "Admin" | string;
+type AccountRole = "Provider" | "Customer" | "Expert" | "Admin" | string;
 type AccountStatus = "Active" | "Inactive";
 type AccountActivity = "noActivity";
 type Account = {
@@ -34,14 +34,14 @@ const pageSize = 20;
 function toBackendRole(role: string): string {
 	const upper = role.trim().toUpperCase();
 	if (upper === "CUSTOMER") return "PHOTOGRAPHER";
-	if (upper === "MODERATOR") return "EXPERT";
+	if (upper === "EXPERT") return "EXPERT";
 	return upper;
 }
 
 function toUiRole(backendRole: string): AccountRole {
 	const upper = backendRole.trim().toUpperCase();
 	if (upper === "PHOTOGRAPHER") return "Customer";
-	if (upper === "EXPERT") return "Moderator";
+	if (upper === "EXPERT") return "Expert";
 	if (upper === "PROVIDER") return "Provider";
 	if (upper === "ADMIN") return "Admin";
 	return backendRole.toLowerCase().replace(/(^|_)([a-z])/g, (_, separator: string, letter: string) => `${separator ? " " : ""}${letter.toUpperCase()}`);
@@ -280,7 +280,7 @@ export default function UsersPage() {
 						<input id="account-search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={t.searchPlaceholder} className={fieldClassName} />
 						<label className="sr-only" htmlFor="role-filter">{t.columns.role}</label>
 						<select id="role-filter" value={role} onChange={(event) => { setLoading(true); setLoadError(""); setRole(event.target.value); setPage(1); }} className={fieldClassName}>
-							<option value="">{t.allRoles}</option><option value="Provider">{t.roles.Provider}</option><option value="Customer">{t.roles.Customer}</option><option value="Moderator">{t.roles.Moderator}</option><option value="Admin">{t.roles.Admin}</option>
+							<option value="">{t.allRoles}</option><option value="Provider">{t.roles.Provider}</option><option value="Customer">{t.roles.Customer}</option><option value="Expert">{t.roles.Expert}</option><option value="Admin">{t.roles.Admin}</option>
 						</select>
 						<label className="sr-only" htmlFor="status-filter">{t.columns.status}</label>
 						<select id="status-filter" value={status} onChange={(event) => { setLoading(true); setLoadError(""); setStatus(event.target.value); setPage(1); }} className={fieldClassName}>

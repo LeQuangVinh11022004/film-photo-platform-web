@@ -54,6 +54,7 @@ function AdminToolbar({ sidebarCollapsed, theme, checking, hasNewData, feedback,
   const [query, setQuery] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const startLogout = useAuthStore((state) => state.startLogout);
+  const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
   const pages = [
     { label: messages.nav.dashboard, href: "/admin/dashboard" },
     { label: messages.nav.users, href: "/users" },
@@ -129,7 +130,11 @@ function AdminToolbar({ sidebarCollapsed, theme, checking, hasNewData, feedback,
       </button>
       <div className="relative z-40 shrink-0" onKeyDown={(event) => { if (event.key === "Escape") setAccountMenuOpen(false); }} onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) setAccountMenuOpen(false); }}>
         <button type="button" aria-label={messages.common.accountMenu} aria-haspopup="menu" aria-expanded={accountMenuOpen} onClick={() => setAccountMenuOpen((open) => !open)} className="flex h-9 items-center gap-1.5 rounded-full p-0.5 pr-1.5 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">{avatarInitials}</span>
+          {avatarUrl ? (
+            <img src={avatarUrl} alt={displayName} className="h-8 w-8 rounded-full object-cover border border-slate-200" />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-950 text-xs font-semibold text-white">{avatarInitials}</span>
+          )}
           <ChevronDown size={14} aria-hidden="true" />
         </button>
         {accountMenuOpen && <div role="menu" aria-label={messages.common.accountMenu} className="absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-lg border border-slate-200 bg-white py-1.5 shadow-lg">
