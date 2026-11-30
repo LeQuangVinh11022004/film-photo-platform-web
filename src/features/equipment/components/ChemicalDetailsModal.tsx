@@ -8,6 +8,7 @@ import {
   deleteMyProviderChemicalImage,
   uploadMyProviderChemicalImage,
 } from "@/features/provider-chemical/api";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 
 type Props = {
   chemical: ProviderChemical | null;
@@ -126,7 +127,7 @@ export function ChemicalDetailsModal({
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
             {chemical.imageUrl ? (
               <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                <img
+                <ResolvedImage
                   src={chemical.imageUrl}
                   alt={chemical.name}
                   className="h-full w-full object-cover"

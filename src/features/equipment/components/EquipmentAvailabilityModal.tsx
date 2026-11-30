@@ -12,6 +12,13 @@ import {
   X,
 } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import {
+  addError,
+  dateError,
+  numberError,
+  timeRangeError,
+  validationMessage,
+} from "@/shared/utils/validation";
 import { listMyProviderSpaceAvailability } from "@/features/provider-space/api";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import {
@@ -299,8 +306,14 @@ export function EquipmentAvailabilityModal({
     e.preventDefault();
     if (!equipment) return;
 
-    if (form.startTime >= form.endTime) {
-      setError("Start time must be earlier than end time.");
+    const errors: Record<string, string> = {};
+    addError(errors, "availableDate", dateError(form.availableDate, "Available date", { required: true }));
+    addError(errors, "timeRange", timeRangeError(form.startTime, form.endTime));
+    addError(errors, "status", ["AVAILABLE", "BLOCKED", "CLOSED"].includes(form.status) ? "" : "Select a valid status.");
+    addError(errors, "price", numberError(form.price, "Price", { required: true, min: 0, max: 10000000000000000 }));
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 

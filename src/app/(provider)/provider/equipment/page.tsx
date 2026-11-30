@@ -16,6 +16,7 @@ import {
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 import {
   EquipmentModal,
   type EquipmentModalImageOptions,
@@ -77,9 +78,17 @@ import type {
   ProviderMaintenanceStatus,
 } from "@/features/provider-maintenance";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import {
+  addError,
+  dateTimeError,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 import type { PagedResponse } from "@/types";
 
-const pageSize = 15;
+const pageSize = 5;
 const fieldClassName =
   "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
@@ -172,7 +181,7 @@ function ResourceThumbnail({
 
   return (
     <img
-      src={imageUrl}
+      src={resolveImageUrl(imageUrl)}
       alt={name}
       onError={() => setFailedUrl(imageUrl)}
       className="h-10 w-10 shrink-0 rounded-md border border-[#e0e0da] object-cover"
@@ -796,12 +805,34 @@ export default function EquipmentPage() {
 
   async function handleSaveMaintenance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSavingMaintenance(true);
     setMaintenanceError("");
+
+    const errors: Record<string, string> = {};
+    if (!editingMaintenance) {
+      addError(errors, "resourceId", requiredText(maintenanceForm.resourceId, "Resource"));
+    }
+    addError(errors, "maintenanceDate", dateTimeError(maintenanceForm.maintenanceDate, "Maintenance date", { required: true }));
+    addError(errors, "completedAt", dateTimeError(maintenanceForm.completedAt, "Completed at"));
+    addError(errors, "description", requiredText(maintenanceForm.description, "Description", { min: 2, max: 4000 }));
+    addError(errors, "status", ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(maintenanceForm.status) ? "" : "Select a valid status.");
+    addError(errors, "cost", numberError(maintenanceForm.cost, "Cost", { min: 0, max: 999999999 }));
+    addError(errors, "repairNote", optionalText(maintenanceForm.repairNote, "Repair note", 4000));
+    if (
+      maintenanceForm.completedAt &&
+      maintenanceForm.maintenanceDate &&
+      maintenanceForm.completedAt < maintenanceForm.maintenanceDate
+    ) {
+      addError(errors, "completedAt", "Completed at must be on or after the maintenance date.");
+    }
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setMaintenanceError(validationError);
+      return;
+    }
+
+    setSavingMaintenance(true);
     try {
-      const parsedDate = maintenanceForm.maintenanceDate
-        ? new Date(maintenanceForm.maintenanceDate).toISOString()
-        : new Date().toISOString();
+      const parsedDate = new Date(maintenanceForm.maintenanceDate).toISOString();
       const parsedCost =
         maintenanceForm.cost.trim() === ""
           ? null

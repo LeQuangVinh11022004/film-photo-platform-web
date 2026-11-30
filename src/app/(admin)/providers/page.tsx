@@ -21,8 +21,18 @@ import type {
 } from "@/features/admin-provider/types";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import type { PagedResponse } from "@/types";
+import {
+	addError,
+	emailError,
+	optionalText,
+	passwordError,
+	phoneError,
+	requiredText,
+	usernameError,
+	validationMessage,
+} from "@/shared/utils/validation";
 
-const pageSize = 20;
+const pageSize = 5;
 const fieldClassName =
 	"h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
@@ -172,6 +182,26 @@ export default function ProvidersPage() {
 
 	async function handleSaveProvider(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		const errors: Record<string, string> = {};
+		const isCreate = modalMode === "create";
+
+		addError(errors, "businessName", requiredText(form.businessName, "Business name", { min: 2, max: 200 }));
+		addError(errors, "address", requiredText(form.address, "Address", { min: 5, max: 500 }));
+		addError(errors, "description", optionalText(form.description, "Description", 4000));
+		addError(errors, "phone", phoneError(form.phone, { required: false }));
+		if (isCreate) {
+			addError(errors, "fullName", requiredText(form.fullName, "Owner full name", { min: 2, max: 150 }));
+			addError(errors, "username", usernameError(form.username));
+			addError(errors, "email", emailError(form.email));
+			addError(errors, "password", passwordError(form.password));
+		}
+
+		const validationError = validationMessage(errors);
+		if (validationError) {
+			setFormError(validationError);
+			return;
+		}
+
 		setSaving(true);
 		setFormError("");
 		try {
@@ -513,7 +543,7 @@ export default function ProvidersPage() {
 										Owner Full Name
 										<input
 											required
-											maxLength={200}
+											maxLength={150}
 											value={form.fullName}
 											onChange={(event) => setForm((current) => ({ ...current, fullName: event.target.value }))}
 											className={fieldClassName}
@@ -537,7 +567,7 @@ export default function ProvidersPage() {
 										<input
 											required
 											type="email"
-											maxLength={256}
+											maxLength={255}
 											value={form.email}
 											onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
 											className={fieldClassName}
@@ -549,7 +579,7 @@ export default function ProvidersPage() {
 											required
 											type="password"
 											minLength={8}
-											maxLength={100}
+											maxLength={72}
 											value={form.password}
 											onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
 											className={fieldClassName}
@@ -590,7 +620,7 @@ export default function ProvidersPage() {
 								Description
 								<textarea
 									rows={2}
-									maxLength={1000}
+									maxLength={4000}
 									value={form.description ?? ""}
 									onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
 									className="rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"

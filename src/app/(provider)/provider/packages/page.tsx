@@ -42,9 +42,16 @@ import type { ProviderEquipment } from "@/features/equipment";
 import { listMyProviderChemicals } from "@/features/provider-chemical/api";
 import type { ProviderChemical } from "@/features/provider-chemical";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import {
+  addError,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 import type { PagedResponse } from "@/types";
 
-const pageSize = 15;
+const pageSize = 5;
 const fieldClassName =
   "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
@@ -339,30 +346,43 @@ export default function PackagesPage() {
 
   async function handleAddPackageItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedPackage || !itemResourceId) return;
+    if (!selectedPackage) return;
+    setItemError("");
+
     const isChemical = itemComponentType === "CHEMICAL";
     const isSpace = itemComponentType === "STUDIO" || itemComponentType === "DARKROOM";
-    const parsedChemicalQty =
-      itemChemicalQty.trim() === "" ? null : Number(itemChemicalQty);
-    if (isChemical && (parsedChemicalQty == null || !Number.isFinite(parsedChemicalQty) || parsedChemicalQty <= 0)) {
-      setItemError("Included chemical quantity is required and must be greater than 0.");
+    const errors: Record<string, string> = {};
+    addError(errors, "resourceId", requiredText(itemResourceId, "Resource"));
+    addError(errors, "quantity", numberError(itemQuantity, "Quantity", { required: true, min: 1, max: 2147483647, integer: true }));
+    addError(errors, "stepOrder", numberError(itemStepOrder, "Step order", { required: true, min: 1, max: 100, integer: true }));
+    if (isSpace) {
+      addError(errors, "durationMinutes", numberError(itemDurationMinutes, "Duration (minutes)", { min: 1, max: 2147483647, integer: true }));
+    }
+    if (isChemical) {
+      addError(errors, "chemicalQuantity", numberError(itemChemicalQty, "Included chemical quantity", { required: true, min: 0.001 }));
+    }
+    addError(errors, "notes", optionalText(itemNotes, "Notes", 500));
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setItemError(validationError);
       return;
     }
+
+    const parsedChemicalQty = isChemical ? Number(itemChemicalQty) : null;
     setAddingItem(true);
-    setItemError("");
     try {
       const created = await createMyProviderServicePackageItem(
         selectedPackage.packageId,
         {
           componentType: itemComponentType,
           resourceId: itemResourceId,
-          quantity: Math.max(1, Number.parseInt(itemQuantity, 10) || 1),
+          quantity: Number.parseInt(itemQuantity, 10),
           stepOrder: Number(itemStepOrder),
           includedDurationMinutes:
             isSpace && itemDurationMinutes.trim() !== ""
               ? Number.parseInt(itemDurationMinutes, 10)
               : null,
-          includedChemicalQuantity: isChemical ? parsedChemicalQty : null,
+          includedChemicalQuantity: parsedChemicalQty,
           notes: itemNotes.trim() || null,
         },
       );
@@ -433,15 +453,29 @@ export default function PackagesPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaving(true);
     setError("");
+
+    const errors: Record<string, string> = {};
+    addError(errors, "name", requiredText(name, "Package name", { min: 2, max: 200 }));
+    addError(errors, "description", optionalText(description, "Description", 2000));
+    addError(errors, "price", numberError(price, "Price", { required: true, min: 0, max: 9999999999.99 }));
+    addError(errors, "usesPerMonth", numberError(usesPerMonth, "Uses per month", { required: true, min: 1, max: 365, integer: true }));
+    addError(errors, "validityMonths", numberError(validityMonths, "Validity months", { required: true, min: 1, max: 120, integer: true }));
+    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(formStatus) ? "" : "Select a valid status.");
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setSaving(true);
     try {
       const payload: ProviderServicePackageRequest = {
         name: name.trim(),
         description: description.trim() || null,
-        price: Math.max(0, Number(price) || 0),
-        usesPerMonth: Math.max(1, Number.parseInt(usesPerMonth, 10) || 1),
-        validityMonths: Math.max(1, Number.parseInt(validityMonths, 10) || 1),
+        price: Number(price),
+        usesPerMonth: Number.parseInt(usesPerMonth, 10),
+        validityMonths: Number.parseInt(validityMonths, 10),
         status: formStatus,
       };
       if (editingPackage) {
@@ -521,13 +555,25 @@ export default function PackagesPage() {
 
   async function handleSaveService(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSavingService(true);
     setServiceError("");
+
+    const errors: Record<string, string> = {};
+    addError(errors, "name", requiredText(serviceName, "Service name", { min: 2, max: 200 }));
+    addError(errors, "description", optionalText(serviceDescription, "Description", 2000));
+    addError(errors, "price", numberError(servicePrice, "Price", { required: true, min: 0, max: 9999999999.99 }));
+    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(serviceFormStatus) ? "" : "Select a valid status.");
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setServiceError(validationError);
+      return;
+    }
+
+    setSavingService(true);
     try {
       const payload: ProviderServiceRequest = {
         name: serviceName.trim(),
         description: serviceDescription.trim() || null,
-        price: Math.max(0, Number(servicePrice) || 0),
+        price: Number(servicePrice),
         status: serviceFormStatus,
       };
       if (editingService) {
@@ -1589,6 +1635,7 @@ export default function PackagesPage() {
                 Description (optional)
                 <textarea
                   rows={3}
+                  maxLength={2000}
                   value={serviceDescription}
                   onChange={(event) =>
                     setServiceDescription(event.target.value)

@@ -5,6 +5,13 @@ import axios from "axios";
 import { Calendar, Clock, Layers, Pencil, RefreshCw, Trash2, X } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import {
+    addError,
+    dateError,
+    numberError,
+    timeRangeError,
+    validationMessage,
+} from "@/shared/utils/validation";
+import {
     createMyProviderSpaceAvailability,
     deleteMyProviderSpaceAvailability,
     listMyProviderSpaceAvailability,
@@ -474,8 +481,14 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
 
     async function handleSaveAvailability(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (form.startTime >= form.endTime) {
-            setError("Start time must be earlier than end time.");
+        const errors: Record<string, string> = {};
+        addError(errors, "availableDate", dateError(form.availableDate, "Available date", { required: true }));
+        addError(errors, "timeRange", timeRangeError(form.startTime, form.endTime));
+        addError(errors, "status", ["AVAILABLE", "BLOCKED", "CLOSED"].includes(form.status) ? "" : "Select a valid status.");
+        addError(errors, "price", numberError(form.price, "Price", { required: true, min: 0, max: 10000000000000000 }));
+        const validationError = validationMessage(errors);
+        if (validationError) {
+            setError(validationError);
             return;
         }
         setSaving(true);

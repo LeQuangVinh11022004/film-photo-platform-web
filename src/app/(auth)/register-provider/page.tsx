@@ -6,6 +6,14 @@ import axios from "axios";
 import { CheckCircle2 } from "lucide-react";
 import { AuthPageLayout } from "@/shared/components/AuthPageLayout";
 import { registerProvider } from "@/features/admin-auth";
+import {
+  addError,
+  emailError,
+  passwordError,
+  phoneError,
+  requiredText,
+  usernameError,
+} from "@/shared/utils/validation";
 
 type FieldKey =
   | "fullName"
@@ -67,30 +75,19 @@ export default function RegisterProviderPage() {
   function validateStep1(): boolean {
     const stepErrors: Partial<Record<FieldKey, string>> = {};
 
-    if (!formData.fullName.trim()) {
-      stepErrors.fullName = "Please enter your full name.";
-    }
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(formData.username.trim())) {
-      stepErrors.username = "Use 3 to 50 letters, numbers, dots, underscores or hyphens.";
-    }
-
-    if (!formData.email.trim()) {
-      stepErrors.email = "Please enter your email address.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      stepErrors.email = "Please enter a valid email address.";
-    }
-
-    if (!formData.password) {
-      stepErrors.password = "Please enter a password.";
-    } else if (formData.password.length < 8) {
-      stepErrors.password = "Password must be at least 8 characters long.";
-    }
-
-    if (!formData.confirmPassword) {
-      stepErrors.confirmPassword = "Please confirm your password.";
-    } else if (formData.password !== formData.confirmPassword) {
-      stepErrors.confirmPassword = "Passwords do not match.";
-    }
+    addError(stepErrors, "fullName", requiredText(formData.fullName, "Full name", { min: 1, max: 150 }));
+    addError(stepErrors, "username", usernameError(formData.username));
+    addError(stepErrors, "email", emailError(formData.email));
+    addError(stepErrors, "password", passwordError(formData.password));
+    addError(
+      stepErrors,
+      "confirmPassword",
+      !formData.confirmPassword
+        ? "Please confirm your password."
+        : formData.password !== formData.confirmPassword
+          ? "Passwords do not match."
+          : "",
+    );
 
     if (Object.keys(stepErrors).length > 0) {
       setFieldErrors(stepErrors);
@@ -128,21 +125,10 @@ export default function RegisterProviderPage() {
 
     const clientErrors: Partial<Record<FieldKey, string>> = {};
 
-    if (!formData.businessName.trim()) {
-      clientErrors.businessName = "Please enter your business name.";
-    }
-
-    if (!formData.phone.trim()) {
-      clientErrors.phone = "Please enter your phone number.";
-    }
-
-    if (!formData.address.trim()) {
-      clientErrors.address = "Please enter your business address.";
-    }
-
-    if (!formData.description.trim()) {
-      clientErrors.description = "Please describe your business.";
-    }
+    addError(clientErrors, "businessName", requiredText(formData.businessName, "Business name", { min: 1, max: 200 }));
+    addError(clientErrors, "phone", phoneError(formData.phone, { required: true }));
+    addError(clientErrors, "address", requiredText(formData.address, "Business address", { min: 1, max: 500 }));
+    addError(clientErrors, "description", requiredText(formData.description, "Business description", { min: 1 }));
 
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
@@ -332,6 +318,7 @@ export default function RegisterProviderPage() {
                     type="text"
                     autoComplete="name"
                     required
+                    maxLength={150}
                     value={formData.fullName}
                     onChange={(e) => handleFieldChange("fullName", e.target.value)}
                     placeholder="Enter your full name"
@@ -351,6 +338,7 @@ export default function RegisterProviderPage() {
                     type="email"
                     autoComplete="email"
                     required
+                    maxLength={255}
                     value={formData.email}
                     onChange={(e) => handleFieldChange("email", e.target.value)}
                     placeholder="Enter your business email"
@@ -380,6 +368,7 @@ export default function RegisterProviderPage() {
                     type="password"
                     autoComplete="new-password"
                     minLength={8}
+                    maxLength={72}
                     required
                     value={formData.password}
                     onChange={(e) => handleFieldChange("password", e.target.value)}
@@ -400,6 +389,7 @@ export default function RegisterProviderPage() {
                     type="password"
                     autoComplete="new-password"
                     minLength={8}
+                    maxLength={72}
                     required
                     value={formData.confirmPassword}
                     onChange={(e) => handleFieldChange("confirmPassword", e.target.value)}
@@ -445,6 +435,7 @@ export default function RegisterProviderPage() {
                     id="business-name"
                     type="text"
                     required
+                    maxLength={200}
                     value={formData.businessName}
                     onChange={(e) => handleFieldChange("businessName", e.target.value)}
                     placeholder="Your brand or studio name"
@@ -464,6 +455,7 @@ export default function RegisterProviderPage() {
                     type="tel"
                     autoComplete="tel"
                     required
+                    maxLength={30}
                     value={formData.phone}
                     onChange={(e) => handleFieldChange("phone", e.target.value)}
                     placeholder="e.g. 0901234567"
@@ -483,6 +475,7 @@ export default function RegisterProviderPage() {
                   id="location"
                   type="text"
                   required
+                  maxLength={500}
                   value={formData.address}
                   onChange={(e) => handleFieldChange("address", e.target.value)}
                   placeholder="Studio / Business address"

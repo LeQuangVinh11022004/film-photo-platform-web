@@ -6,6 +6,13 @@ import axios from "axios";
 import { CheckCircle2 } from "lucide-react";
 import { AuthPageLayout } from "@/shared/components/AuthPageLayout";
 import { registerPhotographer } from "@/features/admin-auth";
+import {
+  addError,
+  emailError,
+  passwordError,
+  requiredText,
+  usernameError,
+} from "@/shared/utils/validation";
 
 type FieldKey = "fullName" | "username" | "email" | "password";
 
@@ -52,22 +59,10 @@ export default function RegisterPage() {
     setGeneralError("");
     const clientErrors: Partial<Record<FieldKey, string>> = {};
 
-    if (!formData.fullName.trim()) {
-      clientErrors.fullName = "Please enter your full name.";
-    }
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(formData.username.trim())) {
-      clientErrors.username = "Use 3 to 50 letters, numbers, dots, underscores or hyphens.";
-    }
-    if (!formData.email.trim()) {
-      clientErrors.email = "Please enter your email address.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      clientErrors.email = "Please enter a valid email address.";
-    }
-    if (!formData.password) {
-      clientErrors.password = "Please enter a password.";
-    } else if (formData.password.length < 8) {
-      clientErrors.password = "Password must be at least 8 characters long.";
-    }
+    addError(clientErrors, "fullName", requiredText(formData.fullName, "Full name", { min: 1, max: 150 }));
+    addError(clientErrors, "username", usernameError(formData.username));
+    addError(clientErrors, "email", emailError(formData.email));
+    addError(clientErrors, "password", passwordError(formData.password));
 
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
@@ -186,6 +181,7 @@ export default function RegisterPage() {
               type="text"
               autoComplete="name"
               required
+              maxLength={150}
               value={formData.fullName}
               onChange={(e) => handleFieldChange("fullName", e.target.value)}
               placeholder="Enter your full name"
@@ -211,6 +207,7 @@ export default function RegisterPage() {
               type="email"
               autoComplete="email"
               required
+              maxLength={255}
               value={formData.email}
               onChange={(e) => handleFieldChange("email", e.target.value)}
               placeholder="Enter your email"
@@ -229,6 +226,7 @@ export default function RegisterPage() {
               type="password"
               autoComplete="new-password"
               minLength={8}
+              maxLength={72}
               required
               value={formData.password}
               onChange={(e) => handleFieldChange("password", e.target.value)}

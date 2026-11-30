@@ -9,6 +9,16 @@ import type {
   ProviderChemicalRequest,
 } from "@/features/provider-chemical";
 import type { ProviderSpace } from "@/features/provider-space";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import {
+  addError,
+  dateError,
+  isBlank,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 export type ChemicalModalImageOptions = {
   imageFile?: File | null;
@@ -63,6 +73,7 @@ export function ChemicalModal({
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [formError, setFormError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const previewUrl = useMemo(
@@ -115,15 +126,38 @@ export function ChemicalModal({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setFormError("");
+
+    const errors: Record<string, string> = {};
+    if (!isEditMode) addError(errors, "darkroomId", requiredText(values.darkroomId, "Darkroom"));
+    addError(errors, "name", requiredText(values.name, "Name", { min: 2, max: 200 }));
+    addError(errors, "chemicalType", ["DEVELOPER", "STOP_BATH", "FIXER", "HYPO_CLEAR", "WETTING_AGENT", "TONER", "OTHER"].includes(values.chemicalType) ? "" : "Select a valid chemical type.");
+    addError(errors, "stockQuantity", numberError(values.stockQuantity, "Stock quantity", { required: true, min: 0, max: 999999999.999 }));
+    addError(errors, "stockUnit", requiredText(values.stockUnit, "Stock unit", { max: 30 }));
+    addError(errors, "minimumStock", numberError(values.minimumStock, "Minimum stock", { required: true, min: 0, max: 999999999.999 }));
+    addError(errors, "unitCost", numberError(values.unitCost, "Unit cost", { min: 0, max: 9999999999.99 }));
+    addError(errors, "unitSellingPrice", numberError(values.unitSellingPrice, "Unit selling price", { required: true, min: 0.01, max: 9999999999.99 }));
+    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(values.status) ? "" : "Select a valid status.");
+    addError(errors, "brand", optionalText(values.brand, "Brand", 100));
+    addError(errors, "expiresOn", dateError(values.expiresOn, "Expiry date"));
+    addError(errors, "statusNote", optionalText(values.statusNote, "Status note", 1000));
+    if (imageError) addError(errors, "image", imageError);
+
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
     onSubmit(
       {
         name: values.name.trim(),
         chemicalType: values.chemicalType.trim(),
         brand: values.brand.trim() || null,
-        stockQuantity: Math.max(0, Number(values.stockQuantity) || 0),
-        stockUnit: values.stockUnit.trim() || "L",
-        minimumStock: Math.max(0, Number(values.minimumStock) || 0),
-        unitCost: values.unitCost.trim() === "" ? null : Number(values.unitCost),
+        stockQuantity: Number(values.stockQuantity),
+        stockUnit: values.stockUnit.trim(),
+        minimumStock: Number(values.minimumStock),
+        unitCost: isBlank(values.unitCost) ? null : Number(values.unitCost),
         unitSellingPrice: Number(values.unitSellingPrice),
         expiresOn: values.expiresOn.trim() || null,
         status: values.status,
@@ -178,6 +212,11 @@ export function ChemicalModal({
           {error && (
             <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2 lg:col-span-3">
               {error}
+            </p>
+          )}
+          {formError && (
+            <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2 lg:col-span-3">
+              {formError}
             </p>
           )}
 
@@ -260,7 +299,7 @@ export function ChemicalModal({
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
               {displayedImageUrl ? (
                 <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                  <img
+                  <ResolvedImage
                     src={displayedImageUrl}
                     alt={values.name || chemical?.name || "Chemical preview"}
                     className="h-full w-full object-cover"

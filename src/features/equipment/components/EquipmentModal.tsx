@@ -11,6 +11,16 @@ import type {
   ProviderEquipmentUpdateRequest,
 } from "@/features/equipment";
 import type { ProviderSpace } from "@/features/provider-space";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import {
+  addError,
+  isBlank,
+  jsonObjectError,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 export type EquipmentModalImageOptions = {
   imageFile?: File | null;
@@ -108,6 +118,7 @@ export function EquipmentModal({
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [imageError, setImageError] = useState("");
+  const [formError, setFormError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const previewUrl = useMemo(
@@ -156,9 +167,30 @@ export function EquipmentModal({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsedQty = Math.max(1, Number.parseInt(quantityTotal, 10) || 1);
-    const parsedPrice =
-      rentalPrice.trim() === "" ? null : Number(rentalPrice);
+    setFormError("");
+
+    const errors: Record<string, string> = {};
+    if (!isEditMode) addError(errors, "spaceId", requiredText(spaceId, "Studio or darkroom"));
+    addError(errors, "name", requiredText(name, "Equipment name", { min: 2, max: 200 }));
+    addError(errors, "category", requiredText(category, "Category", { min: 1, max: 100 }));
+    addError(errors, "quantityTotal", numberError(quantityTotal, "Total quantity", { required: true, min: 1, max: 2147483647, integer: true }));
+    addError(errors, "rentalPrice", numberError(rentalPrice, "Rental price", { required: true, min: 0, max: 9999999999.99 }));
+    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
+    addError(errors, "conditionStatus", ["GOOD", "NEEDS_REPAIR", "DAMAGED", "UNDER_MAINTENANCE"].includes(conditionStatus) ? "" : "Select a valid condition status.");
+    addError(errors, "variant", optionalText(variant, "Variant / model", 150));
+    addError(errors, "description", optionalText(description, "Description", 1000));
+    addError(errors, "statusNote", optionalText(statusNote, "Status note", 1000));
+    addError(errors, "specificationsJson", jsonObjectError(specificationsJson, "Specifications JSON"));
+    if (imageError) addError(errors, "image", imageError);
+
+    const validationError = validationMessage(errors);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    const parsedQty = Number.parseInt(quantityTotal, 10);
+    const parsedPrice = isBlank(rentalPrice) ? null : Number(rentalPrice);
 
     const common = {
       equipmentType: derivedSpaceType,
@@ -239,6 +271,13 @@ export function EquipmentModal({
                 role="alert"
                 className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2">
                 {error}
+              </p>
+            )}
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2 lg:col-span-3">
+                {formError}
               </p>
             )}
 
@@ -416,7 +455,7 @@ export function EquipmentModal({
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
                 {displayedImageUrl ? (
                   <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                    <img
+                    <ResolvedImage
                       src={displayedImageUrl}
                       alt={name || equipment?.name || "Equipment preview"}
                       className="h-full w-full object-cover"

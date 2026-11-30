@@ -11,6 +11,7 @@ import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import type { AdminLocale } from "@/shared/i18n/adminMessages";
 import { useAuthStore } from "@/store/authStore";
 import { showAdminToast } from "@/features/admin-notification/toast";
+import { requiredText } from "@/shared/utils/validation";
 
 export type SettingsSection = "profile" | "appearance" | "account";
 
@@ -31,6 +32,7 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
   const token = useAuthStore((state) => state.token);
   const setSession = useAuthStore((state) => state.setSession);
   const [saved, setSaved] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   const sectionNames = t.sections;
   const sectionItems: { key: SettingsSection; label: string; icon: typeof UserRound }[] = [
@@ -42,7 +44,13 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
   function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextName = displayName.trim();
-    if (!nextName) return;
+    const error = requiredText(nextName, t.displayName, { min: 2, max: 150 });
+    if (error) {
+      setProfileError(error);
+      setSaved(false);
+      return;
+    }
+    setProfileError("");
     setDisplayName(nextName);
     if (token && user) setSession(token, { ...user, name: nextName });
     setSaved(true);
@@ -81,6 +89,11 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
             fallbackInitials={displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "AD"}
           />
           <form onSubmit={saveProfile} className="grid gap-5 sm:grid-cols-2">
+            {profileError && (
+              <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-4 py-3 text-sm text-[#9c4339] sm:col-span-2">
+                {profileError}
+              </p>
+            )}
             {saved && (
               <p role="status" className="rounded-md border border-[#c9dfcd] bg-[#eef6ef] px-4 py-3 text-sm text-[#39724b] sm:col-span-2">
                 {t.savedLocally}
@@ -94,6 +107,7 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
                 onChange={(event) => {
                   setDisplayName(event.target.value);
                   setSaved(false);
+                  setProfileError("");
                 }}
                 className={inputClassName}
               />

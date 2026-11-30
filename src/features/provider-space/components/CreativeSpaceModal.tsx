@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import type { ProviderSpace, ProviderSpaceDetails, ProviderSpaceRequest } from "@/features/provider-space";
-import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import {
+  addError,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
 
 type ImagePreviewItem = {
     id: string;
@@ -104,6 +111,7 @@ export function CreativeSpaceModal({
     const [status, setStatus] = useState<ProviderSpaceRequest["status"]>(space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE");
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const [imageError, setImageError] = useState("");
+    const [formError, setFormError] = useState("");
     const imagePreviewsRef = useRef<ImagePreviewItem[]>([]);
     const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -157,7 +165,28 @@ export function CreativeSpaceModal({
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (imageError) return;
+        setFormError("");
+
+        const errors: Record<string, string> = {};
+        addError(errors, "name", requiredText(name, "Space name", { min: 2, max: 200 }));
+        addError(errors, "address", requiredText(address, "Address", { min: 5, max: 500 }));
+        addError(errors, "capacity", numberError(capacity, "Capacity", { required: true, min: 1, max: 2147483647, integer: true }));
+        addError(errors, "hourlyRate", numberError(hourlyRate, "Hourly rate", { required: true, min: 0, max: 9999999999.99 }));
+        addError(errors, "type", ["STUDIO", "DARKROOM"].includes(type) ? "" : "Select a valid space type.");
+        addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
+        addError(errors, "description", optionalText(description, "Description", 4000));
+        for (const field of ["lengthM", "widthM", "heightM"] as const) {
+            addError(errors, field, numberError(details[field] ?? "", field.replace("M", " (m)"), { required: true, min: 0.01, max: 999999.99 }));
+        }
+        addError(errors, "artisticStyle", optionalText(details.artisticStyle, "Artistic style", 255));
+        addError(errors, "supportedProcesses", optionalText(details.supportedProcesses, "Supported processes", 500));
+        if (imageError) addError(errors, "images", imageError);
+
+        const validationError = validationMessage(errors);
+        if (validationError) {
+            setFormError(validationError);
+            return;
+        }
 
         onSubmit({
             name: name.trim(),
@@ -266,6 +295,7 @@ export function CreativeSpaceModal({
                 <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
                     <div className="grid min-h-0 gap-3.5 overflow-y-auto px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6">
                         {error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2">{error}</p>}
+                        {formError && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2 lg:col-span-3">{formError}</p>}
 
                         {/* Name */}
                         <div>
@@ -390,8 +420,8 @@ export function CreativeSpaceModal({
                                             <div
                                                 key={image.imageId}
                                                 className="group relative aspect-4/3 overflow-hidden rounded-md bg-[#f0f0ec]">
-                                                <img
-                                                    src={providerSpaceImageUrl(image.imageUrl)}
+                                                <ResolvedImage
+                                                    src={image.imageUrl}
                                                     alt={space.name}
                                                     className="h-full w-full object-cover"
                                                 />

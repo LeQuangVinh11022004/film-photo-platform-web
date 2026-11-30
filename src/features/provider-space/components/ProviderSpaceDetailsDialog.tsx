@@ -8,7 +8,7 @@ import {
     deleteMyProviderSpaceImage,
 } from "../api";
 import { uploadProviderSpaceImage } from "../api/uploadImage";
-import { providerSpaceImageUrl } from "../imageUrl";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import type { ProviderSpace } from "../types";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 
@@ -402,12 +402,9 @@ export function ProviderSpaceDetailsDialog({
                                         key={image.imageId}
                                         className="group relative aspect-4/3 overflow-hidden rounded-md bg-[#f0f0ec]"
                                     >
-                                        <img
-                                            src={providerSpaceImageUrl(image.imageUrl)}
+                                        <ResolvedImage
+                                            src={image.imageUrl}
                                             alt={space.name}
-                                            onError={(e) => {
-                                                e.currentTarget.src = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80";
-                                            }}
                                             className="h-full w-full object-cover"
                                         />
                                         <button
