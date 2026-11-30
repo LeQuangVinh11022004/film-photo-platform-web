@@ -352,28 +352,51 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     const [deleteError, setDeleteError] = useState("");
     const [deleting, setDeleting] = useState(false);
 
+    const dateRangeError =
+        fromDate && toDate && fromDate > toDate
+            ? "From date must be on or before To date."
+            : "";
+
     const loadAvailability = useCallback(async () => {
-        if (!space) return;
+        if (!space || dateRangeError) return;
         setLoading(true);
         setError("");
         try {
-            const items = await listMyProviderSpaceAvailability(space.spaceId, {
-                fromDate: fromDate || undefined,
-                toDate: toDate || undefined,
-            });
+            const items = await listMyProviderSpaceAvailability(
+                space.spaceId,
+                fromDate && toDate ? { fromDate, toDate } : {},
+            );
             setAvailability(items);
         } catch (err) {
             setError(errorMessage(err));
         } finally {
             setLoading(false);
         }
-    }, [space, fromDate, toDate]);
+    }, [space, fromDate, toDate, dateRangeError]);
 
     useEffect(() => {
-        if (isOpen && space) {
-            void loadAvailability();
-        }
-    }, [isOpen, space, loadAvailability]);
+        if (!isOpen || !space || dateRangeError) return;
+        let cancelled = false;
+        listMyProviderSpaceAvailability(
+            space.spaceId,
+            fromDate && toDate ? { fromDate, toDate } : {},
+        )
+            .then((items) => {
+                if (!cancelled) {
+                    setAvailability(items);
+                    setError("");
+                }
+            })
+            .catch((err: unknown) => {
+                if (!cancelled) setError(errorMessage(err));
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, space, fromDate, toDate, dateRangeError]);
 
     const displayedAvailability = useMemo(() => {
         return availability.filter((item) => {
@@ -564,12 +587,12 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-                    {error && (
+                    {(dateRangeError || error) && (
                         <p
                             role="alert"
                             className="mb-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3.5 py-2.5 text-sm text-[#9c4339]"
                         >
-                            {error}
+                            {dateRangeError || error}
                         </p>
                     )}
 

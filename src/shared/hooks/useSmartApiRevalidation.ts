@@ -11,26 +11,38 @@ export type RevalidationFeedback = "idle" | "updated" | "up_to_date";
 export function useSmartApiRevalidation(pathname: string) {
   const [contentVersion, setContentVersion] = useState(0);
   const [checking, setChecking] = useState(false);
-  const [hasNewData, setHasNewData] = useState(false);
-  const [feedback, setFeedback] = useState<RevalidationFeedback>("idle");
+  const [newDataRoute, setNewDataRoute] = useState<string | null>(null);
+  const [feedbackState, setFeedbackState] = useState<{
+    route: string;
+    value: RevalidationFeedback;
+  }>({ route: pathname, value: "idle" });
 
-  const lastCheckAtRef = useRef<number>(Date.now());
+  const lastCheckAtRef = useRef<number>(0);
   const feedbackTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
-  const showFeedback = useCallback((next: RevalidationFeedback) => {
-    setFeedback(next);
-    if (feedbackTimerRef.current !== null) {
-      window.clearTimeout(feedbackTimerRef.current);
-      feedbackTimerRef.current = null;
-    }
-    if (next !== "idle") {
-      feedbackTimerRef.current = window.setTimeout(() => {
-        if (mountedRef.current) setFeedback("idle");
+  const hasNewData = newDataRoute === pathname;
+  const feedback: RevalidationFeedback =
+    feedbackState.route === pathname ? feedbackState.value : "idle";
+
+  const showFeedback = useCallback(
+    (next: RevalidationFeedback) => {
+      setFeedbackState({ route: pathname, value: next });
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
         feedbackTimerRef.current = null;
-      }, FEEDBACK_DURATION_MS);
-    }
-  }, []);
+      }
+      if (next !== "idle") {
+        feedbackTimerRef.current = window.setTimeout(() => {
+          if (mountedRef.current) {
+            setFeedbackState({ route: pathname, value: "idle" });
+          }
+          feedbackTimerRef.current = null;
+        }, FEEDBACK_DURATION_MS);
+      }
+    },
+    [pathname],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -42,11 +54,8 @@ export function useSmartApiRevalidation(pathname: string) {
     };
   }, []);
 
-  // Reset per-route indicators on navigation
   useEffect(() => {
     lastCheckAtRef.current = Date.now();
-    setHasNewData(false);
-    setFeedback("idle");
   }, [pathname]);
 
   const runSilentAutoCheck = useCallback(async () => {
@@ -61,7 +70,7 @@ export function useSmartApiRevalidation(pathname: string) {
     try {
       const result = await revalidateActiveRouteData(pathname);
       if (mountedRef.current && result.changed) {
-        setHasNewData(true);
+        setNewDataRoute(pathname);
       }
     } catch {
       // Silent background check: never interrupt the user with errors
@@ -89,7 +98,7 @@ export function useSmartApiRevalidation(pathname: string) {
   }, [runSilentAutoCheck]);
 
   const applyPendingUpdate = useCallback(() => {
-    setHasNewData(false);
+    setNewDataRoute(null);
     setContentVersion((v) => v + 1);
     showFeedback("updated");
   }, [showFeedback]);
@@ -107,7 +116,7 @@ export function useSmartApiRevalidation(pathname: string) {
       const result = await revalidateActiveRouteData(pathname);
       if (!mountedRef.current) return;
       if (result.changed) {
-        setHasNewData(false);
+        setNewDataRoute(null);
         setContentVersion((v) => v + 1);
         showFeedback("updated");
       } else {

@@ -1,7 +1,12 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
 import type { PagedResponse } from "@/types";
-import type { AdminSpace, AdminSpaceRequest, ListAdminSpacesParams } from "../types";
+import type {
+	AdminSpace,
+	AdminSpaceDetail,
+	AdminSpaceRequest,
+	ListAdminSpacesParams,
+} from "../types";
 
 export async function listAdminSpaces(params: ListAdminSpacesParams = {}) {
 	const response = await httpClient.get<PagedResponse<AdminSpace>>(endpoints.admin.spaces, { params });
@@ -9,7 +14,7 @@ export async function listAdminSpaces(params: ListAdminSpacesParams = {}) {
 }
 
 export async function getAdminSpaceById(spaceId: string) {
-	const response = await httpClient.get<AdminSpace>(`${endpoints.admin.spaces}/${encodeURIComponent(spaceId)}`);
+	const response = await httpClient.get<AdminSpaceDetail>(`${endpoints.admin.spaces}/${encodeURIComponent(spaceId)}`);
 	return response.data;
 }
 
