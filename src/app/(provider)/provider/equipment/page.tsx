@@ -16,6 +16,7 @@ import {
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 import {
   EquipmentModal,
   type EquipmentModalImageOptions,
@@ -180,7 +181,7 @@ function ResourceThumbnail({
 
   return (
     <img
-      src={imageUrl}
+      src={resolveImageUrl(imageUrl)}
       alt={name}
       onError={() => setFailedUrl(imageUrl)}
       className="h-10 w-10 shrink-0 rounded-md border border-[#e0e0da] object-cover"

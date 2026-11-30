@@ -9,6 +9,7 @@ import {
   uploadMyAccountAvatar,
 } from "@/features/account/api";
 import { useAuthStore } from "@/store/authStore";
+import { resolveImageUrl } from "@/shared/utils/imageUrl";
 
 type Props = {
   locale?: "en" | "vi";
@@ -32,6 +33,9 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+  const resolvedAvatarUrl = avatarUrl ? resolveImageUrl(avatarUrl) : null;
+  const showAvatar = Boolean(resolvedAvatarUrl && failedAvatarUrl !== resolvedAvatarUrl);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,10 +95,11 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
 
   return (
     <div className="mb-5 flex flex-wrap items-center gap-4 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-4">
-      {avatarUrl ? (
+      {showAvatar ? (
         <img
-          src={avatarUrl}
+          src={resolvedAvatarUrl ?? undefined}
           alt={isVi ? "Ảnh đại diện" : "Account avatar"}
+          onError={() => setFailedAvatarUrl(resolvedAvatarUrl)}
           className="h-14 w-14 shrink-0 rounded-full border border-[#d8d8d1] object-cover"
         />
       ) : (

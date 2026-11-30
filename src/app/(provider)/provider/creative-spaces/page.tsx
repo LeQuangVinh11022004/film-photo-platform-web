@@ -14,7 +14,7 @@ import {
   updateMyProviderSpace,
 } from "@/features/provider-space/api";
 import { uploadProviderSpaceImage } from "@/features/provider-space/api/uploadImage";
-import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { ProviderSpaceDetailsDialog } from "@/features/provider-space/components/ProviderSpaceDetailsDialog";
 import { ProviderSpaceAvailabilityModal } from "@/features/provider-space/components/ProviderSpaceAvailabilityModal";
 import type {
@@ -564,14 +564,11 @@ export default function CreativeSpacesPage() {
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             {coverImage?.imageUrl ? (
-                              <img
-                                src={providerSpaceImageUrl(coverImage.imageUrl)}
+                              <ResolvedImage
+                                src={coverImage.imageUrl}
                                 alt={space.name}
                                 loading="lazy"
                                 decoding="async"
-                                onError={(e) => {
-                                  e.currentTarget.src = "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80";
-                                }}
                                 className="h-9 w-9 shrink-0 rounded-sm object-cover"
                               />
                             ) : (
@@ -686,13 +683,10 @@ export default function CreativeSpacesPage() {
                     className="group overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
                     <div className="relative flex aspect-4/3 items-center justify-center overflow-hidden bg-[#e9eee7]">
                       {coverImage?.imageUrl ? (
-                        <img
-                          src={providerSpaceImageUrl(coverImage.imageUrl)}
+                        <ResolvedImage
+                          src={coverImage.imageUrl}
                           alt={space.name}
                           loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.src = "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80";
-                          }}
                           className="h-full w-full object-cover"
                         />
                       ) : (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import type { ProviderSpace, ProviderSpaceDetails, ProviderSpaceRequest } from "@/features/provider-space";
-import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
   addError,
   numberError,
@@ -420,8 +420,8 @@ export function CreativeSpaceModal({
                                             <div
                                                 key={image.imageId}
                                                 className="group relative aspect-4/3 overflow-hidden rounded-md bg-[#f0f0ec]">
-                                                <img
-                                                    src={providerSpaceImageUrl(image.imageUrl)}
+                                                <ResolvedImage
+                                                    src={image.imageUrl}
                                                     alt={space.name}
                                                     className="h-full w-full object-cover"
                                                 />

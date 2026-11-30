@@ -8,6 +8,7 @@ import {
   deleteMyProviderEquipmentImage,
   uploadMyProviderEquipmentImage,
 } from "@/features/equipment/api";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 
 type Props = {
   equipment: ProviderEquipment | null;
@@ -146,7 +147,7 @@ export function EquipmentDetailsModal({
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
             {equipment.imageUrl ? (
               <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                <img
+                <ResolvedImage
                   src={equipment.imageUrl}
                   alt={equipment.name}
                   className="h-full w-full object-cover"

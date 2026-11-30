@@ -9,6 +9,7 @@ import type {
   ProviderChemicalRequest,
 } from "@/features/provider-chemical";
 import type { ProviderSpace } from "@/features/provider-space";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
   addError,
   dateError,
@@ -298,7 +299,7 @@ export function ChemicalModal({
             <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 font-normal">
               {displayedImageUrl ? (
                 <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                  <img
+                  <ResolvedImage
                     src={displayedImageUrl}
                     alt={values.name || chemical?.name || "Chemical preview"}
                     className="h-full w-full object-cover"
