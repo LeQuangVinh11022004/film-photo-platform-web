@@ -498,24 +498,28 @@ export function CreativeSpaceModal({
                             </select>
                         </div>
 
+                        {/* Dimensions (always visible above Additional details) */}
+                        <div className="grid gap-3.5 sm:col-span-2 lg:col-span-3 sm:grid-cols-3">
+                            {(['lengthM', 'widthM', 'heightM'] as const).map((field) => (
+                                <label key={field} className="grid gap-1.5 text-sm font-medium text-[#343630]">
+                                    {field.replace("M", " (m)").replace(/^./, (letter) => letter.toUpperCase())}
+                                    <input
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        value={details[field] ?? ""}
+                                        onChange={(event) => setDetails((current) => ({ ...current, [field]: event.target.value === "" ? null : Number(event.target.value) }))}
+                                        className={inputClassName}
+                                        required
+                                    />
+                                </label>
+                            ))}
+                        </div>
+
                         {/* Additional space details */}
-                        <details open={isEditMode} className="rounded-md border border-[#e0e0da] px-3 py-2 sm:col-span-2">
+                        <details open={isEditMode} className="rounded-md border border-[#e0e0da] px-3 py-2 sm:col-span-2 lg:col-span-3">
                             <summary className="cursor-pointer text-sm font-medium text-[#343630]">Additional space details</summary>
                             <fieldset className="mt-3 grid gap-4 sm:grid-cols-3">
-                                {(['lengthM', 'widthM', 'heightM'] as const).map((field) => (
-                                    <label key={field} className="grid gap-1.5 text-sm text-[#454741]">
-                                        {field.replace("M", " (m)").replace(/^./, (letter) => letter.toUpperCase())}
-                                        <input
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
-                                            value={details[field] ?? ""}
-                                            onChange={(event) => setDetails((current) => ({ ...current, [field]: event.target.value === "" ? null : Number(event.target.value) }))}
-                                            className={inputClassName}
-                                            required
-                                        />
-                                    </label>
-                                ))}
 
                                 {!isDarkroom && (
                                     <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-3">

@@ -23,7 +23,38 @@ import {
 export type ChemicalModalImageOptions = {
   imageFile?: File | null;
   removeImage?: boolean;
+  keepOpen?: boolean;
 };
+
+const chemicalUnitOptions = ["L", "mL", "g", "kg", "bottle", "pack", "kit", "roll"];
+const chemicalBrandSuggestions = [
+  "Ilford",
+  "Kodak",
+  "Foma",
+  "Adox",
+  "CineStill",
+  "Bellini",
+  "Tetenal",
+  "Fujifilm",
+];
+const chemicalPresets: Array<{
+  label: string;
+  name: string;
+  chemicalType: string;
+  brand: string;
+  stockUnit: string;
+  stockQuantity: string;
+  minimumStock: string;
+}> = [
+  { label: "Ilford ID-11", name: "Ilford ID-11 Developer", chemicalType: "DEVELOPER", brand: "Ilford", stockUnit: "L", stockQuantity: "5", minimumStock: "1" },
+  { label: "Kodak D-76", name: "Kodak D-76 Developer", chemicalType: "DEVELOPER", brand: "Kodak", stockUnit: "L", stockQuantity: "3.8", minimumStock: "1" },
+  { label: "Kodak HC-110", name: "Kodak HC-110 Concentrate", chemicalType: "DEVELOPER", brand: "Kodak", stockUnit: "mL", stockQuantity: "1000", minimumStock: "250" },
+  { label: "Ilford Ilfostop", name: "Ilford Ilfostop Stop Bath", chemicalType: "STOP_BATH", brand: "Ilford", stockUnit: "mL", stockQuantity: "500", minimumStock: "150" },
+  { label: "Ilford Rapid Fixer", name: "Ilford Rapid Fixer", chemicalType: "FIXER", brand: "Ilford", stockUnit: "L", stockQuantity: "5", minimumStock: "1" },
+  { label: "Photo-Flo 200", name: "Kodak Photo-Flo 200", chemicalType: "WETTING_AGENT", brand: "Kodak", stockUnit: "mL", stockQuantity: "473", minimumStock: "100" },
+  { label: "CineStill Cs41", name: "CineStill Cs41 Color Kit", chemicalType: "DEVELOPER", brand: "CineStill", stockUnit: "kit", stockQuantity: "2", minimumStock: "1" },
+  { label: "Adox Rodinal", name: "Adox Rodinal Developer", chemicalType: "DEVELOPER", brand: "Adox", stockUnit: "mL", stockQuantity: "500", minimumStock: "100" },
+];
 
 const fieldClassName =
   "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
@@ -49,6 +80,7 @@ type Props = {
   darkrooms: ProviderSpace[];
   values: ChemicalFormValues;
   error?: string;
+  notice?: string;
   submitting: boolean;
   onChange: (values: ChemicalFormValues) => void;
   onClose: () => void;
@@ -65,6 +97,7 @@ export function ChemicalModal({
   darkrooms,
   values,
   error,
+  notice,
   submitting,
   onChange,
   onClose,
@@ -75,6 +108,7 @@ export function ChemicalModal({
   const [imageError, setImageError] = useState("");
   const [formError, setFormError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const keepOpenOnSubmitRef = useRef(false);
 
   const previewUrl = useMemo(
     () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
@@ -167,6 +201,7 @@ export function ChemicalModal({
       {
         imageFile: selectedImageFile,
         removeImage: isEditMode && removeExistingImage && !selectedImageFile,
+        keepOpen: !isEditMode && keepOpenOnSubmitRef.current,
       },
     );
   }
@@ -220,6 +255,40 @@ export function ChemicalModal({
             </p>
           )}
 
+          {notice && (
+            <p role="status" className="rounded-md border border-[#c6decb] bg-[#f1f7f2] px-3 py-2 text-sm text-[#2f603e] sm:col-span-2 lg:col-span-3">
+              {notice}
+            </p>
+          )}
+          {!chemical && (
+            <div className="grid gap-1.5 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3 sm:col-span-2 lg:col-span-3">
+              <span className="text-xs font-semibold text-[#555750]">
+                Quick-fill common darkroom chemical (optional)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {chemicalPresets.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...values,
+                        name: preset.name,
+                        chemicalType: preset.chemicalType,
+                        brand: preset.brand,
+                        stockUnit: preset.stockUnit,
+                        stockQuantity: preset.stockQuantity,
+                        minimumStock: preset.minimumStock,
+                      })
+                    }
+                    className="rounded-full border border-[#d8d8d1] bg-white px-2.5 py-1 text-xs font-medium text-[#343630] transition-colors hover:border-[#39724b] hover:bg-[#eef5f0] hover:text-[#2f603e]"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!chemical && (
             <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
               Darkroom
@@ -248,7 +317,12 @@ export function ChemicalModal({
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
             Brand (optional)
-            <input maxLength={100} value={values.brand} onChange={(e) => set("brand", e.target.value)} placeholder="e.g. Ilford, Kodak" className={fieldClassName} />
+            <input list="chemical-brand-suggestions" maxLength={100} value={values.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Select or type brand" className={fieldClassName} />
+            <datalist id="chemical-brand-suggestions">
+              {chemicalBrandSuggestions.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
@@ -263,7 +337,14 @@ export function ChemicalModal({
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
             Stock unit
-            <input required maxLength={30} value={values.stockUnit} onChange={(e) => set("stockUnit", e.target.value)} placeholder="e.g. L, mL, pack" className={fieldClassName} />
+            <select required value={values.stockUnit} onChange={(e) => set("stockUnit", e.target.value)} className={fieldClassName}>
+              {!chemicalUnitOptions.includes(values.stockUnit) && values.stockUnit && (
+                <option value={values.stockUnit}>{values.stockUnit}</option>
+              )}
+              {chemicalUnitOptions.map((unit) => (
+                <option key={unit} value={unit}>{unit}</option>
+              ))}
+            </select>
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
@@ -353,7 +434,22 @@ export function ChemicalModal({
             <button type="button" onClick={onClose} className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+            {!chemical && (
+              <button
+                type="submit"
+                disabled={submitting}
+                onClick={() => { keepOpenOnSubmitRef.current = true; }}
+                className="h-9 rounded-md border border-[#39724b] bg-white px-4 text-sm font-semibold text-[#39724b] hover:bg-[#eef5f0] disabled:opacity-60"
+              >
+                {submitting ? "Saving…" : "Save & add another"}
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              onClick={() => { keepOpenOnSubmitRef.current = false; }}
+              className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
+            >
               {submitting ? "Saving…" : chemical ? "Save changes" : "Add chemical"}
             </button>
           </div>

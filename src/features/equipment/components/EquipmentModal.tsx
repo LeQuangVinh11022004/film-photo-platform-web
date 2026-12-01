@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ImagePlus, Trash2, X } from "lucide-react";
+import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { validateEquipmentImageFile } from "@/features/equipment/api";
 import type {
   ProviderEquipment,
@@ -63,6 +63,45 @@ const categories = [
   "Other",
 ];
 
+type SpecRow = { id: string; key: string; value: string };
+
+const quickSpecKeys = [
+  "Mount",
+  "Format",
+  "Focal length",
+  "Max aperture",
+  "Power",
+  "Weight",
+  "Accessories",
+];
+
+function parseInitialSpecs(raw: string | null | undefined): SpecRow[] {
+  if (!raw || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.entries(parsed as Record<string, unknown>).map(([k, v], idx) => ({
+        id: `spec-${idx}-${k}`,
+        key: k,
+        value: Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v),
+      }));
+    }
+  } catch {
+    // Fallback for plain text
+  }
+  return [{ id: "spec-0-notes", key: "Notes", value: raw.trim() }];
+}
+
+function serializeSpecs(rows: SpecRow[]): string | null {
+  const obj: Record<string, string> = {};
+  for (const row of rows) {
+    const k = row.key.trim();
+    const v = row.value.trim();
+    if (k && v) obj[k] = v;
+  }
+  return Object.keys(obj).length > 0 ? JSON.stringify(obj) : null;
+}
+
 const conditionOptions: { value: ProviderEquipmentConditionStatus; label: string }[] = [
   { value: "GOOD", label: "Good (GOOD)" },
   { value: "NEEDS_REPAIR", label: "Needs Repair (NEEDS_REPAIR)" },
@@ -97,8 +136,8 @@ export function EquipmentModal({
   );
   const [variant, setVariant] = useState(equipment?.variant ?? "");
   const [description, setDescription] = useState(equipment?.description ?? "");
-  const [specificationsJson, setSpecificationsJson] = useState(
-    equipment?.specificationsJson ?? "",
+  const [specRows, setSpecRows] = useState<SpecRow[]>(() =>
+    parseInitialSpecs(equipment?.specificationsJson),
   );
   const [quantityTotal, setQuantityTotal] = useState(
     equipment ? String(equipment.quantityTotal) : "1",
@@ -180,7 +219,14 @@ export function EquipmentModal({
     addError(errors, "variant", optionalText(variant, "Variant / model", 150));
     addError(errors, "description", optionalText(description, "Description", 1000));
     addError(errors, "statusNote", optionalText(statusNote, "Status note", 1000));
-    addError(errors, "specificationsJson", jsonObjectError(specificationsJson, "Specifications JSON"));
+    const hasIncompleteSpec = specRows.some((row) => (row.key.trim() !== "") !== (row.value.trim() !== ""));
+    if (hasIncompleteSpec) {
+      addError(errors, "specificationsJson", "Fill in both attribute and value for each specification row, or remove empty rows.");
+    }
+    const serializedSpecs = serializeSpecs(specRows);
+    if (serializedSpecs) {
+      addError(errors, "specificationsJson", jsonObjectError(serializedSpecs, "Specifications"));
+    }
     if (imageError) addError(errors, "image", imageError);
 
     const validationError = validationMessage(errors);
@@ -198,7 +244,7 @@ export function EquipmentModal({
       category: category.trim(),
       variant: variant.trim() || null,
       description: description.trim() || null,
-      specificationsJson: specificationsJson.trim() || null,
+      specificationsJson: serializedSpecs,
       quantityTotal: parsedQty,
       rentalPrice: parsedPrice,
     };
@@ -439,16 +485,91 @@ export function EquipmentModal({
               />
             </label>
 
-            <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-              Specifications JSON (optional)
-              <input
-                type="text"
-                value={specificationsJson}
-                onChange={(event) => setSpecificationsJson(event.target.value)}
-                placeholder='e.g. {"mount":"FE","format":"35mm"}'
-                className={inputClassName}
-              />
-            </label>
+            <div className="grid gap-2 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>Specifications <span className="font-normal text-[#777973]">(optional)</span></span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSpecRows((prev) => [
+                      ...prev,
+                      { id: `spec-${Date.now()}-${prev.length}`, key: "", value: "" },
+                    ])
+                  }
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
+                >
+                  <Plus size={13} />
+                  Add spec
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickSpecKeys.map((presetKey) => {
+                  const alreadyAdded = specRows.some(
+                    (row) => row.key.trim().toLowerCase() === presetKey.toLowerCase(),
+                  );
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      disabled={alreadyAdded}
+                      onClick={() =>
+                        setSpecRows((prev) => [
+                          ...prev,
+                          { id: `spec-${Date.now()}-${presetKey}`, key: presetKey, value: "" },
+                        ])
+                      }
+                      className="rounded-full border border-[#d8d8d1] bg-[#fafaf8] px-2.5 py-0.5 text-xs font-medium text-[#454741] transition-colors hover:border-[#39724b] hover:bg-[#eef5f0] hover:text-[#2f603e] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      + {presetKey}
+                    </button>
+                  );
+                })}
+              </div>
+              {specRows.length > 0 && (
+                <div className="grid gap-2 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
+                  {specRows.map((row) => (
+                    <div key={row.id} className="grid grid-cols-[1fr_1.4fr_auto] items-center gap-2">
+                      <input
+                        type="text"
+                        value={row.key}
+                        onChange={(event) =>
+                          setSpecRows((prev) =>
+                            prev.map((item) =>
+                              item.id === row.id ? { ...item, key: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        placeholder="Attribute (e.g. Mount)"
+                        className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                      />
+                      <input
+                        type="text"
+                        value={row.value}
+                        onChange={(event) =>
+                          setSpecRows((prev) =>
+                            prev.map((item) =>
+                              item.id === row.id ? { ...item, value: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        placeholder="Value (e.g. Hasselblad V, 120mm)"
+                        className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSpecRows((prev) => prev.filter((item) => item.id !== row.id))
+                        }
+                        aria-label="Remove specification"
+                        className="flex h-9 w-9 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <div className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
               <span>Equipment image (optional)</span>

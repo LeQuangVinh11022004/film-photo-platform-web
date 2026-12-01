@@ -232,6 +232,7 @@ export default function EquipmentPage() {
     useState<PagedResponse<ProviderChemical> | null>(null);
   const [chemicalLoading, setChemicalLoading] = useState(true);
   const [chemicalError, setChemicalError] = useState("");
+  const [chemicalModalNotice, setChemicalModalNotice] = useState("");
   const [pickerError, setPickerError] = useState("");
   const [chemicalPage, setChemicalPage] = useState(1);
   const [chemicalDarkroomId, setChemicalDarkroomId] = useState("");
@@ -575,6 +576,7 @@ export default function EquipmentPage() {
 
   function startCreateChemical() {
     setChemicalError("");
+    setChemicalModalNotice("");
     setEditingChemical(null);
     setChemicalForm({
       darkroomId: darkrooms[0]?.spaceId ?? spaces[0]?.spaceId ?? "",
@@ -596,6 +598,7 @@ export default function EquipmentPage() {
 
   function startEditChemical(item: ProviderChemical) {
     setChemicalError("");
+    setChemicalModalNotice("");
     setEditingChemical(item);
     setChemicalForm({
       darkroomId: item.darkroomId,
@@ -664,9 +667,26 @@ export default function EquipmentPage() {
         }
       }
 
-      setChemicalModalOpen(false);
-      setEditingChemical(null);
-      setChemicalReloadKey((key) => key + 1);
+      if (!editingChemical && imageOptions?.keepOpen) {
+        setChemicalForm((prev) => ({
+          ...prev,
+          darkroomId,
+          name: "",
+          brand: "",
+          unitCost: "",
+          unitSellingPrice: "",
+          expiresOn: "",
+          statusNote: "",
+        }));
+        setChemicalModalNotice(`Added "${payload.name}". Ready for the next chemical.`);
+        setChemicalModalVersion((v) => v + 1);
+        setChemicalReloadKey((key) => key + 1);
+      } else {
+        setChemicalModalOpen(false);
+        setEditingChemical(null);
+        setChemicalModalNotice("");
+        setChemicalReloadKey((key) => key + 1);
+      }
     } catch (err) {
       setChemicalError(errorMessage(err));
     } finally {
@@ -1779,6 +1799,7 @@ export default function EquipmentPage() {
           darkrooms={darkrooms}
           values={chemicalForm}
           error={chemicalError || undefined}
+          notice={chemicalModalNotice || undefined}
           submitting={savingChemical}
           onChange={setChemicalForm}
           onClose={() => setChemicalModalOpen(false)}
