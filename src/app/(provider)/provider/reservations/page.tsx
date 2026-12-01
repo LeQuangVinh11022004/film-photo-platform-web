@@ -71,8 +71,22 @@ function displayTime(value: string) {
 }
 
 function formatCreatedAt(value: string) {
-  const date = new Date(value);
+  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(value);
+  const date = new Date(hasZone ? value : `${value}Z`);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function formatAllocationWindow(startAt: string, endAt: string) {
+  const startDate = startAt.slice(0, 10);
+  const endDate = endAt.slice(0, 10);
+  const startTime = startAt.slice(11, 16);
+  const endTime = endAt.slice(11, 16);
+  if (startDate && startTime && endTime) {
+    return startDate === endDate
+      ? `${startDate} · ${startTime} – ${endTime}`
+      : `${startDate} ${startTime} – ${endDate} ${endTime}`;
+  }
+  return `${formatCreatedAt(startAt)} – ${formatCreatedAt(endAt)}`;
 }
 
 function errorMessage(error: unknown) {
@@ -604,8 +618,7 @@ export default function ReservationsPage() {
                           </span>
                         </div>
                         <p className="mt-1 text-[#686a64]">
-                          {new Date(alloc.startAt).toLocaleString()} –{" "}
-                          {new Date(alloc.endAt).toLocaleString()}
+                          {formatAllocationWindow(alloc.startAt, alloc.endAt)}
                         </p>
                         {(alloc.checkInAt || alloc.checkOutAt) && (
                           <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-[#39724b]">
