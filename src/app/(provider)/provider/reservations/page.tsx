@@ -26,6 +26,7 @@ import {
 } from "@/features/provider-space/api";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { formatUtcIsoWindowLocal, utcIsoToLocalParts } from "@/shared/utils/scheduleTimezone";
 
 type ReallocationSlotOption = ProviderSpaceAvailability & {
   spaceName: string;
@@ -38,10 +39,12 @@ function normalizeHHMMSS(value: string) {
 }
 
 function slotCoversAllocation(slot: ProviderSpaceAvailability, alloc: ProviderBookingAllocation) {
-  const allocDate = alloc.startAt.slice(0, 10);
+  const startLocal = utcIsoToLocalParts(alloc.startAt);
+  const endLocal = utcIsoToLocalParts(alloc.endAt);
+  const allocDate = startLocal?.date ?? alloc.startAt.slice(0, 10);
   if (!allocDate || slot.availableDate !== allocDate) return false;
-  const allocStartTime = normalizeHHMMSS(alloc.startAt.slice(11, 19));
-  const allocEndTime = normalizeHHMMSS(alloc.endAt.slice(11, 19));
+  const allocStartTime = normalizeHHMMSS(startLocal?.timeWithSeconds ?? alloc.startAt.slice(11, 19));
+  const allocEndTime = normalizeHHMMSS(endLocal?.timeWithSeconds ?? alloc.endAt.slice(11, 19));
   if (!allocStartTime || !allocEndTime) return true;
   const slotStart = normalizeHHMMSS(slot.startTime);
   const slotEnd = normalizeHHMMSS(slot.endTime);
@@ -77,16 +80,7 @@ function formatCreatedAt(value: string) {
 }
 
 function formatAllocationWindow(startAt: string, endAt: string) {
-  const startDate = startAt.slice(0, 10);
-  const endDate = endAt.slice(0, 10);
-  const startTime = startAt.slice(11, 16);
-  const endTime = endAt.slice(11, 16);
-  if (startDate && startTime && endTime) {
-    return startDate === endDate
-      ? `${startDate} · ${startTime} – ${endTime}`
-      : `${startDate} ${startTime} – ${endDate} ${endTime}`;
-  }
-  return `${formatCreatedAt(startAt)} – ${formatCreatedAt(endAt)}`;
+  return formatUtcIsoWindowLocal(startAt, endAt);
 }
 
 function errorMessage(error: unknown) {

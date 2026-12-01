@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
-import { validateEquipmentImageFile } from "@/features/equipment/api";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type {
   ProviderEquipment,
   ProviderEquipmentConditionStatus,
@@ -177,18 +177,18 @@ export function EquipmentModal({
     previewUrl ??
     (isEditMode && !removeExistingImage ? equipment?.imageUrl ?? null : null);
 
-  const handleSelectImage = (file: File | undefined) => {
+  const handleSelectImage = async (file: File | undefined) => {
     if (!file) return;
-    const validationError = validateEquipmentImageFile(file);
-    if (validationError) {
-      setImageError(validationError);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
     setImageError("");
-    setSelectedImageFile(file);
-    setRemoveExistingImage(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const prepared = await prepareImageForUpload(file);
+      setSelectedImageFile(prepared);
+      setRemoveExistingImage(false);
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : "Could not process image.");
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleRemoveImage = () => {
@@ -597,10 +597,10 @@ export function EquipmentModal({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/*"
                     className="hidden"
                     onChange={(event) =>
-                      handleSelectImage(event.target.files?.[0])
+                      void handleSelectImage(event.target.files?.[0])
                     }
                   />
                   <button

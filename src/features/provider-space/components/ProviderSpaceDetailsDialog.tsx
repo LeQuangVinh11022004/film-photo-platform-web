@@ -9,6 +9,7 @@ import {
 } from "../api";
 import { uploadProviderSpaceImage } from "../api/uploadImage";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type { ProviderSpace } from "../types";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 
@@ -150,7 +151,7 @@ export function ProviderSpaceDetailsDialog({
         };
     }, []);
 
-    function handleImagesChange(fileList: FileList | null) {
+    async function handleImagesChange(fileList: FileList | null) {
         setImageError("");
         if (!fileList || fileList.length === 0) return;
 
@@ -159,19 +160,17 @@ export function ProviderSpaceDetailsDialog({
         const errors: string[] = [];
 
         for (const file of files) {
-            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                errors.push(`"${file.name}" is not a JPG, PNG, or WebP image.`);
-                continue;
+            try {
+                const prepared = await prepareImageForUpload(file);
+                validItems.push({
+                    id: `${prepared.name}-${prepared.lastModified}-${Math.random().toString(36).slice(2, 9)}`,
+                    file: prepared,
+                    previewUrl: URL.createObjectURL(prepared),
+                });
+            } catch (err) {
+                const msg = err instanceof Error ? err.message : "Could not process image.";
+                errors.push(`"${file.name}": ${msg}`);
             }
-            if (file.size > 10 * 1024 * 1024) {
-                errors.push(`"${file.name}" exceeds 10 MB.`);
-                continue;
-            }
-            validItems.push({
-                id: `${file.name}-${file.lastModified}-${Math.random().toString(36).slice(2, 9)}`,
-                file,
-                previewUrl: URL.createObjectURL(file),
-            });
         }
 
         if (errors.length > 0) {
@@ -456,9 +455,9 @@ export function ProviderSpaceDetailsDialog({
                                     ref={imageInputRef}
                                     id="space-image-file"
                                     type="file"
-                                    accept="image/jpeg,image/png,image/webp"
+                                    accept="image/*"
                                     multiple
-                                    onChange={(event) => handleImagesChange(event.target.files)}
+                                    onChange={(event) => void handleImagesChange(event.target.files)}
                                     className="min-w-0 flex-1 rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] file:mr-3 file:rounded file:border-0 file:bg-[#f0f0ec] file:px-3 file:py-1 file:text-sm file:font-medium"
                                 />
                                 <button

@@ -1,5 +1,5 @@
 export type AdminLoginRequest = {
-	username: string;
+	email: string;
 	password: string;
 };
 
