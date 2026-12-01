@@ -24,7 +24,6 @@ export {
 	updateMyProviderEquipment,
 	updateMyProviderEquipmentAvailability,
 	uploadMyProviderEquipmentImage,
-	validateEquipmentImageFile,
 } from "./api";
 
 export { EquipmentAvailabilityModal } from "./components/EquipmentAvailabilityModal";

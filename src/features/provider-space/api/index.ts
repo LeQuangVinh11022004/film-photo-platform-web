@@ -1,5 +1,10 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
+import {
+	convertAvailabilityFromUtc,
+	convertAvailabilityRequestToUtc,
+	expandLocalDateRangeToUtcQuery,
+} from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 import { providerSpaceImageUrl } from "../imageUrl";
 import type {
@@ -51,23 +56,27 @@ export async function addMyProviderSpaceImage(spaceId: string, imageUrl: string)
 }
 
 export async function listMyProviderSpaceAvailability(spaceId: string, params: { fromDate?: string; toDate?: string } = {}) {
-	const safeParams =
-		params.fromDate && params.toDate && params.fromDate <= params.toDate
-			? { fromDate: params.fromDate, toDate: params.toDate }
-			: {};
+	const safeParams = expandLocalDateRangeToUtcQuery(params.fromDate, params.toDate);
 	const response = await httpClient.get<ProviderSpaceAvailability[]>(
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/availability`,
 		{ params: safeParams },
 	);
-	return response.data;
+	const converted = response.data.map(convertAvailabilityFromUtc);
+	if (params.fromDate && params.toDate && params.fromDate <= params.toDate) {
+		return converted.filter(
+			(item) => item.availableDate >= params.fromDate! && item.availableDate <= params.toDate!,
+		);
+	}
+	return converted;
 }
 
 export async function createMyProviderSpaceAvailability(spaceId: string, input: ProviderSpaceAvailabilityRequest) {
+	const payload = convertAvailabilityRequestToUtc(input);
 	const response = await httpClient.post<ProviderSpaceAvailability>(
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/availability`,
-		input,
+		payload,
 	);
-	return response.data;
+	return convertAvailabilityFromUtc(response.data);
 }
 
 export async function updateMyProviderSpaceAvailability(
@@ -75,11 +84,12 @@ export async function updateMyProviderSpaceAvailability(
 	availabilityId: string,
 	input: ProviderSpaceAvailabilityRequest,
 ) {
+	const payload = convertAvailabilityRequestToUtc(input);
 	const response = await httpClient.put<ProviderSpaceAvailability>(
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/availability/${encodeURIComponent(availabilityId)}`,
-		input,
+		payload,
 	);
-	return response.data;
+	return convertAvailabilityFromUtc(response.data);
 }
 
 export async function deleteMyProviderSpaceAvailability(spaceId: string, availabilityId: string) {

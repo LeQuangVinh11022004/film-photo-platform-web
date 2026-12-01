@@ -1,6 +1,7 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
 import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type { PagedResponse } from "@/types";
 import type {
 	ListProviderChemicalsParams,
@@ -9,19 +10,6 @@ import type {
 	ProviderChemicalRequest,
 	ProviderChemicalStockAdjustmentRequest,
 } from "../types";
-
-const maxImageSize = 10 * 1024 * 1024;
-const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-export function validateChemicalImageFile(file: File): string | null {
-	if (!allowedImageTypes.has(file.type)) {
-		return "Choose a JPG, PNG, or WebP image.";
-	}
-	if (file.size > maxImageSize) {
-		return "Image size must be 10 MB or less.";
-	}
-	return null;
-}
 
 function normalizeChemical(item: ProviderChemical): ProviderChemical {
 	return {
@@ -67,12 +55,9 @@ export async function adjustMyProviderChemicalStock(
 }
 
 export async function uploadMyProviderChemicalImage(chemicalId: string, file: File) {
-	const validationError = validateChemicalImageFile(file);
-	if (validationError) {
-		throw new Error(validationError);
-	}
+	const prepared = await prepareImageForUpload(file);
 	const body = new FormData();
-	body.append("file", file, file.name);
+	body.append("file", prepared, prepared.name);
 	const response = await httpClient.post<ProviderChemical>(
 		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/image`,
 		body,

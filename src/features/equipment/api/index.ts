@@ -1,6 +1,12 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
 import { providerSpaceImageUrl } from "@/features/provider-space/imageUrl";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
+import {
+	convertAvailabilityFromUtc,
+	convertAvailabilityRequestToUtc,
+	expandLocalDateRangeToUtcQuery,
+} from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 import type {
 	ListProviderEquipmentAvailabilityParams,
@@ -11,19 +17,6 @@ import type {
 	ProviderEquipmentCreateRequest,
 	ProviderEquipmentUpdateRequest,
 } from "../types";
-
-const maxImageSize = 10 * 1024 * 1024;
-const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-export function validateEquipmentImageFile(file: File): string | null {
-	if (!allowedImageTypes.has(file.type)) {
-		return "Choose a JPG, PNG, or WebP image.";
-	}
-	if (file.size > maxImageSize) {
-		return "Image size must be 10 MB or less.";
-	}
-	return null;
-}
 
 function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 	return {
@@ -62,12 +55,9 @@ export async function deleteMyProviderEquipment(equipmentId: string) {
 }
 
 export async function uploadMyProviderEquipmentImage(equipmentId: string, file: File) {
-	const validationError = validateEquipmentImageFile(file);
-	if (validationError) {
-		throw new Error(validationError);
-	}
+	const prepared = await prepareImageForUpload(file);
 	const body = new FormData();
-	body.append("file", file, file.name);
+	body.append("file", prepared, prepared.name);
 	const response = await httpClient.post<ProviderEquipment>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/image`,
 		body,
@@ -83,26 +73,30 @@ export async function listMyProviderEquipmentAvailability(
 	equipmentId: string,
 	params: ListProviderEquipmentAvailabilityParams = {},
 ) {
-	const safeParams =
-		params.fromDate && params.toDate && params.fromDate <= params.toDate
-			? { fromDate: params.fromDate, toDate: params.toDate }
-			: {};
+	const safeParams = expandLocalDateRangeToUtcQuery(params.fromDate, params.toDate);
 	const response = await httpClient.get<ProviderEquipmentAvailability[]>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/availability`,
 		{ params: safeParams },
 	);
-	return response.data;
+	const converted = response.data.map(convertAvailabilityFromUtc);
+	if (params.fromDate && params.toDate && params.fromDate <= params.toDate) {
+		return converted.filter(
+			(item) => item.availableDate >= params.fromDate! && item.availableDate <= params.toDate!,
+		);
+	}
+	return converted;
 }
 
 export async function createMyProviderEquipmentAvailability(
 	equipmentId: string,
 	input: ProviderEquipmentAvailabilityRequest,
 ) {
+	const payload = convertAvailabilityRequestToUtc(input);
 	const response = await httpClient.post<ProviderEquipmentAvailability>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/availability`,
-		input,
+		payload,
 	);
-	return response.data;
+	return convertAvailabilityFromUtc(response.data);
 }
 
 export async function updateMyProviderEquipmentAvailability(
@@ -110,11 +104,12 @@ export async function updateMyProviderEquipmentAvailability(
 	availabilityId: string,
 	input: ProviderEquipmentAvailabilityRequest,
 ) {
+	const payload = convertAvailabilityRequestToUtc(input);
 	const response = await httpClient.put<ProviderEquipmentAvailability>(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/availability/${encodeURIComponent(availabilityId)}`,
-		input,
+		payload,
 	);
-	return response.data;
+	return convertAvailabilityFromUtc(response.data);
 }
 
 export async function deleteMyProviderEquipmentAvailability(

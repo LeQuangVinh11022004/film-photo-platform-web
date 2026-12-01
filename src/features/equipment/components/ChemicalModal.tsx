@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ImagePlus, Trash2, X } from "lucide-react";
-import { validateChemicalImageFile } from "@/features/provider-chemical/api";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type {
   ProviderChemical,
   ProviderChemicalStatus,
@@ -131,18 +131,18 @@ export function ChemicalModal({
   const set = <K extends keyof ChemicalFormValues,>(key: K, value: ChemicalFormValues[K]) =>
     onChange({ ...values, [key]: value });
 
-  function handleSelectImage(file: File | undefined) {
+  async function handleSelectImage(file: File | undefined) {
     if (!file) return;
-    const validationError = validateChemicalImageFile(file);
-    if (validationError) {
-      setImageError(validationError);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
     setImageError("");
-    setSelectedImageFile(file);
-    setRemoveExistingImage(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const prepared = await prepareImageForUpload(file);
+      setSelectedImageFile(prepared);
+      setRemoveExistingImage(false);
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : "Could not process image.");
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   }
 
   function handleRemoveImage() {
@@ -401,9 +401,9 @@ export function ChemicalModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   className="hidden"
-                  onChange={(event) => handleSelectImage(event.target.files?.[0])}
+                  onChange={(event) => void handleSelectImage(event.target.files?.[0])}
                 />
                 <button
                   type="button"

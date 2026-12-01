@@ -1,5 +1,6 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
+import { convertBookingFromUtc } from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 import type { ProviderBooking, ProviderBookingAllocation, ProviderBookingCancellation } from "../types";
 
@@ -7,12 +8,15 @@ export const reservationEndpoint = endpoints.reservations;
 
 export async function listProviderBookings(params: { status?: string; page?: number; pageSize?: number } = {}) {
 	const response = await httpClient.get<PagedResponse<ProviderBooking>>(endpoints.provider.bookings, { params });
-	return response.data;
+	return {
+		...response.data,
+		items: response.data.items.map(convertBookingFromUtc),
+	};
 }
 
 export async function getProviderBooking(bookingId: string) {
 	const response = await httpClient.get<ProviderBooking>(`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}`);
-	return response.data;
+	return convertBookingFromUtc(response.data);
 }
 
 export async function checkInProviderBooking(bookingId: string) {
@@ -52,5 +56,5 @@ export async function reallocateProviderBookingSchedule(
 		`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/allocations/${encodeURIComponent(scheduleId)}`,
 		{ availabilityId },
 	);
-	return response.data;
+	return convertBookingFromUtc(response.data);
 }
