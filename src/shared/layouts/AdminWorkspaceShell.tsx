@@ -6,6 +6,7 @@ import { ChevronDown, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen
 import { Sidebar } from "@/shared/components/Sidebar";
 import { ApiRevalidationContext, useSmartApiRevalidation } from "@/shared/hooks/useSmartApiRevalidation";
 import { AdminToastHost } from "@/shared/components/AdminToastHost";
+import { NotificationInbox } from "@/shared/components/NotificationInbox";
 import { AdminLanguageProvider, useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { AdminProfileProvider, useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import type { AdminLocale } from "@/shared/i18n/adminMessages";
@@ -52,6 +53,7 @@ function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, o
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const startLogout = useAuthStore((state) => state.startLogout);
   const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
+  const userId = useAuthStore((state) => state.user?.id);
   const pages = [
     { label: messages.nav.dashboard, href: "/admin/dashboard" },
     { label: messages.nav.users, href: "/users" },
@@ -121,6 +123,7 @@ function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, o
         ))}
         </div>
       </div>
+      <NotificationInbox key={userId} locale={locale} />
       <button type="button" onClick={onToggleTheme} aria-label={theme === "light" ? messages.common.switchToDark : messages.common.switchToLight} title={theme === "light" ? messages.common.switchToDark : messages.common.switchToLight} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
         {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
       </button>

@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useSyncExternalStore, type FormEve
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Search, Shield, Sun, UserRound } from "lucide-react";
 import { Sidebar } from "@/shared/components/Sidebar";
+import { NotificationInbox } from "@/shared/components/NotificationInbox";
 import { ApiRevalidationContext, useSmartApiRevalidation } from "@/shared/hooks/useSmartApiRevalidation";
 import { ProviderLanguageProvider, useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { ProviderProfileProvider, useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
@@ -70,6 +71,7 @@ function ProviderToolbar({
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const startLogout = useAuthStore((state) => state.startLogout);
   const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
+  const userId = useAuthStore((state) => state.user?.id);
 
   const pages = [
     { label: messages.nav.dashboard, href: "/provider/dashboard" },
@@ -178,6 +180,7 @@ function ProviderToolbar({
         </div>
       </div>
 
+      <NotificationInbox key={userId} locale={locale} />
       <button
         type="button"
         onClick={onToggleTheme}

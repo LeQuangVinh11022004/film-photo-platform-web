@@ -28,6 +28,22 @@
 @communityCommentId = replace-with-community-comment-id
 @reviewId = replace-with-review-id
 
+### Notifications for the signed-in user (replace provider token with admin token to test admin)
+GET {{baseUrl}}/notifications?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Unread notification count
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Mark one of the signed-in user's notifications as read
+PATCH {{baseUrl}}/notifications/{{notificationId}}/read
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Mark all of the signed-in user's notifications as read
+PATCH {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
 ### Sign in as an admin (protected admin requests use this token)
 # @name adminLogin
 POST {{baseUrl}}/auth/login
