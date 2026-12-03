@@ -25,6 +25,7 @@
 @contentId = replace-with-content-id
 @notificationId = replace-with-notification-id
 @communityPostId = replace-with-community-post-id
+@communityCommentId = replace-with-community-comment-id
 
 ### Sign in as an admin (protected admin requests use this token)
 # @name adminLogin
@@ -64,6 +65,18 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 GET {{baseUrl}}/community/posts/mine?page=1&pageSize=10
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
+### Upload a community post image as a provider
+POST {{baseUrl}}/community/posts/images/upload
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=----CommunityImageBoundary
+
+------CommunityImageBoundary
+Content-Disposition: form-data; name="file"; filename="sample.jpg"
+Content-Type: image/jpeg
+
+< ./public/sample.jpg
+------CommunityImageBoundary--
+
 ### Create a community post as a provider
 POST {{baseUrl}}/community/posts
 Authorization: Bearer {{providerLogin.response.body.$.token}}
@@ -72,8 +85,25 @@ Content-Type: application/json
 {
   "title": "Community post title",
   "content": "Share a question, update, or idea with the community.",
-  "category": "Tips"
+  "category": "Tips",
+  "images": []
 }
+
+### Update a community post as a provider
+PUT {{baseUrl}}/community/posts/{{communityPostId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Updated community post title",
+  "content": "Updated post content.",
+  "category": "Tips",
+  "images": []
+}
+
+### Delete a community post as a provider
+DELETE {{baseUrl}}/community/posts/{{communityPostId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### List comments on a community post
 GET {{baseUrl}}/community/posts/{{communityPostId}}/comments?page=1&pageSize=50
@@ -87,6 +117,20 @@ Content-Type: application/json
 {
   "content": "Thanks for sharing this."
 }
+
+### Update a comment on a community post
+PUT {{baseUrl}}/community/posts/{{communityPostId}}/comments/{{communityCommentId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "content": "Updated comment content.",
+  "parentCommentId": null
+}
+
+### Delete a comment on a community post
+DELETE {{baseUrl}}/community/posts/{{communityPostId}}/comments/{{communityCommentId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Like a community post
 PUT {{baseUrl}}/community/posts/{{communityPostId}}/like

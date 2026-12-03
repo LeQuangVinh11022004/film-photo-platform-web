@@ -8,8 +8,6 @@ const methods = new Set(["get", "post", "put", "patch", "delete"]);
 const knownUndocumentedRoutes = new Set();
 // New backend operations outside the admin/provider workspace do not yet have REST Client examples.
 const knownUntestedBackendRoutes = new Set([
-  "DELETE /api/community/posts/{id}",
-  "DELETE /api/community/posts/{id}/comments/{id}",
   "DELETE /api/expert/articles/{id}",
   "GET /api/articles",
   "GET /api/articles/{id}",
@@ -31,8 +29,6 @@ const knownUntestedBackendRoutes = new Set([
   "POST /api/photographer/bookings/{id}/deposit-payment",
   "POST /api/photographer/bookings/{id}/review",
   "POST /api/photographer/service-packages/{id}/purchase",
-  "PUT /api/community/posts/{id}",
-  "PUT /api/community/posts/{id}/comments/{id}",
   "PUT /api/expert/articles/{id}",
 ]);
 

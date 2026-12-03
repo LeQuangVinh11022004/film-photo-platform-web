@@ -2237,6 +2237,95 @@
         }
       }
     },
+    "/api/community/posts/images/upload": {
+      "post": {
+        "tags": [
+          "CommunityPosts"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityPostImageUploadResponseDTO"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityPostImageUploadResponseDTO"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityPostImageUploadResponseDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/community/posts/mine": {
       "get": {
         "tags": [
@@ -10636,6 +10725,10 @@
             "type": "string",
             "nullable": true
           },
+          "authorAvatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "parentCommentId": {
             "type": "string",
             "format": "uuid",
@@ -10751,6 +10844,16 @@
         },
         "additionalProperties": false
       },
+      "CommunityPostImageUploadResponseDTO": {
+        "type": "object",
+        "properties": {
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CommunityPostResponseDTO": {
         "type": "object",
         "properties": {
@@ -10767,6 +10870,10 @@
             "nullable": true
           },
           "authorRole": {
+            "type": "string",
+            "nullable": true
+          },
+          "authorAvatarUrl": {
             "type": "string",
             "nullable": true
           },
