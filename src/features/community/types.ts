@@ -5,11 +5,22 @@ export type CommunityPostImage = {
   displayOrder: number;
 };
 
+export type CommunityPostImageWriteRequest = {
+  imageUrl: string;
+  caption?: string | null;
+  displayOrder: number;
+};
+
+export type CommunityPostImageUploadResponse = {
+  imageUrl: string;
+};
+
 export type CommunityPost = {
   postId: string;
   userId: string;
   authorName: string | null;
   authorRole: string | null;
+  authorAvatarUrl?: string | null;
   title: string | null;
   content: string | null;
   category: string | null;
@@ -28,6 +39,7 @@ export type CommunityComment = {
   userId: string;
   authorName: string | null;
   authorRole: string | null;
+  authorAvatarUrl?: string | null;
   parentCommentId: string | null;
   content: string | null;
   createdAt: string;
@@ -38,6 +50,7 @@ export type CommunityPostWriteRequest = {
   title: string;
   content: string;
   category?: string | null;
+  images?: CommunityPostImageWriteRequest[];
 };
 
 export type CommunityCommentWriteRequest = {
