@@ -26,6 +26,7 @@ import type {
 } from "../types";
 import {
     addDaysToDateString,
+    formatDisplayDate,
     getDateStringDayOfWeek,
 } from "@/shared/utils/scheduleTimezone";
 
@@ -703,12 +704,12 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                             }`}
                                         >
                                             <td className="px-4 py-2.5 text-sm font-medium text-[#20221f]">
-                                                {item.availableDate}
+                                                {formatDisplayDate(item.availableDate)}
                                             </td>
                                             <td className="whitespace-nowrap px-4 py-2.5 text-sm text-[#454741]">
                                                 <span className="inline-flex items-center gap-1 font-mono text-xs">
                                                     <Clock size={12} className="text-[#777973]" />
-                                                    {displayTime(item.startTime)} – {displayTime(item.endTime)}
+                                                    {displayTime(item.startTime)} - {displayTime(item.endTime)}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-2.5 text-sm">

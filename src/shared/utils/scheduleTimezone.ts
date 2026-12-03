@@ -8,6 +8,7 @@
 
 export const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
 const VIETNAM_UTC_OFFSET_MS = 7 * 60 * 60 * 1000;
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
 type TimeParts = {
 	hour: number;
@@ -127,13 +128,37 @@ export function utcIsoToLocalParts(value: string): {
 	};
 }
 
+export function formatDisplayDate(value: string): string {
+	const parts = parseDateParts(value);
+	if (parts && parts.month >= 1 && parts.month <= 12) {
+		return `${SHORT_MONTHS[parts.month - 1]} ${pad2(parts.day)}, ${parts.year}`;
+	}
+	const local = utcIsoToLocalParts(value);
+	if (local) return formatDisplayDate(local.date);
+	return value;
+}
+
+export function formatDisplayDateTime(value: string | Date): string {
+	const iso = value instanceof Date ? value.toISOString() : value;
+	const local = utcIsoToLocalParts(iso);
+	if (!local) return value instanceof Date ? "Invalid Date" : value;
+	return `${formatDisplayDate(local.date)}, ${local.time}`;
+}
+
+export function formatDisplayDateTimeRange(date: string, startTime: string, endTime: string): string {
+	const formattedDate = formatDisplayDate(date);
+	const start = startTime.slice(0, 5);
+	const end = endTime.slice(0, 5);
+	return `${formattedDate}, ${start} - ${end}`;
+}
+
 export function formatUtcIsoWindowLocal(startAt: string, endAt: string): string {
 	const start = utcIsoToLocalParts(startAt);
 	const end = utcIsoToLocalParts(endAt);
-	if (!start || !end) return `${startAt} – ${endAt}`;
+	if (!start || !end) return `${startAt} - ${endAt}`;
 	return start.date === end.date
-		? `${start.date} · ${start.time} – ${end.time}`
-		: `${start.date} ${start.time} – ${end.date} ${end.time}`;
+		? `${formatDisplayDate(start.date)}, ${start.time} - ${end.time}`
+		: `${formatDisplayDate(start.date)}, ${start.time} - ${formatDisplayDate(end.date)}, ${end.time}`;
 }
 
 /**

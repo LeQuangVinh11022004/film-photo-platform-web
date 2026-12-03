@@ -12,7 +12,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
-import { formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
+import { formatDisplayDateTime } from "@/shared/utils/scheduleTimezone";
 
 const PAGE_SIZE = 20;
 
@@ -45,7 +45,7 @@ function renderStars(rating: number) {
 export default function ProviderReviewPage() {
   const revalidationVersion = useApiRevalidationVersion();
   const lastRevalidationVersion = useRef(revalidationVersion);
-  const { locale, messages } = useProviderLanguage();
+  const { messages } = useProviderLanguage();
   const t = messages.ratingFeedback;
 
   const [spaces, setSpaces] = useState<ProviderSpace[]>([]);
@@ -367,11 +367,7 @@ export default function ProviderReviewPage() {
                                 dateTime={review.providerRepliedAt}
                                 className="block text-[11px] text-[#858680]"
                               >
-                                {formatVietnamDateTime(
-                                  review.providerRepliedAt,
-                                  locale === "vi" ? "vi-VN" : "en-US",
-                                  { dateStyle: "medium", timeStyle: "short" },
-                                )}
+                                {formatDisplayDateTime(review.providerRepliedAt)}
                               </time>
                             )}
                           </div>
@@ -385,10 +381,7 @@ export default function ProviderReviewPage() {
 
                       <td className="px-4 py-3.5 whitespace-nowrap text-xs text-[#686a64]">
                         <time dateTime={review.createdAt}>
-                          {formatVietnamDateTime(review.createdAt, locale === "vi" ? "vi-VN" : "en-US", {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })}
+                          {formatDisplayDateTime(review.createdAt)}
                         </time>
                       </td>
 

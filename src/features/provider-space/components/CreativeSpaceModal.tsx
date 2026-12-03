@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
 import type { ProviderSpace, ProviderSpaceDetails, ProviderSpaceRequest } from "@/features/provider-space";
+import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import {
@@ -113,6 +114,7 @@ export function CreativeSpaceModal({
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const [imageError, setImageError] = useState("");
     const [formError, setFormError] = useState("");
+    const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
     const imagePreviewsRef = useRef<ImagePreviewItem[]>([]);
     const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -129,6 +131,69 @@ export function CreativeSpaceModal({
         amenities: [],
         operatingHours: "",
     });
+
+    const hasUnsavedChanges = useMemo(() => {
+        const initialName = space?.name ?? "";
+        const initialType = space?.type?.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO";
+        const initialAddress = space?.address ?? "";
+        const initialCapacity = space?.capacity == null ? "" : String(space.capacity);
+        const initialHourlyRate = space?.hourlyRate == null ? "" : String(space.hourlyRate);
+        const initialDescription = space?.description ?? "";
+        const initialStatus: ProviderSpaceRequest["status"] =
+            space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE";
+
+        if (
+            name !== initialName ||
+            type !== initialType ||
+            address !== initialAddress ||
+            capacity !== initialCapacity ||
+            hourlyRate !== initialHourlyRate ||
+            description !== initialDescription ||
+            status !== initialStatus ||
+            imagePreviews.length > 0
+        ) {
+            return true;
+        }
+
+        const initialDetails = space?.details;
+        const normalizeText = (value: unknown) =>
+            typeof value === "string" ? value : value == null ? "" : JSON.stringify(value);
+
+        if (
+            (details.lengthM ?? null) !== (initialDetails?.lengthM ?? null) ||
+            (details.widthM ?? null) !== (initialDetails?.widthM ?? null) ||
+            (details.heightM ?? null) !== (initialDetails?.heightM ?? null) ||
+            normalizeText(details.artisticStyle) !== normalizeText(initialDetails?.artisticStyle) ||
+            normalizeText(details.supportedProcesses) !== normalizeText(initialDetails?.supportedProcesses) ||
+            normalizeText(details.lightingConditions) !== normalizeText(initialDetails?.lightingConditions) ||
+            normalizeText(details.ventilationDetails) !== normalizeText(initialDetails?.ventilationDetails) ||
+            normalizeText(details.acousticDetails) !== normalizeText(initialDetails?.acousticDetails) ||
+            normalizeText(details.usagePolicies) !== normalizeText(initialDetails?.usagePolicies) ||
+            normalizeText(details.operatingHours) !== normalizeText(initialDetails?.operatingHours)
+        ) {
+            return true;
+        }
+
+        const currentAmenities = parseAmenities(details.amenities);
+        const initialAmenities = parseAmenities(initialDetails?.amenities);
+        if (
+            currentAmenities.length !== initialAmenities.length ||
+            currentAmenities.some((item, idx) => item !== initialAmenities[idx])
+        ) {
+            return true;
+        }
+
+        return false;
+    }, [name, type, address, capacity, hourlyRate, description, status, imagePreviews.length, details, space]);
+
+    const handleBackdropClose = () => {
+        if (submitting) return;
+        if (hasUnsavedChanges) {
+            setConfirmDiscardOpen(true);
+            return;
+        }
+        onClose();
+    };
 
     useEffect(() => {
         imagePreviewsRef.current = imagePreviews;
@@ -251,16 +316,23 @@ export function CreativeSpaceModal({
 
     const availableAmenities = isDarkroom ? DARKROOM_AMENITIES : STUDIO_AMENITIES;
 
+    const hasExistingImages = isEditMode && Boolean(space?.images && space.images.length > 0);
+
     return (
+        <>
         <div
             className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
-            onClick={onClose}>
+            onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                    handleBackdropClose();
+                }
+            }}>
             <section
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="creative-space-modal-title"
                 className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
-                onClick={(event) => event.stopPropagation()}>
+                onMouseDown={(event) => event.stopPropagation()}>
                 {/* Header */}
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
                     <div>
@@ -292,12 +364,12 @@ export function CreativeSpaceModal({
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-                    <div className="grid min-h-0 gap-3.5 overflow-y-auto px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 sm:px-6">
-                        {error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2">{error}</p>}
-                        {formError && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-2 lg:col-span-3">{formError}</p>}
+                    <div className="grid min-h-0 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-12 sm:px-6">
+                        {error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-12">{error}</p>}
+                        {formError && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-12">{formError}</p>}
 
-                        {/* Name */}
-                        <div>
+                        {/* Row 1: Space name / Space type */}
+                        <div className="sm:col-span-8">
                             <label
                                 htmlFor="space-name"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -316,7 +388,7 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        <div>
+                        <div className="sm:col-span-4">
                             <label htmlFor="space-type" className="mb-1.5 block text-sm font-medium text-[#343630]">Space type</label>
                             <select
                                 id="space-type"
@@ -330,8 +402,8 @@ export function CreativeSpaceModal({
                             </select>
                         </div>
 
-                        {/* Address */}
-                        <div className="sm:col-span-2">
+                        {/* Row 2: Address */}
+                        <div className="sm:col-span-12">
                             <label
                                 htmlFor="space-address"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -350,8 +422,60 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        {/* Images */}
-                        <div className="sm:col-span-2 lg:col-span-3">
+                        {/* Row 3: Capacity / Hourly rate / Status */}
+                        <div className="sm:col-span-4">
+                            <label
+                                htmlFor="space-capacity"
+                                className="mb-1.5 block text-sm font-medium text-[#343630]">
+                                Capacity
+                            </label>
+
+                            <input
+                                id="space-capacity"
+                                type="number"
+                                min={1}
+                                value={capacity}
+                                onChange={(event) => setCapacity(event.target.value)}
+                                placeholder="Max. number of people"
+                                className={inputClassName}
+                                required
+                            />
+                        </div>
+
+                        <div className="sm:col-span-4">
+                            <label
+                                htmlFor="space-hourly-rate"
+                                className="mb-1.5 block text-sm font-medium text-[#343630]">
+                                Hourly rate <span className="font-normal text-[#777973]">(VND/h)</span>
+                            </label>
+
+                            <input
+                                id="space-hourly-rate"
+                                type="number"
+                                min={0}
+                                step={1000}
+                                value={hourlyRate}
+                                onChange={(event) => setHourlyRate(event.target.value)}
+                                placeholder="e.g. 250000"
+                                className={inputClassName}
+                                required
+                            />
+                        </div>
+
+                        <div className="sm:col-span-4">
+                            <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
+                            <select
+                                id="space-status"
+                                value={status}
+                                onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])}
+                                className={inputClassName}>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="ACTIVE">Active</option>
+                            </select>
+                        </div>
+
+                        {/* Row 4: Image Adding */}
+                        <div className="sm:col-span-12">
                             <div className="flex items-center justify-between gap-3">
                                 <label htmlFor="space-images" className="mb-1.5 block text-sm font-medium text-[#343630]">
                                     Space images <span className="font-normal text-[#777973]">(optional)</span>
@@ -377,103 +501,94 @@ export function CreativeSpaceModal({
                             {imageError && (
                                 <p
                                     role="alert"
-                                    className="mt-3 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">
+                                    className="mt-2.5 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">
                                     {imageError}
                                 </p>
                             )}
-                            {imagePreviews.length > 0 && (
-                                <div className="mt-2.5 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-                                    {imagePreviews.map((item, index) => (
-                                        <div
-                                            key={item.id}
-                                            className="group relative aspect-4/3 overflow-hidden rounded-md bg-[#f0f0ec]">
-                                            <img
-                                                src={item.previewUrl}
-                                                alt={`Selected space preview ${index + 1}`}
-                                                className="h-full w-full object-cover"
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveImage(index)}
-                                                aria-label="Remove image"
-                                                title="Remove image"
-                                                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md bg-white/95 text-[#a34d42] shadow-sm hover:bg-white">
-                                                <Trash2 size={15} />
-                                            </button>
+                        </div>
+
+                        {/* Row 5: Image Review */}
+                        {(imagePreviews.length > 0 || hasExistingImages) && (
+                            <div className="rounded-md border border-[#e8e8e2] bg-[#fafaf8] p-3.5 sm:col-span-12">
+                                {imagePreviews.length > 0 && (
+                                    <div>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <h3 className="text-sm font-semibold text-[#343630]">
+                                                Image preview
+                                            </h3>
+                                            <span className="text-xs text-[#777973]">
+                                                {imagePreviews.length} {imagePreviews.length === 1 ? "image" : "images"} ready to upload
+                                            </span>
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-                            {isEditMode && space?.images && space.images.length > 0 && (
-                                <div className="mt-4 border-t border-[#eeeeea] pt-3">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <h3 className="text-sm font-semibold text-[#343630]">
-                                            Current images
-                                        </h3>
-                                        <span className="text-xs text-[#777973]">
-                                            {space.images.length} {space.images.length === 1 ? "image" : "images"}
-                                        </span>
+                                        <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+                                            {imagePreviews.map((item, index) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="group relative aspect-4/3 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
+                                                    <img
+                                                        src={item.previewUrl}
+                                                        alt={`Selected space preview ${index + 1}`}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveImage(index)}
+                                                        aria-label="Remove image"
+                                                        title="Remove image"
+                                                        className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/95 text-[#a34d42] shadow-sm hover:bg-white">
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                        {space.images.map((image) => (
-                                            <div
-                                                key={image.imageId}
-                                                className="group relative aspect-4/3 overflow-hidden rounded-md bg-[#f0f0ec]">
-                                                <ResolvedImage
-                                                    src={image.imageUrl}
-                                                    alt={space.name}
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            </div>
-                                        ))}
+                                )}
+                                {hasExistingImages && space?.images && (
+                                    <div className={imagePreviews.length > 0 ? "mt-4 border-t border-[#e8e8e2] pt-3" : ""}>
+                                        <div className="flex items-center justify-between gap-3">
+                                            <h3 className="text-sm font-semibold text-[#343630]">
+                                                Current images
+                                            </h3>
+                                            <span className="text-xs text-[#777973]">
+                                                {space.images.length} {space.images.length === 1 ? "image" : "images"}
+                                            </span>
+                                        </div>
+                                        <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+                                            {space.images.map((image) => (
+                                                <div
+                                                    key={image.imageId}
+                                                    className="group relative aspect-4/3 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
+                                                    <ResolvedImage
+                                                        src={image.imageUrl}
+                                                        alt={space.name}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </div>
+                                )}
+                            </div>
+                        )}
 
-                        {/* Capacity */}
-                        <div>
-                            <label
-                                htmlFor="space-capacity"
-                                className="mb-1.5 block text-sm font-medium text-[#343630]">
-                                Capacity
+                        {/* Row 6: Length / Width / Height */}
+                        {(['lengthM', 'widthM', 'heightM'] as const).map((field) => (
+                            <label key={field} className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-4">
+                                {field.replace("M", " (m)").replace(/^./, (letter) => letter.toUpperCase())}
+                                <input
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    value={details[field] ?? ""}
+                                    onChange={(event) => setDetails((current) => ({ ...current, [field]: event.target.value === "" ? null : Number(event.target.value) }))}
+                                    className={inputClassName}
+                                    required
+                                />
                             </label>
+                        ))}
 
-                            <input
-                                id="space-capacity"
-                                type="number"
-                                min={1}
-                                value={capacity}
-                                onChange={(event) => setCapacity(event.target.value)}
-                                placeholder="Max. number of people"
-                                className={inputClassName}
-                                required
-                            />
-                        </div>
-
-                        {/* Hourly Rate */}
-                        <div>
-                            <label
-                                htmlFor="space-hourly-rate"
-                                className="mb-1.5 block text-sm font-medium text-[#343630]">
-                                Hourly rate <span className="font-normal text-[#777973]">(VND/h)</span>
-                            </label>
-
-                            <input
-                                id="space-hourly-rate"
-                                type="number"
-                                min={0}
-                                step={1000}
-                                value={hourlyRate}
-                                onChange={(event) => setHourlyRate(event.target.value)}
-                                placeholder="e.g. 250000 (VND/h)"
-                                className={inputClassName}
-                                required
-                            />
-                        </div>
-
-                        {/* Description */}
-                        <div className="sm:col-span-2 lg:col-span-3">
+                        {/* Row 7: Description */}
+                        <div className="sm:col-span-12">
                             <label
                                 htmlFor="space-description"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -489,39 +604,13 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        <div>
-                            <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
-                            <select id="space-status" value={status} onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])} className={inputClassName}>
-                                <option value="INACTIVE">Inactive</option>
-                                <option value="ACTIVE">Active</option>
-                            </select>
-                        </div>
-
-                        {/* Dimensions (always visible above Additional details) */}
-                        <div className="grid gap-3.5 sm:col-span-2 lg:col-span-3 sm:grid-cols-3">
-                            {(['lengthM', 'widthM', 'heightM'] as const).map((field) => (
-                                <label key={field} className="grid gap-1.5 text-sm font-medium text-[#343630]">
-                                    {field.replace("M", " (m)").replace(/^./, (letter) => letter.toUpperCase())}
-                                    <input
-                                        type="number"
-                                        min="0.01"
-                                        step="0.01"
-                                        value={details[field] ?? ""}
-                                        onChange={(event) => setDetails((current) => ({ ...current, [field]: event.target.value === "" ? null : Number(event.target.value) }))}
-                                        className={inputClassName}
-                                        required
-                                    />
-                                </label>
-                            ))}
-                        </div>
-
-                        {/* Additional space details */}
-                        <details open={isEditMode} className="rounded-md border border-[#e0e0da] px-3 py-2 sm:col-span-2 lg:col-span-3">
+                        {/* Row 8: Additional space details */}
+                        <details open={isEditMode} className="rounded-md border border-[#e0e0da] px-4 py-3 sm:col-span-12">
                             <summary className="cursor-pointer text-sm font-medium text-[#343630]">Additional space details</summary>
-                            <fieldset className="mt-3 grid gap-4 sm:grid-cols-3">
+                            <fieldset className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
 
                                 {!isDarkroom && (
-                                    <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-3">
+                                    <label className="grid gap-1.5 text-sm text-[#454741]">
                                         Artistic style
                                         <input
                                             maxLength={255}
@@ -533,7 +622,7 @@ export function CreativeSpaceModal({
                                 )}
 
                                 {isDarkroom && (
-                                    <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-3">
+                                    <label className="grid gap-1.5 text-sm text-[#454741]">
                                         Supported processes
                                         <input
                                             value={typeof details.supportedProcesses === "string" ? details.supportedProcesses : ""}
@@ -544,8 +633,18 @@ export function CreativeSpaceModal({
                                     </label>
                                 )}
 
+                                <label className="grid gap-1.5 text-sm text-[#454741]">
+                                    Operating hours
+                                    <input
+                                        value={typeof details.operatingHours === "string" ? details.operatingHours : JSON.stringify(details.operatingHours ?? "")}
+                                        onChange={(event) => setDetails((current) => ({ ...current, operatingHours: event.target.value }))}
+                                        className={inputClassName}
+                                        placeholder="e.g. Mon-Fri: 08:00 - 21:00"
+                                    />
+                                </label>
+
                                 {(['lightingConditions', 'ventilationDetails', 'acousticDetails', 'usagePolicies'] as const).map((field) => (
-                                    <label key={field} className="grid gap-1.5 text-sm text-[#454741] sm:col-span-3">
+                                    <label key={field} className="grid gap-1.5 text-sm text-[#454741]">
                                         {field.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => letter.toUpperCase())}
                                         <textarea
                                             rows={2}
@@ -556,13 +655,13 @@ export function CreativeSpaceModal({
                                     </label>
                                 ))}
 
-                                <div className="sm:col-span-3 grid gap-1.5 text-sm text-[#454741]">
+                                <div className="grid gap-1.5 text-sm text-[#454741] sm:col-span-2">
                                     <span className="font-medium text-[#343630]">Amenities</span>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1 rounded-md border border-[#d8d8d1] bg-[#fafaf8] p-3">
+                                    <div className="mt-1 grid grid-cols-1 gap-2 rounded-md border border-[#d8d8d1] bg-[#fafaf8] p-3 sm:grid-cols-2">
                                         {availableAmenities.map((amenity) => {
                                             const isChecked = currentAmenitiesList.includes(amenity);
                                             return (
-                                                <label key={amenity} className="flex items-center gap-2 text-xs text-[#343630] cursor-pointer">
+                                                <label key={amenity} className="flex cursor-pointer items-center gap-2 text-xs text-[#343630]">
                                                     <input
                                                         type="checkbox"
                                                         checked={isChecked}
@@ -575,16 +674,6 @@ export function CreativeSpaceModal({
                                         })}
                                     </div>
                                 </div>
-
-                                <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-3">
-                                    Operating hours
-                                    <input
-                                        value={typeof details.operatingHours === "string" ? details.operatingHours : JSON.stringify(details.operatingHours ?? "")}
-                                        onChange={(event) => setDetails((current) => ({ ...current, operatingHours: event.target.value }))}
-                                        className={inputClassName}
-                                        placeholder="e.g. Mon-Fri: 08:00 - 21:00"
-                                    />
-                                </label>
                             </fieldset>
                         </details>
                     </div>
@@ -608,5 +697,19 @@ export function CreativeSpaceModal({
                 </form>
             </section>
         </div>
+        {confirmDiscardOpen && (
+            <ConfirmDeleteDialog
+                title="Discard unsaved changes?"
+                description="All entered information in this form will be lost if you close this modal."
+                confirmLabel="Discard & close"
+                cancelLabel="Continue editing"
+                onCancel={() => setConfirmDiscardOpen(false)}
+                onConfirm={() => {
+                    setConfirmDiscardOpen(false);
+                    onClose();
+                }}
+            />
+        )}
+        </>
     );
 }
