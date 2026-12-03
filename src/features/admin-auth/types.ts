@@ -3,6 +3,19 @@ export type AdminLoginRequest = {
 	password: string;
 };
 
+export type ForgotPasswordRequest = {
+	email: string;
+};
+
+export type ResetPasswordRequest = {
+	token: string;
+	newPassword: string;
+};
+
+export type AuthMessageResponse = {
+	message: string;
+};
+
 export type RegisterPhotographerRequest = {
 	fullName: string;
 	username: string;

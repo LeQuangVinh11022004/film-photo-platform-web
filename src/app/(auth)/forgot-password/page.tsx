@@ -6,7 +6,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthPageLayout
       title="Forgot your password?"
-      description="Password recovery is not currently supported."
+      description="Enter your account email and we will send a password reset link."
       backgroundImage="/images/auth/forgot-password.jpg"
       footer={
         <p>

@@ -2013,19 +2013,19 @@ export default function EquipmentPage() {
                       {maintenanceForm.resourceType === "STUDIO" &&
                         studios.map((s) => (
                           <option key={s.spaceId} value={s.spaceId}>
-                            {s.name}
+                            {s.name} ({s.status})
                           </option>
                         ))}
                       {maintenanceForm.resourceType === "DARKROOM" &&
                         darkrooms.map((d) => (
                           <option key={d.spaceId} value={d.spaceId}>
-                            {d.name}
+                            {d.name} ({d.status})
                           </option>
                         ))}
                       {maintenanceForm.resourceType === "EQUIPMENT" &&
                         allEquipmentForPicker.map((e) => (
                           <option key={e.equipmentId} value={e.equipmentId}>
-                            {e.name}
+                            {e.name} ({e.status})
                           </option>
                         ))}
                     </select>
@@ -2064,6 +2064,20 @@ export default function EquipmentPage() {
                   <option value="CANCELLED">CANCELLED</option>
                 </select>
               </label>
+              {(maintenanceForm.status === "SCHEDULED" || maintenanceForm.status === "IN_PROGRESS") && (() => {
+                const targetStatus =
+                  maintenanceForm.resourceType === "EQUIPMENT"
+                    ? allEquipmentForPicker.find((e) => e.equipmentId === maintenanceForm.resourceId)?.status
+                    : spaces.find((s) => s.spaceId === maintenanceForm.resourceId)?.status;
+                if (targetStatus && targetStatus.toUpperCase() !== "INACTIVE") {
+                  return (
+                    <p className="rounded-md border border-[#ead9b7] bg-[#fbf6ea] px-3 py-2 text-xs text-[#7d5a17] sm:col-span-2">
+                      Note: The selected resource is currently <strong>{targetStatus}</strong>. Set its status to <strong>INACTIVE</strong> before scheduling or starting maintenance.
+                    </p>
+                  );
+                }
+                return null;
+              })()}
               {editingMaintenance && (
                 <label className="grid gap-1.5 text-sm font-medium text-[#454741]">
                   Completed At (optional)

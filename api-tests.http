@@ -799,3 +799,31 @@ Content-Type: image/png
 ### Delete current account avatar
 DELETE {{baseUrl}}/account/me/avatar
 Authorization: Bearer {{providerToken}}
+
+### Request password reset link
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{testEmail}}"
+}
+
+### Reset password with token
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "replace-with-reset-token",
+  "newPassword": "replace-with-new-password"
+}
+
+### Register expert (creates an account)
+POST {{baseUrl}}/auth/register/expert
+Content-Type: application/json
+
+{
+  "fullName": "API Test Expert",
+  "username": "api-test-expert",
+  "email": "replace-with-new-expert@example.com",
+  "password": "replace-with-a-valid-password"
+}
