@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Pagination } from "@/shared/components/Pagination";
 import type { CustomPricingRule } from "@/features/provider-pricing-policy/types";
+import { formatVietnamDateOnly } from "@/shared/utils/scheduleTimezone";
 
 type Props = {
   rules: CustomPricingRule[];
@@ -22,7 +23,7 @@ type Props = {
 function formatDate(date: string) {
   if (!date) return "—";
 
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", {
+  return formatVietnamDateOnly(date, "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

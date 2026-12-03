@@ -4,6 +4,7 @@ import { listAdminSpaces } from "@/features/admin-space/api";
 import type { AdminSpace } from "@/features/admin-space/types";
 import { listAdminUsers } from "@/features/admin-user/api";
 import type { AdminUser } from "@/features/admin-user/types";
+import { addDaysToDateString, getVietnamDateString, utcSlotToLocal } from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 
 const PAGE_SIZE = 100;
@@ -48,13 +49,6 @@ function countBy<T>(rows: T[], keyOf: (row: T) => string): CountItem[] {
 	return [...counts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
 }
 
-function dateKey(date: Date) {
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const day = String(date.getDate()).padStart(2, "0");
-	return `${year}-${month}-${day}`;
-}
-
 function shortDateLabel(isoDate: string) {
 	const parts = isoDate.split("-");
 	if (parts.length < 3) return isoDate;
@@ -63,17 +57,15 @@ function shortDateLabel(isoDate: string) {
 
 function buildTrend(bookings: AdminBooking[]): TrendPoint[] {
 	const points = new Map<string, TrendPoint>();
-	const anchor = new Date();
-	anchor.setHours(0, 0, 0, 0);
+	const today = getVietnamDateString();
 
 	for (let offset = TREND_DAYS - 1; offset >= 0; offset -= 1) {
-		const date = new Date(anchor);
-		date.setDate(anchor.getDate() - offset);
-		const key = dateKey(date);
+		const key = addDaysToDateString(today, -offset);
 		points.set(key, { date: key, label: shortDateLabel(key), bookings: 0, revenue: 0 });
 	}
 	for (const booking of bookings) {
-		const point = points.get(booking.bookingDate.slice(0, 10));
+		const localDate = utcSlotToLocal(booking.bookingDate, booking.startTime, booking.endTime).date;
+		const point = points.get(localDate);
 		if (!point) continue;
 		point.bookings += 1;
 		if (VALUE_STATUSES.includes(booking.status.toUpperCase())) {

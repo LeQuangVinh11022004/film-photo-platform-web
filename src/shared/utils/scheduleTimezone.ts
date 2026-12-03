@@ -3,8 +3,11 @@
  *
  * The backend stores `availableDate`/`bookingDate` + `startTime`/`endTime` as UTC
  * and compares `segments[].startAt`/`endAt` against `DateTime.UtcNow`.
- * These helpers convert between the user's local timezone (UI) and UTC (API).
+ * These helpers convert between Vietnam time (UTC+7) and UTC (API).
  */
+
+export const VIETNAM_TIME_ZONE = "Asia/Ho_Chi_Minh";
+const VIETNAM_UTC_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 type TimeParts = {
 	hour: number;
@@ -58,8 +61,9 @@ function formatUtcDate(date: Date): string {
 	return formatDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
 
-function formatLocalDate(date: Date): string {
-	return formatDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+function formatVietnamDate(date: Date): string {
+	const vietnamDate = new Date(date.getTime() + VIETNAM_UTC_OFFSET_MS);
+	return formatDate(vietnamDate.getUTCFullYear(), vietnamDate.getUTCMonth() + 1, vietnamDate.getUTCDate());
 }
 
 export function parseUtcIsoDate(value: string): Date | null {
@@ -70,6 +74,44 @@ export function parseUtcIsoDate(value: string): Date | null {
 	return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+export function getVietnamDateString(date: Date = new Date()): string {
+	return formatVietnamDate(date);
+}
+
+export function addDaysToDateString(date: string, days: number): string {
+	const parts = parseDateParts(date);
+	if (!parts) return date;
+	const shifted = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days));
+	return formatDate(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, shifted.getUTCDate());
+}
+
+export function getDateStringDayOfWeek(date: string): number | null {
+	const parts = parseDateParts(date);
+	if (!parts) return null;
+	return new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
+}
+
+export function formatVietnamDateTime(
+	value: string | Date,
+	locale: Intl.LocalesArgument,
+	options: Intl.DateTimeFormatOptions,
+): string {
+	const date = value instanceof Date ? value : parseUtcIsoDate(value);
+	if (!date) return value instanceof Date ? "Invalid Date" : value;
+	return new Intl.DateTimeFormat(locale, { ...options, timeZone: VIETNAM_TIME_ZONE }).format(date);
+}
+
+export function formatVietnamDateOnly(
+	value: string,
+	locale: Intl.LocalesArgument,
+	options: Intl.DateTimeFormatOptions,
+): string {
+	const parts = parseDateParts(value);
+	if (!parts) return value;
+	const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+	return new Intl.DateTimeFormat(locale, { ...options, timeZone: VIETNAM_TIME_ZONE }).format(date);
+}
+
 export function utcIsoToLocalParts(value: string): {
 	date: string;
 	time: string;
@@ -77,10 +119,11 @@ export function utcIsoToLocalParts(value: string): {
 } | null {
 	const parsed = parseUtcIsoDate(value);
 	if (!parsed) return null;
+	const vietnamDate = new Date(parsed.getTime() + VIETNAM_UTC_OFFSET_MS);
 	return {
-		date: formatLocalDate(parsed),
-		time: formatTime(parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), false),
-		timeWithSeconds: formatTime(parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), true),
+		date: formatDate(vietnamDate.getUTCFullYear(), vietnamDate.getUTCMonth() + 1, vietnamDate.getUTCDate()),
+		time: formatTime(vietnamDate.getUTCHours(), vietnamDate.getUTCMinutes(), vietnamDate.getUTCSeconds(), false),
+		timeWithSeconds: formatTime(vietnamDate.getUTCHours(), vietnamDate.getUTCMinutes(), vietnamDate.getUTCSeconds(), true),
 	};
 }
 
@@ -94,7 +137,7 @@ export function formatUtcIsoWindowLocal(startAt: string, endAt: string): string 
 }
 
 /**
- * Converts a local date + time range into UTC for sending to the backend.
+ * Converts a Vietnam date + time range into UTC for sending to the backend.
  * Throws an error if the converted range crosses UTC midnight on a single-date API.
  */
 export function localSlotToUtc(
@@ -109,8 +152,8 @@ export function localSlotToUtc(
 		return { date, startTime, endTime };
 	}
 
-	const startLocal = new Date(d.year, d.month - 1, d.day, s.hour, s.minute, s.second);
-	const endLocal = new Date(d.year, d.month - 1, d.day, e.hour, e.minute, e.second);
+	const startLocal = new Date(Date.UTC(d.year, d.month - 1, d.day, s.hour, s.minute, s.second) - VIETNAM_UTC_OFFSET_MS);
+	const endLocal = new Date(Date.UTC(d.year, d.month - 1, d.day, e.hour, e.minute, e.second) - VIETNAM_UTC_OFFSET_MS);
 
 	const utcStartDate = formatUtcDate(startLocal);
 	const utcEndDate = formatUtcDate(endLocal);
@@ -138,7 +181,7 @@ export function localSlotToUtc(
 }
 
 /**
- * Converts a UTC date + time range received from the backend into the user's local timezone.
+ * Converts a UTC date + time range received from the backend into Vietnam time.
  */
 export function utcSlotToLocal(
 	date: string,
@@ -155,18 +198,20 @@ export function utcSlotToLocal(
 	const startUtc = new Date(Date.UTC(d.year, d.month - 1, d.day, s.hour, s.minute, s.second));
 	const endUtc = new Date(Date.UTC(d.year, d.month - 1, d.day, e.hour, e.minute, e.second));
 
+	const startVietnam = new Date(startUtc.getTime() + VIETNAM_UTC_OFFSET_MS);
+	const endVietnam = new Date(endUtc.getTime() + VIETNAM_UTC_OFFSET_MS);
 	return {
-		date: formatLocalDate(startUtc),
+		date: formatDate(startVietnam.getUTCFullYear(), startVietnam.getUTCMonth() + 1, startVietnam.getUTCDate()),
 		startTime: formatTime(
-			startUtc.getHours(),
-			startUtc.getMinutes(),
-			startUtc.getSeconds(),
+			startVietnam.getUTCHours(),
+			startVietnam.getUTCMinutes(),
+			startVietnam.getUTCSeconds(),
 			s.hasSeconds,
 		),
 		endTime: formatTime(
-			endUtc.getHours(),
-			endUtc.getMinutes(),
-			endUtc.getSeconds(),
+			endVietnam.getUTCHours(),
+			endVietnam.getUTCMinutes(),
+			endVietnam.getUTCSeconds(),
 			e.hasSeconds,
 		),
 	};
@@ -185,13 +230,29 @@ export function expandLocalDateRangeToUtcQuery(
 	const toParts = parseDateParts(toDate);
 	if (!fromParts || !toParts) return { fromDate, toDate };
 
-	const startLocal = new Date(fromParts.year, fromParts.month - 1, fromParts.day, 0, 0, 0);
-	const endLocal = new Date(toParts.year, toParts.month - 1, toParts.day, 23, 59, 59);
+	const startLocal = new Date(Date.UTC(fromParts.year, fromParts.month - 1, fromParts.day, 0, 0, 0) - VIETNAM_UTC_OFFSET_MS);
+	const endLocal = new Date(Date.UTC(toParts.year, toParts.month - 1, toParts.day, 23, 59, 59) - VIETNAM_UTC_OFFSET_MS);
 
 	return {
 		fromDate: formatUtcDate(startLocal),
 		toDate: formatUtcDate(endLocal),
 	};
+}
+
+export function vietnamDateTimeInputToUtcIso(value: string): string {
+	const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+	if (!match) throw new Error("Invalid Vietnam date and time.");
+	const [, year, month, day, hour, minute, second = "0"] = match;
+	const utc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second))
+		- VIETNAM_UTC_OFFSET_MS;
+	return new Date(utc).toISOString();
+}
+
+export function utcIsoToVietnamDateTimeInput(value: string): string | null {
+	const parsed = parseUtcIsoDate(value);
+	if (!parsed) return null;
+	const vietnamDate = new Date(parsed.getTime() + VIETNAM_UTC_OFFSET_MS);
+	return `${formatDate(vietnamDate.getUTCFullYear(), vietnamDate.getUTCMonth() + 1, vietnamDate.getUTCDate())}T${formatTime(vietnamDate.getUTCHours(), vietnamDate.getUTCMinutes(), 0, false)}`;
 }
 
 export function convertAvailabilityRequestToUtc<

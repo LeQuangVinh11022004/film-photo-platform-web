@@ -23,6 +23,10 @@ import type {
     ProviderSpaceAvailabilityRequest,
     ProviderSpaceDetails,
 } from "../types";
+import {
+    addDaysToDateString,
+    getDateStringDayOfWeek,
+} from "@/shared/utils/scheduleTimezone";
 
 type Props = {
     space: ProviderSpace | null;
@@ -267,19 +271,15 @@ function buildBulkAvailabilitySlots(
     let matchedDaysCount = 0;
     let skippedDuplicatesCount = 0;
 
-    const curDate = new Date(`${config.startDate}T00:00:00`);
-    const lastDate = new Date(`${config.endDate}T00:00:00`);
+    let dateStr = config.startDate;
 
-    while (curDate <= lastDate) {
-        const dayOfWeek = curDate.getDay();
-        const isOperatingDay = !config.skipNonOperatingDays || !allowedDays || allowedDays.has(dayOfWeek);
+    while (dateStr <= config.endDate) {
+        const dayOfWeek = getDateStringDayOfWeek(dateStr);
+        const isOperatingDay = dayOfWeek !== null &&
+            (!config.skipNonOperatingDays || !allowedDays || allowedDays.has(dayOfWeek));
 
         if (isOperatingDay) {
             matchedDaysCount += 1;
-            const yyyy = curDate.getFullYear();
-            const mm = String(curDate.getMonth() + 1).padStart(2, "0");
-            const dd = String(curDate.getDate()).padStart(2, "0");
-            const dateStr = `${yyyy}-${mm}-${dd}`;
 
             for (const template of dailyTemplate) {
                 const key = `${dateStr}|${template.startTime}|${template.endTime}`;
@@ -297,7 +297,7 @@ function buildBulkAvailabilitySlots(
             }
         }
 
-        curDate.setDate(curDate.getDate() + 1);
+        dateStr = addDaysToDateString(dateStr, 1);
     }
 
     if (matchedDaysCount === 0) {

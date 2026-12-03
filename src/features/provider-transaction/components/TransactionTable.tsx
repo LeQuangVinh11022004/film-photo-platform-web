@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { Download, Search, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Pagination } from "@/shared/components/Pagination";
+import { formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 import type {
   Transaction,
   TransactionStatus,
@@ -247,7 +248,8 @@ export function TransactionTable({ transactions }: Props) {
                   </td>
 
                   <td className="px-4 py-4 text-sm text-[#686a64]">
-                    {new Date(transaction.createdAt).toLocaleString(
+                    {formatVietnamDateTime(
+                      transaction.createdAt,
                       "vi-VN",
                       {
                         day: "2-digit",

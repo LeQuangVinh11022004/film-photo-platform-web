@@ -24,6 +24,7 @@
 @bookingId = replace-with-booking-id
 @contentId = replace-with-content-id
 @notificationId = replace-with-notification-id
+@communityPostId = replace-with-community-post-id
 
 ### Sign in as an admin (protected admin requests use this token)
 # @name adminLogin
@@ -54,6 +55,46 @@ Content-Type: application/json
   "username": "{{providerUsername}}",
   "password": "{{providerPassword}}"
 }
+
+### List community posts as a provider
+GET {{baseUrl}}/community/posts?page=1&pageSize=10
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### List my community posts as a provider
+GET {{baseUrl}}/community/posts/mine?page=1&pageSize=10
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Create a community post as a provider
+POST {{baseUrl}}/community/posts
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Community post title",
+  "content": "Share a question, update, or idea with the community.",
+  "category": "Tips"
+}
+
+### List comments on a community post
+GET {{baseUrl}}/community/posts/{{communityPostId}}/comments?page=1&pageSize=50
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Add a comment to a community post
+POST {{baseUrl}}/community/posts/{{communityPostId}}/comments
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "content": "Thanks for sharing this."
+}
+
+### Like a community post
+PUT {{baseUrl}}/community/posts/{{communityPostId}}/like
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Unlike a community post
+DELETE {{baseUrl}}/community/posts/{{communityPostId}}/like
+Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Register provider (creates an account)
 POST {{baseUrl}}/auth/register/provider

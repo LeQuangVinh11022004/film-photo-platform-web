@@ -6,6 +6,10 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../src/features/admin-dashboard/aggregates.ts", import.meta.url), "utf8");
 const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 } }).outputText;
+const timezoneSource = await readFile(new URL("../src/shared/utils/scheduleTimezone.ts", import.meta.url), "utf8");
+const timezoneJavascript = ts.transpileModule(timezoneSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 } }).outputText;
+const timezoneExports = {};
+vm.runInNewContext(timezoneJavascript, { exports: timezoneExports, Date, Intl });
 
 function dashboardWith(bookings, totalItems = bookings.length) {
   const exports = {};
@@ -14,6 +18,7 @@ function dashboardWith(bookings, totalItems = bookings.length) {
     "@/features/admin-booking/api": { listAdminBookings: page(bookings, totalItems) },
     "@/features/admin-space/api": { listAdminSpaces: page([]) },
     "@/features/admin-user/api": { listAdminUsers: page([]) },
+    "@/shared/utils/scheduleTimezone": timezoneExports,
   };
   vm.runInNewContext(javascript, { exports, require: (name) => {
     if (!(name in modules)) throw new Error(`Unexpected dependency: ${name}`);
@@ -23,21 +28,21 @@ function dashboardWith(bookings, totalItems = bookings.length) {
 }
 
 function localDate(offset) {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() + offset);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const date = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
 }
 
 test("booking value and 30-day trend use consistent eligible statuses and exclude future dates", async () => {
   const today = localDate(0);
   const bookings = [
-    { bookingDate: today, status: "CONFIRMED", totalAmount: 10, providerName: "A" },
-    { bookingDate: today, status: "IN_PROGRESS", totalAmount: 21, providerName: "B" },
-    { bookingDate: today, status: "COMPLETED", totalAmount: 30, providerName: "B" },
-    { bookingDate: today, status: "AWAITING_DEPOSIT", totalAmount: 100, providerName: "A" },
-    { bookingDate: today, status: "CANCELLED", totalAmount: 100, providerName: "", spaceName: "Not a provider" },
-    { bookingDate: localDate(10), status: "CONFIRMED", totalAmount: 40, providerName: "A" },
+    { bookingDate: today, startTime: "12:00", endTime: "13:00", status: "CONFIRMED", totalAmount: 10, providerName: "A" },
+    { bookingDate: today, startTime: "12:00", endTime: "13:00", status: "IN_PROGRESS", totalAmount: 21, providerName: "B" },
+    { bookingDate: today, startTime: "12:00", endTime: "13:00", status: "COMPLETED", totalAmount: 30, providerName: "B" },
+    { bookingDate: today, startTime: "12:00", endTime: "13:00", status: "AWAITING_DEPOSIT", totalAmount: 100, providerName: "A" },
+    { bookingDate: today, startTime: "12:00", endTime: "13:00", status: "CANCELLED", totalAmount: 100, providerName: "", spaceName: "Not a provider" },
+    { bookingDate: localDate(10), startTime: "12:00", endTime: "13:00", status: "CONFIRMED", totalAmount: 40, providerName: "A" },
   ];
   const result = await dashboardWith(bookings);
   assert.equal(result.totalRevenue, 101);

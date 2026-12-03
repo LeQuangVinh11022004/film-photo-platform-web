@@ -12,6 +12,7 @@ import type { AdminMessages } from "@/shared/i18n/adminMessages";
 import { createAdminUser, deleteAdminUser, getAdminUserById, listAdminUsers, updateAdminUser, updateAdminUserStatus } from "@/features/admin-user/api";
 import { getAdminDashboard } from "@/features/admin-dashboard/api";
 import type { AdminUser } from "@/features/admin-user/types";
+import { formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 import {
 	addError,
 	emailError,
@@ -63,7 +64,7 @@ function mapAdminUser(user: AdminUser): Account {
 		email: user.email,
 		role: toUiRole(user.role),
 		status: user.status.toUpperCase() === "ACTIVE" ? "Active" : "Inactive",
-		joined: new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(user.createdAt)),
+		joined: formatVietnamDateTime(user.createdAt, "vi-VN", { dateStyle: "medium" }),
 		activity: "noActivity",
 	};
 }
