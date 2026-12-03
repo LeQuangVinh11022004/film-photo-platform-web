@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import axios from "axios";
 import { LayoutGrid, MapPin, Pencil, Table2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
-import { CreativeSpaceModal } from "@/features/provider-space/components/CreativeSpaceModal";
+const CreativeSpaceModal = dynamic(
+  () => import("@/features/provider-space/components/CreativeSpaceModal").then((m) => m.CreativeSpaceModal),
+  { ssr: false },
+);
 import {
   createMyProviderSpace,
   deleteMyProviderSpace,
@@ -15,8 +19,14 @@ import {
 } from "@/features/provider-space/api";
 import { uploadProviderSpaceImage } from "@/features/provider-space/api/uploadImage";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
-import { ProviderSpaceDetailsDialog } from "@/features/provider-space/components/ProviderSpaceDetailsDialog";
-import { ProviderSpaceAvailabilityModal } from "@/features/provider-space/components/ProviderSpaceAvailabilityModal";
+const ProviderSpaceDetailsDialog = dynamic(
+  () => import("@/features/provider-space/components/ProviderSpaceDetailsDialog").then((m) => m.ProviderSpaceDetailsDialog),
+  { ssr: false },
+);
+const ProviderSpaceAvailabilityModal = dynamic(
+  () => import("@/features/provider-space/components/ProviderSpaceAvailabilityModal").then((m) => m.ProviderSpaceAvailabilityModal),
+  { ssr: false },
+);
 import type {
   ProviderSpace,
   ProviderSpaceImage,

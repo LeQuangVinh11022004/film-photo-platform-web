@@ -5,7 +5,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthPageLayout
       title="Set a new password"
-      description="Password recovery is not currently supported."
+      description="Choose a strong new password (at least 8 characters) for your account."
       backgroundImage="/images/auth/reset-password.jpg"
     >
       <ResetPasswordForm />

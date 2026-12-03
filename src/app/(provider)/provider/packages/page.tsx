@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Layers, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -270,9 +270,16 @@ export default function PackagesPage() {
     };
   }, [serviceReloadKey]);
 
-  const studios = ownedSpaces.filter((s) => s.type.toUpperCase() === "STUDIO");
-  const darkrooms = ownedSpaces.filter(
-    (s) => s.type.toUpperCase() === "DARKROOM",
+  const deferredQuery = useDeferredValue(query);
+  const deferredServiceQuery = useDeferredValue(serviceQuery);
+
+  const studios = useMemo(
+    () => ownedSpaces.filter((s) => s.type.toUpperCase() === "STUDIO"),
+    [ownedSpaces],
+  );
+  const darkrooms = useMemo(
+    () => ownedSpaces.filter((s) => s.type.toUpperCase() === "DARKROOM"),
+    [ownedSpaces],
   );
 
   function getFirstResourceForComponentType(
@@ -285,29 +292,37 @@ export default function PackagesPage() {
     return ownedServices[0]?.serviceId ?? "";
   }
 
-  const packages = result?.items ?? [];
-  const filteredPackages = packages.filter((item) =>
-    `${item.name} ${item.description ?? ""} ${item.packageId}`
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  const filteredPackages = useMemo(() => {
+    const list = result?.items ?? [];
+    const q = deferredQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) =>
+      `${item.name} ${item.description ?? ""} ${item.packageId}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [result, deferredQuery]);
 
-  const activeCount = packages.filter(
-    (item) => item.status.toUpperCase() === "ACTIVE",
-  ).length;
-  const averagePrice = packages.length
-    ? Math.round(
-        packages.reduce((total, item) => total + item.price, 0) /
-          packages.length,
-      )
-    : 0;
+  const { activeCount, averagePrice } = useMemo(() => {
+    const list = result?.items ?? [];
+    const active = list.filter((item) => item.status.toUpperCase() === "ACTIVE").length;
+    const avg = list.length
+      ? Math.round(list.reduce((total, item) => total + item.price, 0) / list.length)
+      : 0;
+    return { activeCount: active, averagePrice: avg };
+  }, [result]);
 
-  const services = serviceResult?.items ?? [];
-  const filteredServices = services.filter((item) =>
-    `${item.name} ${item.description ?? ""} ${item.serviceId}`
-      .toLowerCase()
-      .includes(serviceQuery.trim().toLowerCase()),
-  );
+  const services = useMemo(() => serviceResult?.items ?? [], [serviceResult]);
+
+  const filteredServices = useMemo(() => {
+    const q = deferredServiceQuery.trim().toLowerCase();
+    if (!q) return services;
+    return services.filter((item) =>
+      `${item.name} ${item.description ?? ""} ${item.serviceId}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [services, deferredServiceQuery]);
 
   async function openDetail(packageId: string) {
     setError("");

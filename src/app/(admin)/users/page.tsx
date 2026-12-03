@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Ban, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -149,11 +149,14 @@ export default function UsersPage() {
 		return () => { cancelled = true; };
 	}, [page, role, status]);
 
-	const normalizedQuery = query.trim().toLowerCase();
-	const filteredAccounts = accountRows.filter((account) => {
-		const matchesQuery = `${account.name} ${account.username} ${account.email} ${account.id}`.toLowerCase().includes(normalizedQuery);
-		return matchesQuery;
-	});
+	const deferredQuery = useDeferredValue(query);
+	const filteredAccounts = useMemo(() => {
+		const normalizedQuery = deferredQuery.trim().toLowerCase();
+		if (!normalizedQuery) return accountRows;
+		return accountRows.filter((account) =>
+			`${account.name} ${account.username} ${account.email} ${account.id}`.toLowerCase().includes(normalizedQuery),
+		);
+	}, [accountRows, deferredQuery]);
 	const currentPage = page;
 	const visibleAccounts = filteredAccounts;
 
