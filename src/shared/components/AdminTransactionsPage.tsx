@@ -8,6 +8,7 @@ import type { AdminBooking, AdminBookingDetail } from "@/features/admin-booking/
 import { PageHeader } from "@/shared/components/PageHeader";
 import { AdminPagination } from "@/shared/components/AdminPagination";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { formatVietnamDateOnly, formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 
 const pageSize = 5;
@@ -30,8 +31,7 @@ function currency(value: number, locale: "en" | "vi") {
 }
 
 function dateLabel(value: string, locale: "en" | "vi") {
-	const date = new Date(`${value.slice(0, 10)}T00:00:00`);
-	return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium" }).format(date);
+	return formatVietnamDateOnly(value.slice(0, 10), locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium" });
 }
 
 export function AdminTransactionsPage() {
@@ -145,7 +145,7 @@ export function AdminTransactionsPage() {
 			{selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171815]/40 p-4" onClick={() => setSelected(null)}><section role="dialog" aria-modal="true" aria-labelledby="booking-detail-title" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}>
 				<div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">{selected.bookingId}</p><h2 id="booking-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">{selected.spaceName}</h2></div><button type="button" aria-label={messages.common.close} onClick={() => setSelected(null)} className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"><X size={17} /></button></div>
 				<dl className="mt-5 divide-y divide-[#eeeeea] text-sm">{[[t.columns.customer, `${selected.photographerName} · ${selected.photographerEmail}`], [t.columns.provider, `${selected.providerName} · ${selected.providerEmail}`], ["Phone", selected.providerPhone], ["Address", selected.spaceAddress], ["Booking date", `${dateLabel(selected.bookingDate, locale)} · ${selected.startTime}–${selected.endTime}`], [t.columns.status, humanize(selected.status)], [t.columns.amount, currency(selected.totalAmount, locale)], ["Package", selected.packageName ? `${selected.packageName}${selected.packagePrice === null ? "" : ` · ${currency(selected.packagePrice, locale)}`}` : "—"]].map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-3"><dt className="text-[#777973]">{label}</dt><dd className="text-right font-medium text-[#343630]">{value}</dd></div>)}</dl>
-				<div className="mt-5 border-t border-[#e8e8e2] pt-4"><h3 className="text-sm font-semibold text-[#292b27]">Payment</h3>{selected.payment ? <dl className="mt-2 divide-y divide-[#eeeeea] text-sm">{[["Amount", currency(selected.payment.amount, locale)], ["Method", humanize(selected.payment.paymentMethod)], ["Status", humanize(selected.payment.status)], ["Transaction code", selected.payment.transactionCode || "—"], ["Paid at", selected.payment.paidAt ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(selected.payment.paidAt)) : "—"]].map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="text-[#777973]">{label}</dt><dd className="text-right font-medium text-[#343630]">{value}</dd></div>)}</dl> : <p className="mt-2 text-sm text-[#777973]">No payment record.</p>}</div>
+				<div className="mt-5 border-t border-[#e8e8e2] pt-4"><h3 className="text-sm font-semibold text-[#292b27]">Payment</h3>{selected.payment ? <dl className="mt-2 divide-y divide-[#eeeeea] text-sm">{[["Amount", currency(selected.payment.amount, locale)], ["Method", humanize(selected.payment.paymentMethod)], ["Status", humanize(selected.payment.status)], ["Transaction code", selected.payment.transactionCode || "—"], ["Paid at", selected.payment.paidAt ? formatVietnamDateTime(selected.payment.paidAt, locale === "vi" ? "vi-VN" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : "—"]].map(([label, value]) => <div key={label} className="flex justify-between gap-4 py-2"><dt className="text-[#777973]">{label}</dt><dd className="text-right font-medium text-[#343630]">{value}</dd></div>)}</dl> : <p className="mt-2 text-sm text-[#777973]">No payment record.</p>}</div>
 				{selected.equipment.length > 0 && <div className="mt-5 border-t border-[#e8e8e2] pt-4"><h3 className="text-sm font-semibold text-[#292b27]">Equipment</h3><ul className="mt-2 divide-y divide-[#eeeeea]">{selected.equipment.map((equipment) => <li key={equipment.equipmentId} className="flex justify-between gap-4 py-2 text-sm"><span>{equipment.name} × {equipment.quantity}</span><span>{currency(equipment.unitPrice, locale)}</span></li>)}</ul></div>}
 				{selected.status.toUpperCase() === "CONFIRMED" && (
 					<div className="mt-5 border-t border-[#e8e8e2] pt-4">

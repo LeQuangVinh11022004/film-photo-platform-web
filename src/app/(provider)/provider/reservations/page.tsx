@@ -26,7 +26,11 @@ import {
 } from "@/features/provider-space/api";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
-import { formatUtcIsoWindowLocal, utcIsoToLocalParts } from "@/shared/utils/scheduleTimezone";
+import {
+  formatUtcIsoWindowLocal,
+  formatVietnamDateTime,
+  utcIsoToLocalParts,
+} from "@/shared/utils/scheduleTimezone";
 
 type ReallocationSlotOption = ProviderSpaceAvailability & {
   spaceName: string;
@@ -74,9 +78,7 @@ function displayTime(value: string) {
 }
 
 function formatCreatedAt(value: string) {
-  const hasZone = /([zZ]|[+-]\d{2}:?\d{2})$/.test(value);
-  const date = new Date(hasZone ? value : `${value}Z`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return formatVietnamDateTime(value, "vi-VN", { dateStyle: "medium", timeStyle: "short" });
 }
 
 function formatAllocationWindow(startAt: string, endAt: string) {

@@ -20,6 +20,10 @@ import {
   validationMessage,
 } from "@/shared/utils/validation";
 import { listMyProviderSpaceAvailability } from "@/features/provider-space/api";
+import {
+  addDaysToDateString as addVietnamDays,
+  getVietnamDateString,
+} from "@/shared/utils/scheduleTimezone";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import {
   createMyProviderEquipmentAvailability,
@@ -75,20 +79,11 @@ function statusTone(status: string | undefined | null) {
 }
 
 function todayDateString() {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  return getVietnamDateString();
 }
 
 function addDaysToDateString(dateStr: string, days: number) {
-  const d = new Date(dateStr);
-  d.setDate(d.getDate() + days);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  return addVietnamDays(dateStr, days);
 }
 
 type BulkConfig = {

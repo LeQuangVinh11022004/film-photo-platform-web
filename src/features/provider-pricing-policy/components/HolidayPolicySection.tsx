@@ -6,6 +6,7 @@ import type {
   HolidayPolicy,
   PriceAdjustmentType,
 } from "@/features/provider-pricing-policy/types";
+import { formatVietnamDateOnly } from "@/shared/utils/scheduleTimezone";
 
 type Props = {
   policies: HolidayPolicy[];
@@ -15,7 +16,7 @@ type Props = {
 function formatDate(date: string) {
   if (!date) return "Date not configured";
 
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", {
+  return formatVietnamDateOnly(date, "en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

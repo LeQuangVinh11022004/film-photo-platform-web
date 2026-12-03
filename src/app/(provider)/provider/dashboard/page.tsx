@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { getVietnamDateString } from "@/shared/utils/scheduleTimezone";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
 import { listProviderBookings } from "@/features/reservation/api";
 import { getMyProviderDashboard } from "@/features/provider-dashboard/api";
@@ -121,12 +122,7 @@ export default function DashboardPage() {
 					.sort((a, b) => b.bookings - a.bookings)
 					.slice(0, 5),
 			);
-			const now = new Date();
-			const today = [
-				now.getFullYear(),
-				String(now.getMonth() + 1).padStart(2, "0"),
-				String(now.getDate()).padStart(2, "0"),
-			].join("-");
+			const today = getVietnamDateString();
 			setLiveUpcoming(
 				bookingItems
 					.filter((booking) => {

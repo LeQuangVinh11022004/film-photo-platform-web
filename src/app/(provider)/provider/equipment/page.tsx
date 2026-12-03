@@ -18,6 +18,11 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { resolveImageUrl } from "@/shared/utils/imageUrl";
+import {
+  formatVietnamDateTime,
+  utcIsoToVietnamDateTimeInput,
+  vietnamDateTimeInputToUtcIso,
+} from "@/shared/utils/scheduleTimezone";
 import type { EquipmentModalImageOptions } from "@/features/equipment/components/EquipmentModal";
 import type {
   ChemicalFormValues,
@@ -163,10 +168,7 @@ function maintenanceStatusTone(status: string) {
 
 function toLocalDateTimeInput(isoString: string | null | undefined) {
   if (!isoString) return "";
-  const d = new Date(isoString);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return utcIsoToVietnamDateTimeInput(isoString) ?? "";
 }
 
 function ResourceThumbnail({
@@ -893,7 +895,7 @@ export default function EquipmentPage() {
 
     setSavingMaintenance(true);
     try {
-      const parsedDate = new Date(maintenanceForm.maintenanceDate).toISOString();
+      const parsedDate = vietnamDateTimeInputToUtcIso(maintenanceForm.maintenanceDate);
       const parsedCost =
         maintenanceForm.cost.trim() === ""
           ? null
@@ -905,7 +907,7 @@ export default function EquipmentPage() {
           {
             maintenanceDate: parsedDate,
             completedAt: maintenanceForm.completedAt
-              ? new Date(maintenanceForm.completedAt).toISOString()
+              ? vietnamDateTimeInputToUtcIso(maintenanceForm.completedAt)
               : null,
             description: maintenanceForm.description.trim(),
             repairNote: maintenanceForm.repairNote.trim() || null,
@@ -1688,11 +1690,11 @@ export default function EquipmentPage() {
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           <p>
-                            {new Date(item.maintenanceDate).toLocaleString()}
+                            {formatVietnamDateTime(item.maintenanceDate, "vi-VN", { dateStyle: "medium", timeStyle: "short" })}
                           </p>
                           {item.completedAt && (
                             <p className="text-xs text-[#39724b]">
-                              Done: {new Date(item.completedAt).toLocaleDateString()}
+                              Done: {formatVietnamDateTime(item.completedAt, "vi-VN", { dateStyle: "medium" })}
                             </p>
                           )}
                         </td>
@@ -1951,12 +1953,12 @@ export default function EquipmentPage() {
                 ["Status", selectedMaintenance.status],
                 [
                   "Scheduled Date",
-                  new Date(selectedMaintenance.maintenanceDate).toLocaleString(),
+                  formatVietnamDateTime(selectedMaintenance.maintenanceDate, "vi-VN", { dateStyle: "medium", timeStyle: "short" }),
                 ],
                 [
                   "Completed At",
                   selectedMaintenance.completedAt
-                    ? new Date(selectedMaintenance.completedAt).toLocaleString()
+                    ? formatVietnamDateTime(selectedMaintenance.completedAt, "vi-VN", { dateStyle: "medium", timeStyle: "short" })
                     : "—",
                 ],
                 ["Cost", formatPrice(selectedMaintenance.cost)],

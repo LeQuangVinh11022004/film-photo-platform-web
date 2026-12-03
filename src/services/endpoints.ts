@@ -17,6 +17,7 @@ export const endpoints = {
   packages: "/packages",
   users: "/users",
   reports: "/reports",
+  communityPosts: "/community/posts",
   admin: {
     auth: {
       login: "/auth/login",
