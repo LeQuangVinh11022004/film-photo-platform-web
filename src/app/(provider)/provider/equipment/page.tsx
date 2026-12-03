@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import axios from "axios";
 import {
   AlertTriangle,
@@ -17,22 +18,37 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { resolveImageUrl } from "@/shared/utils/imageUrl";
-import {
-  EquipmentModal,
-  type EquipmentModalImageOptions,
-} from "@/features/equipment/components/EquipmentModal";
-import { EquipmentDetailsModal } from "@/features/equipment/components/EquipmentDetailsModal";
-import { EquipmentAvailabilityModal } from "@/features/equipment/components/EquipmentAvailabilityModal";
-import { ChemicalDetailsModal } from "@/features/equipment/components/ChemicalDetailsModal";
-import {
-  ChemicalModal,
-  type ChemicalFormValues,
-  type ChemicalModalImageOptions,
+import type { EquipmentModalImageOptions } from "@/features/equipment/components/EquipmentModal";
+import type {
+  ChemicalFormValues,
+  ChemicalModalImageOptions,
 } from "@/features/equipment/components/ChemicalModal";
-import {
-  ChemicalStockAdjustmentModal,
-  type StockAdjustmentFormValues,
-} from "@/features/equipment/components/ChemicalStockAdjustmentModal";
+import type { StockAdjustmentFormValues } from "@/features/equipment/components/ChemicalStockAdjustmentModal";
+
+const EquipmentModal = dynamic(
+  () => import("@/features/equipment/components/EquipmentModal").then((m) => m.EquipmentModal),
+  { ssr: false },
+);
+const EquipmentDetailsModal = dynamic(
+  () => import("@/features/equipment/components/EquipmentDetailsModal").then((m) => m.EquipmentDetailsModal),
+  { ssr: false },
+);
+const EquipmentAvailabilityModal = dynamic(
+  () => import("@/features/equipment/components/EquipmentAvailabilityModal").then((m) => m.EquipmentAvailabilityModal),
+  { ssr: false },
+);
+const ChemicalDetailsModal = dynamic(
+  () => import("@/features/equipment/components/ChemicalDetailsModal").then((m) => m.ChemicalDetailsModal),
+  { ssr: false },
+);
+const ChemicalModal = dynamic(
+  () => import("@/features/equipment/components/ChemicalModal").then((m) => m.ChemicalModal),
+  { ssr: false },
+);
+const ChemicalStockAdjustmentModal = dynamic(
+  () => import("@/features/equipment/components/ChemicalStockAdjustmentModal").then((m) => m.ChemicalStockAdjustmentModal),
+  { ssr: false },
+);
 import {
   createMyProviderEquipment,
   deleteMyProviderEquipment,
@@ -419,35 +435,60 @@ export default function EquipmentPage() {
     };
   }, [maintenancePage, maintenanceStatus, maintenanceReloadKey]);
 
-  const studios = spaces.filter(
-    (space) => space.type.toUpperCase() === "STUDIO",
-  );
-  const darkrooms = spaces.filter(
-    (space) => space.type.toUpperCase() === "DARKROOM",
-  );
-  const spaceNameById = new Map(spaces.map((s) => [s.spaceId, s.name]));
+  const deferredEquipmentQuery = useDeferredValue(equipmentQuery);
+  const deferredChemicalQuery = useDeferredValue(chemicalQuery);
+  const deferredMaintenanceQuery = useDeferredValue(maintenanceQuery);
 
-  const equipmentItems = (equipmentResult?.items ?? []).filter((item) =>
-    `${item.name} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
-      .toLowerCase()
-      .includes(equipmentQuery.trim().toLowerCase()),
+  const studios = useMemo(
+    () => spaces.filter((space) => space.type.toUpperCase() === "STUDIO"),
+    [spaces],
   );
-
-  const chemicalItems = (chemicalResult?.items ?? []).filter((item) =>
-    `${item.name} ${item.chemicalType} ${item.brand ?? ""} ${item.chemicalId}`
-      .toLowerCase()
-      .includes(chemicalQuery.trim().toLowerCase()),
+  const darkrooms = useMemo(
+    () => spaces.filter((space) => space.type.toUpperCase() === "DARKROOM"),
+    [spaces],
+  );
+  const spaceNameById = useMemo(
+    () => new Map(spaces.map((s) => [s.spaceId, s.name])),
+    [spaces],
   );
 
-  const lowStockCount = (chemicalResult?.items ?? []).filter(
-    (item) => item.isLowStock,
-  ).length;
+  const equipmentItems = useMemo(() => {
+    const q = deferredEquipmentQuery.trim().toLowerCase();
+    const list = equipmentResult?.items ?? [];
+    if (!q) return list;
+    return list.filter((item) =>
+      `${item.name} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [equipmentResult, deferredEquipmentQuery]);
 
-  const maintenanceItems = (maintenanceResult?.items ?? []).filter((item) =>
-    `${item.resourceName} ${item.resourceType} ${item.description} ${item.repairNote ?? ""} ${item.maintenanceId}`
-      .toLowerCase()
-      .includes(maintenanceQuery.trim().toLowerCase()),
+  const chemicalItems = useMemo(() => {
+    const q = deferredChemicalQuery.trim().toLowerCase();
+    const list = chemicalResult?.items ?? [];
+    if (!q) return list;
+    return list.filter((item) =>
+      `${item.name} ${item.chemicalType} ${item.brand ?? ""} ${item.chemicalId}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [chemicalResult, deferredChemicalQuery]);
+
+  const lowStockCount = useMemo(
+    () => (chemicalResult?.items ?? []).filter((item) => item.isLowStock).length,
+    [chemicalResult],
   );
+
+  const maintenanceItems = useMemo(() => {
+    const q = deferredMaintenanceQuery.trim().toLowerCase();
+    const list = maintenanceResult?.items ?? [];
+    if (!q) return list;
+    return list.filter((item) =>
+      `${item.resourceName} ${item.resourceType} ${item.description} ${item.repairNote ?? ""} ${item.maintenanceId}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [maintenanceResult, deferredMaintenanceQuery]);
 
   async function openEquipmentDetail(equipmentId: string) {
     setEquipmentError("");

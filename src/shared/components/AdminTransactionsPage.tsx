@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { X } from "lucide-react";
 import { listAdminBookings, getAdminBookingById, markAdminBookingNoShow } from "@/features/admin-booking/api";
@@ -58,9 +58,15 @@ export function AdminTransactionsPage() {
 		return () => { cancelled = true; };
 	}, [page, status]);
 
-	const rows = (result?.items ?? []).filter((booking) =>
-		`${booking.bookingId} ${booking.photographerName} ${booking.providerName} ${booking.spaceName}`.toLowerCase().includes(query.trim().toLowerCase()),
-	);
+	const deferredQuery = useDeferredValue(query);
+	const rows = useMemo(() => {
+		const list = result?.items ?? [];
+		const q = deferredQuery.trim().toLowerCase();
+		if (!q) return list;
+		return list.filter((booking) =>
+			`${booking.bookingId} ${booking.photographerName} ${booking.providerName} ${booking.spaceName}`.toLowerCase().includes(q),
+		);
+	}, [result, deferredQuery]);
 
 	async function openDetails(bookingId: string) {
 		setSelected(null);

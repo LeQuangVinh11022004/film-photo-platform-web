@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Check, Eye, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AdminPagination } from "@/shared/components/AdminPagination";
@@ -117,11 +117,15 @@ export default function ProvidersPage() {
 		setResult(data);
 	}
 
-	const items = (result?.items ?? []).filter((provider) =>
-		`${provider.businessName} ${provider.email} ${provider.address}`
-			.toLowerCase()
-			.includes(query.trim().toLowerCase()),
-	);
+	const deferredQuery = useDeferredValue(query);
+	const items = useMemo(() => {
+		const list = result?.items ?? [];
+		const q = deferredQuery.trim().toLowerCase();
+		if (!q) return list;
+		return list.filter((provider) =>
+			`${provider.businessName} ${provider.email} ${provider.address}`.toLowerCase().includes(q),
+		);
+	}, [result, deferredQuery]);
 
 	async function changeApproval(provider: AdminProvider, status: AdminProviderApprovalStatus) {
 		setUpdatingId(provider.providerId);

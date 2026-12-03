@@ -13,6 +13,8 @@ export function ResolvedImage({
 	src,
 	alt = "",
 	fallbackSrc = IMAGE_PLACEHOLDERS.default,
+	loading = "lazy",
+	decoding = "async",
 	onError,
 	...rest
 }: ResolvedImageProps) {
@@ -23,6 +25,8 @@ export function ResolvedImage({
 	return (
 		<img
 			{...rest}
+			loading={loading}
+			decoding={decoding}
 			src={useFallback ? fallbackSrc : resolved}
 			alt={alt}
 			onError={(event) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
@@ -9,10 +10,17 @@ import { listProviderBookings } from "@/features/reservation/api";
 import { getMyProviderDashboard } from "@/features/provider-dashboard/api";
 import {
 	ProviderMetricCard,
-	ProviderReservationStatus,
-	ProviderSpacePerformance,
 	ProviderUpcomingReservations,
 } from "@/shared/components/provider-dashboard";
+
+const ProviderReservationStatus = dynamic(
+	() => import("@/shared/components/provider-dashboard").then((m) => m.ProviderReservationStatus),
+	{ ssr: false, loading: () => <div className="h-80 animate-pulse rounded-lg border border-[#e0e0da] bg-[#f8f8f5]" /> },
+);
+const ProviderSpacePerformance = dynamic(
+	() => import("@/shared/components/provider-dashboard").then((m) => m.ProviderSpacePerformance),
+	{ ssr: false, loading: () => <div className="h-80 animate-pulse rounded-lg border border-[#e0e0da] bg-[#f8f8f5]" /> },
+);
 
 const initialReservationStatus = [
 	{ name: "Confirmed", value: 0 },

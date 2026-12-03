@@ -392,3 +392,35 @@ body {
     transform: none;
   }
 }
+
+/* Smooth scrolling, stable layout gutter, and GPU-composited dialog motion */
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+@keyframes dialogEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+[role="dialog"] {
+  animation: dialogEnter 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  [role="dialog"] {
+    animation: none;
+    will-change: auto;
+  }
+}
