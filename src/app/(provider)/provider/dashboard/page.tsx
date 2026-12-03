@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { getVietnamDateString } from "@/shared/utils/scheduleTimezone";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
 import { listProviderBookings } from "@/features/reservation/api";
@@ -45,6 +46,7 @@ const initialUpcomingReservations: {
 }[] = [];
 
 export default function DashboardPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const { messages } = useProviderLanguage();
 	const t = messages.dashboard;
 
@@ -152,7 +154,7 @@ export default function DashboardPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [revalidationVersion]);
 
 	const displayRevenue = liveTotals?.liveRevenue;
 	const displayBookings = liveTotals?.totalBookings;

@@ -8,6 +8,7 @@ import type { AdminBooking, AdminBookingDetail } from "@/features/admin-booking/
 import { PageHeader } from "@/shared/components/PageHeader";
 import { AdminPagination } from "@/shared/components/AdminPagination";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { formatVietnamDateOnly, formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 
@@ -35,6 +36,7 @@ function dateLabel(value: string, locale: "en" | "vi") {
 }
 
 export function AdminTransactionsPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const { locale, messages } = useAdminLanguage();
 	const t = messages.transactions;
 	const [result, setResult] = useState<PagedResponse<AdminBooking> | null>(null);
@@ -56,7 +58,7 @@ export function AdminTransactionsPage() {
 			.catch((requestError: unknown) => { if (!cancelled) setError(errorMessage(requestError)); })
 			.finally(() => { if (!cancelled) setLoading(false); });
 		return () => { cancelled = true; };
-	}, [page, status]);
+	}, [page, status, revalidationVersion]);
 
 	const deferredQuery = useDeferredValue(query);
 	const rows = useMemo(() => {

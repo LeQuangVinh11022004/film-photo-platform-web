@@ -60,10 +60,10 @@ To keep navigation fast and avoid redundant API traffic while keeping data fresh
 - **Transparent GET Response Caching & Request Deduplication** (`src/services/apiCache.ts`, `src/services/httpClient.ts`):
   - Caches GET responses in memory (30s TTL for lists/details, 45s TTL for dashboards/profiles, capped at 150 entries) and deduplicates concurrent identical requests.
   - Automatically invalidates related cache prefixes after any `POST`, `PUT`, `PATCH`, or `DELETE` mutation, and clears the cache on logout or `401` responses.
-- **Smart Conditional Revalidation — No Continuous Polling** (`src/shared/hooks/useSmartApiRevalidation.ts`, `src/shared/components/SmartRefreshControl.tsx`):
-  - Never uses continuous `setInterval` polling. Instead, silently checks active route endpoints only on **tab visibility return** (with a 45-second cooldown), **network reconnect (`online`)**, or **manual toolbar refresh**.
-  - Compares content fingerprints (hash of response JSON) before touching the UI. If server data has not changed, the UI is left untouched (zero flicker, no lost tabs, filters, or scroll position).
-  - Background checks suppress global loading overlays and never force-reset open forms or modals: when new data is detected in the background, a compact **"New data" / "Có dữ liệu mới"** button appears in the toolbar so the user applies the already-cached fresh data on demand.
+- **Automatic Conditional Revalidation** (`src/shared/hooks/useSmartApiRevalidation.ts`):
+  - Checks cached endpoints for the active route every 45 seconds while the tab is visible and online, and when returning to the tab or reconnecting.
+  - Compares response fingerprints and automatically reloads affected page data when changes are detected, without remounting the page or resetting open forms and filters.
+  - Failed background checks are logged and retried on the next check.
 - **Bundle Optimization** (`next.config.ts`):
   - Enables `experimental.optimizePackageImports` for `lucide-react` and `recharts` to reduce client bundle size.
 
@@ -116,8 +116,8 @@ To keep navigation fast and avoid redundant API traffic while keeping data fresh
 │   │   ├── provider-space/
 │   │   ├── reservation/
 │   │   └── service-package/
-│   ├── services/                    # API base URL resolver, endpoints, Axios client, apiCache, loadingState, auth token helpers
-│   ├── shared/                      # Shared UI components (SmartRefreshControl, Sidebar, etc.), hooks (useSmartApiRevalidation), workspace shells, RoleGuard, i18n (EN/VI)
+│   ├── services/                    # API base URL resolver, endpoints, Axios client, apiCache, auth token helpers
+│   ├── shared/                      # Shared UI components, hooks (useSmartApiRevalidation), workspace shells, RoleGuard, i18n (EN/VI)
 │   ├── store/                       # Zustand auth & session store
 │   └── types/                       # Shared TypeScript pagination & common types
 ├── api-test.log                     # Auto-generated execution log from npm run test:api-log

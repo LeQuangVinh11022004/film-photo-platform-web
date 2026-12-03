@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import { Moon, Palette, Shield, Sun, UserRound } from "lucide-react";
@@ -10,6 +10,7 @@ import { getMyProviderAccount, updateMyProviderAccount } from "@/features/provid
 import type { ProviderAccount, ProviderAccountRequest } from "@/features/provider-account/types";
 import { useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { useProviderTheme } from "@/shared/layouts/ProviderWorkspaceShell";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -43,6 +44,8 @@ function errorMessage(error: unknown) {
 }
 
 function ProviderProfileContent() {
+	const revalidationVersion = useApiRevalidationVersion();
+	const formDirty = useRef(false);
 	const searchParams = useSearchParams();
 	const urlTab = searchParams.get("tab") as ProviderSettingsTab | null;
 	const [selectedTab, setSelectedTab] = useState<ProviderSettingsTab | null>(null);
@@ -70,7 +73,7 @@ function ProviderProfileContent() {
 		getMyProviderAccount()
 			.then((profile) => {
 				if (cancelled) return;
-				setForm(toForm(profile));
+				if (!formDirty.current) setForm(toForm(profile));
 				setEmail(profile.email);
 				setApprovalStatus(profile.providerApprovalStatus);
 				setDisplayName(profile.businessName);
@@ -82,9 +85,10 @@ function ProviderProfileContent() {
 			})
 			.finally(() => { if (!cancelled) setLoading(false); });
 		return () => { cancelled = true; };
-	}, [setDisplayName]);
+	}, [setDisplayName, revalidationVersion]);
 
 	function setField<K extends keyof ProviderAccountRequest>(key: K, value: ProviderAccountRequest[K]) {
+		formDirty.current = true;
 		setForm((current) => ({ ...current, [key]: value }));
 	}
 
@@ -107,6 +111,7 @@ function ProviderProfileContent() {
 		setSaving(true);
 		try {
 			const profile = await updateMyProviderAccount(form);
+			formDirty.current = false;
 			setForm(toForm(profile));
 			setEmail(profile.email);
 			setApprovalStatus(profile.providerApprovalStatus);

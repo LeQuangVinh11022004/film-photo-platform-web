@@ -42,6 +42,7 @@ import type { ProviderEquipment } from "@/features/equipment";
 import { listMyProviderChemicals } from "@/features/provider-chemical/api";
 import type { ProviderChemical } from "@/features/provider-chemical";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   addError,
   numberError,
@@ -116,6 +117,7 @@ function exportPackages(rows: ProviderServicePackage[]) {
 }
 
 export default function PackagesPage() {
+  const revalidationVersion = useApiRevalidationVersion();
   const { messages } = useProviderLanguage();
   const pkg = messages.packages;
   const [activeTab, setActiveTab] = useState<"packages" | "services">(
@@ -220,7 +222,7 @@ export default function PackagesPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, status, reloadKey]);
+  }, [currentPage, status, reloadKey, revalidationVersion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -244,7 +246,7 @@ export default function PackagesPage() {
     return () => {
       cancelled = true;
     };
-  }, [servicePage, serviceStatus, serviceReloadKey]);
+  }, [servicePage, serviceStatus, serviceReloadKey, revalidationVersion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -268,7 +270,7 @@ export default function PackagesPage() {
     return () => {
       cancelled = true;
     };
-  }, [serviceReloadKey]);
+  }, [serviceReloadKey, revalidationVersion]);
 
   const deferredQuery = useDeferredValue(query);
   const deferredServiceQuery = useDeferredValue(serviceQuery);

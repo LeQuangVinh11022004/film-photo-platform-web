@@ -17,6 +17,7 @@ import {
 } from "recharts";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { getAdminDashboard } from "@/features/admin-dashboard/api";
 import type { AdminDashboardStats } from "@/features/admin-dashboard/types";
 import {
@@ -43,6 +44,7 @@ const formatNumber = (value: number) =>
 	new Intl.NumberFormat("vi-VN").format(value);
 
 export default function AdminDashboardPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const [metric, setMetric] = useState<ChartMetric>("bookings");
 	const [dashboard, setDashboard] = useState<AdminDashboardStats | null>(null);
 	const [charts, setCharts] = useState<AdminDashboardCharts | null>(null);
@@ -88,7 +90,7 @@ export default function AdminDashboardPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [t.chartsError]);
+	}, [t.chartsError, revalidationVersion]);
 
 	const isRevenue = metric === "revenue";
 	const trendData = charts?.bookingTrend ?? [];

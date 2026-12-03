@@ -111,10 +111,14 @@ export function updateCachedEntryAndCheckChanged(
   freshResponse: AxiosResponse,
   ttlMs: number,
   meta?: { url?: string; params?: unknown },
+  expectedFingerprint?: string,
 ): boolean {
   const existing = responseCache.get(key);
+  if (!existing || (expectedFingerprint !== undefined && existing.fingerprint !== expectedFingerprint)) {
+    return false;
+  }
   const nextFingerprint = computeDataFingerprint(freshResponse.data);
-  const changed = existing ? existing.fingerprint !== nextFingerprint : false;
+  const changed = existing.fingerprint !== nextFingerprint;
   const now = Date.now();
 
   responseCache.set(key, {
@@ -133,7 +137,6 @@ export function updateCachedEntryAndCheckChanged(
 
 export function getActiveRouteCacheTargets(
   routePath: string,
-  maxTargets = 6,
 ): ActiveCacheTarget[] {
   const targets: CacheEntry[] = [];
   for (const entry of responseCache.values()) {
@@ -143,7 +146,6 @@ export function getActiveRouteCacheTargets(
   }
   return targets
     .sort((a, b) => b.lastAccessedAt - a.lastAccessedAt)
-    .slice(0, maxTargets)
     .map(({ key, url, params, fingerprint }) => ({ key, url, params, fingerprint }));
 }
 
@@ -231,10 +233,6 @@ function readHeaderFlag(config: AxiosRequestConfig | undefined, name: string): b
 export function shouldBypassCache(config?: AxiosRequestConfig): boolean {
   if (typeof window === "undefined") return true;
   return readHeaderFlag(config, "X-Bypass-Cache");
-}
-
-export function shouldSkipLoadingIndicator(config?: AxiosRequestConfig): boolean {
-  return readHeaderFlag(config, "X-Silent-Request");
 }
 
 export function clearApiCache(): void {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Heart, MessageCircle, Pencil, Plus, Trash2, Users } from "lucide-react";
 import {
@@ -21,6 +21,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 import { useAuthStore } from "@/store/authStore";
 
@@ -115,6 +116,8 @@ function ExpandableText({
 }
 
 export default function ProviderCommunityPage() {
+  const revalidationVersion = useApiRevalidationVersion();
+  const lastRevalidationVersion = useRef(revalidationVersion);
   const { locale, messages } = useProviderLanguage();
   const t = messages.community;
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -158,8 +161,10 @@ export default function ProviderCommunityPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const isBackgroundRefresh = lastRevalidationVersion.current !== revalidationVersion;
+    lastRevalidationVersion.current = revalidationVersion;
     const load = async () => {
-      setLoading(true);
+      if (!isBackgroundRefresh) setLoading(true);
       setLoadError("");
       try {
         const result = view === "mine"
@@ -180,7 +185,33 @@ export default function ProviderCommunityPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, refreshKey, t.loadError, view]);
+  }, [page, refreshKey, t.loadError, view, revalidationVersion]);
+
+  const refreshOpenComments = useEffectEvent(async () => {
+    for (const postId of expandedPosts) {
+      const info = commentPages[postId];
+      if (!info) continue;
+      try {
+        const pages = await Promise.all(
+          Array.from({ length: info.page }, (_, index) =>
+            listCommunityComments(postId, { page: index + 1, pageSize: commentPageSize }),
+          ),
+        );
+        setComments((current) => ({ ...current, [postId]: pages.flatMap((page) => page.items ?? []) }));
+        setCommentPages((current) => ({
+          ...current,
+          [postId]: { page: info.page, totalItems: pages[0].totalItems ?? 0 },
+        }));
+        setCommentsError((current) => ({ ...current, [postId]: "" }));
+      } catch (error) {
+        setCommentsError((current) => ({ ...current, [postId]: errorMessage(error, t.commentsError) }));
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (revalidationVersion > 0) void refreshOpenComments();
+  }, [revalidationVersion]);
 
   function changeView(nextView: "feed" | "mine") {
     setView(nextView);
@@ -449,7 +480,7 @@ export default function ProviderCommunityPage() {
         <div className="rounded-xl border border-[#e2e4dd] bg-white px-5 py-12 text-center text-sm text-[#777973]">
           {messages.common.loading}
         </div>
-      ) : loadError ? null : posts.length === 0 ? (
+      ) : loadError && posts.length === 0 ? null : posts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#d8d8d1] bg-white px-5 py-12 text-center">
           <Users className="mx-auto mb-3 text-[#858680]" size={28} />
           <p className="text-sm text-[#777973]">{view === "mine" ? t.emptyMine : t.emptyFeed}</p>

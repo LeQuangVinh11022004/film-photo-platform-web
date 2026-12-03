@@ -35,6 +35,7 @@ import type {
 import type { PagedResponse } from "@/types";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 
 const pageSize = 5;
 const fieldClassName =
@@ -120,6 +121,7 @@ function exportSpaces(rows: ProviderSpace[]) {
 }
 
 export default function CreativeSpacesPage() {
+  const revalidationVersion = useApiRevalidationVersion();
   const { messages } = useProviderLanguage();
   const cs = messages.creativeSpaces;
   const tableRef = useRef<HTMLElement | null>(null);
@@ -181,7 +183,7 @@ export default function CreativeSpacesPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, reloadKey, spaceType, status]);
+  }, [currentPage, reloadKey, spaceType, status, revalidationVersion]);
 
   const spaces = useMemo(() => result?.items ?? [], [result?.items]);
   const trimmedQuery = query.trim().toLowerCase();

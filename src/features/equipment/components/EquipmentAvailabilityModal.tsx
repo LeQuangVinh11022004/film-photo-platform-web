@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   addError,
   dateError,
@@ -101,6 +102,7 @@ export function EquipmentAvailabilityModal({
   isOpen,
   onClose,
 }: Props) {
+  const revalidationVersion = useApiRevalidationVersion();
   const [availability, setAvailability] = useState<
     ProviderEquipmentAvailability[]
   >([]);
@@ -203,7 +205,7 @@ export function EquipmentAvailabilityModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, equipmentId, fromDate, toDate, dateRangeError]);
+  }, [isOpen, equipmentId, fromDate, toDate, dateRangeError, revalidationVersion]);
 
   const displayedAvailability = useMemo(() => {
     return availability.filter((slot) => {
@@ -270,7 +272,7 @@ export function EquipmentAvailabilityModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, spaceId, formMode, bulkConfig.startDate, bulkConfig.endDate]);
+  }, [isOpen, spaceId, formMode, bulkConfig.startDate, bulkConfig.endDate, revalidationVersion]);
 
   const resetSingleForm = () => {
     setEditingAvailabilityId(null);

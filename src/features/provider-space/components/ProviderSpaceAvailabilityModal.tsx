@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import axios from "axios";
 import { Calendar, Clock, Layers, Pencil, RefreshCw, Trash2, X } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
     addError,
     dateError,
@@ -315,6 +316,7 @@ function buildBulkAvailabilitySlots(
 }
 
 export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props) {
+    const revalidationVersion = useApiRevalidationVersion();
     const operatingHint = useMemo(
         () => parseOperatingHoursHint(space?.details?.operatingHours),
         [space?.details?.operatingHours],
@@ -403,7 +405,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
         return () => {
             cancelled = true;
         };
-    }, [isOpen, space, fromDate, toDate, dateRangeError]);
+    }, [isOpen, space, fromDate, toDate, dateRangeError, revalidationVersion]);
 
     const displayedAvailability = useMemo(() => {
         return availability.filter((item) => {

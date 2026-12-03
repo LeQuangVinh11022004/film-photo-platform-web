@@ -1,18 +1,15 @@
 "use client";
 
-import { createContext, useContext, useState, useSyncExternalStore, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { createContext, useContext, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Search, Shield, Sun, UserRound } from "lucide-react";
 import { Sidebar } from "@/shared/components/Sidebar";
-import { SmartRefreshControl } from "@/shared/components/SmartRefreshControl";
-import { useSmartApiRevalidation, type RevalidationFeedback } from "@/shared/hooks/useSmartApiRevalidation";
-import { AdminLoadingState } from "@/shared/components/AdminLoadingState";
+import { ApiRevalidationContext, useSmartApiRevalidation } from "@/shared/hooks/useSmartApiRevalidation";
 import { AdminToastHost } from "@/shared/components/AdminToastHost";
 import { AdminLanguageProvider, useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { AdminProfileProvider, useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import type { AdminLocale } from "@/shared/i18n/adminMessages";
 import { useAuthStore } from "@/store/authStore";
-import { getServerApiLoadingSnapshot, isApiLoading, subscribeToApiLoading } from "@/services/loadingState";
 
 export type AdminTheme = "light" | "dark";
 const themeStorageKey = "film-photo-admin-theme";
@@ -46,7 +43,7 @@ export function useAdminTheme() {
   return useContext(AdminThemeContext);
 }
 
-function AdminToolbar({ sidebarCollapsed, theme, checking, hasNewData, feedback, onRefresh, onMenuClick, onToggleSidebar, onToggleTheme, onNavigate }: { sidebarCollapsed: boolean; theme: AdminTheme; checking: boolean; hasNewData: boolean; feedback: RevalidationFeedback; onRefresh: () => void; onMenuClick: () => void; onToggleSidebar: () => void; onToggleTheme: () => void; onNavigate: (href: string) => void }) {
+function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, onToggleTheme, onNavigate }: { sidebarCollapsed: boolean; theme: AdminTheme; onMenuClick: () => void; onToggleSidebar: () => void; onToggleTheme: () => void; onNavigate: (href: string) => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const { locale, messages, setLocale } = useAdminLanguage();
@@ -116,7 +113,6 @@ function AdminToolbar({ sidebarCollapsed, theme, checking, hasNewData, feedback,
         )}
       </form>
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <SmartRefreshControl locale={locale} checking={checking} hasNewData={hasNewData} feedback={feedback} onRefresh={onRefresh} />
         <div role="group" aria-label={messages.common.language} className="flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 p-1">
         {(["en", "vi"] as const).map((language) => (
           <button key={language} type="button" lang={language} aria-pressed={locale === language} onClick={() => changeLocale(language)} className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${locale === language ? "bg-white text-slate-950 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
@@ -156,45 +152,26 @@ function AdminWorkspaceContent({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [pendingPath, setPendingPath] = useState<string | null>(null);
   const theme = useSyncExternalStore(subscribeToAdminTheme, getStoredAdminTheme, getServerAdminTheme);
-  const apiLoading = useSyncExternalStore(subscribeToApiLoading, isApiLoading, getServerApiLoadingSnapshot);
   const pathname = usePathname();
   const { messages } = useAdminLanguage();
-  const { contentVersion, checking, hasNewData, feedback, checkNow } = useSmartApiRevalidation(pathname);
-  const isNavigating = pendingPath !== null && pendingPath !== pathname;
-  const isLoading = isNavigating || apiLoading;
+  const contentVersion = useSmartApiRevalidation(pathname);
 
   function navigateTo(href: string) {
-    const destination = new URL(href, window.location.href);
-    if (destination.origin === window.location.origin && destination.pathname !== pathname) {
-      setPendingPath(destination.pathname);
-    }
-    router.push(destination.href);
-  }
-
-  function showLinkLoading(event: MouseEvent<HTMLDivElement>) {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!(event.target instanceof Element)) return;
-    const anchor = event.target.closest("a[href]");
-    if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || anchor.target === "_blank") return;
-    const destination = new URL(anchor.href, window.location.href);
-    if (destination.origin === window.location.origin && destination.pathname !== pathname) {
-      setPendingPath(destination.pathname);
-    }
+    router.push(href);
   }
 
   return (
     <AdminThemeContext.Provider value={{ theme, setTheme: updateAdminTheme }}>
-    <div data-admin-theme={theme} onClickCapture={showLinkLoading} className="admin-workspace min-h-screen bg-[#f3f4f6] md:flex">
+    <div data-admin-theme={theme} className="admin-workspace min-h-screen bg-[#f3f4f6] md:flex">
       {menuOpen && <button type="button" aria-label={messages.common.closeMenu} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/30 md:hidden" />}
       <div className={`fixed inset-y-0 left-0 z-40 w-72 max-w-[86vw] transition-all duration-200 md:sticky md:top-0 md:block md:h-dvh md:shrink-0 md:self-start ${sidebarCollapsed ? "md:w-18" : "md:w-64"} ${menuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
         <Sidebar role="admin" collapsed={sidebarCollapsed && !menuOpen} onNavigate={() => setMenuOpen(false)} />
       </div>
       <div className="min-w-0 flex-1 p-2 sm:p-3">
         <div className="min-h-[calc(100vh-1rem)] rounded-xl border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
-          <AdminToolbar sidebarCollapsed={sidebarCollapsed} theme={theme} checking={checking} hasNewData={hasNewData} feedback={feedback} onRefresh={() => void checkNow()} onMenuClick={() => setMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} onToggleTheme={() => updateAdminTheme(theme === "light" ? "dark" : "light")} onNavigate={navigateTo} />
-          <main aria-busy={isLoading} className="relative min-w-0 p-4 sm:p-6 lg:p-8">{isLoading && <AdminLoadingState label={messages.common.loading} mode="overlay" />}<div key={contentVersion}>{children}</div></main>
+          <AdminToolbar sidebarCollapsed={sidebarCollapsed} theme={theme} onMenuClick={() => setMenuOpen(true)} onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)} onToggleTheme={() => updateAdminTheme(theme === "light" ? "dark" : "light")} onNavigate={navigateTo} />
+          <main className="relative min-w-0 p-4 sm:p-6 lg:p-8"><ApiRevalidationContext.Provider value={contentVersion}>{children}</ApiRevalidationContext.Provider></main>
         </div>
       </div>
       <AdminToastHost />

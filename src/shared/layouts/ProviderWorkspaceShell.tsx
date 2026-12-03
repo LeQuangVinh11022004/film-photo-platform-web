@@ -4,8 +4,7 @@ import { createContext, useContext, useState, useSyncExternalStore, type FormEve
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, Menu, Moon, Palette, PanelLeftClose, PanelLeftOpen, Search, Shield, Sun, UserRound } from "lucide-react";
 import { Sidebar } from "@/shared/components/Sidebar";
-import { SmartRefreshControl } from "@/shared/components/SmartRefreshControl";
-import { useSmartApiRevalidation, type RevalidationFeedback } from "@/shared/hooks/useSmartApiRevalidation";
+import { ApiRevalidationContext, useSmartApiRevalidation } from "@/shared/hooks/useSmartApiRevalidation";
 import { ProviderLanguageProvider, useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { ProviderProfileProvider, useProviderProfile } from "@/shared/providers/ProviderProfileProvider";
 import type { ProviderLocale } from "@/shared/i18n/providerMessages";
@@ -51,10 +50,6 @@ export function useProviderTheme() {
 function ProviderToolbar({
   sidebarCollapsed,
   theme,
-  checking,
-  hasNewData,
-  feedback,
-  onRefresh,
   onMenuClick,
   onToggleSidebar,
   onToggleTheme,
@@ -62,10 +57,6 @@ function ProviderToolbar({
 }: {
   sidebarCollapsed: boolean;
   theme: ProviderTheme;
-  checking: boolean;
-  hasNewData: boolean;
-  feedback: RevalidationFeedback;
-  onRefresh: () => void;
   onMenuClick: () => void;
   onToggleSidebar: () => void;
   onToggleTheme: () => void;
@@ -169,13 +160,6 @@ function ProviderToolbar({
       </form>
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <SmartRefreshControl
-          locale={locale}
-          checking={checking}
-          hasNewData={hasNewData}
-          feedback={feedback}
-          onRefresh={onRefresh}
-        />
         <div role="group" aria-label={messages.common.language} className="flex shrink-0 items-center rounded-md border border-slate-200 bg-slate-50 p-1">
         {(["en", "vi"] as const).map((language) => (
           <button
@@ -274,7 +258,7 @@ function ProviderWorkspaceContent({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const theme = useSyncExternalStore(subscribeToProviderTheme, getStoredProviderTheme, getServerProviderTheme);
   const { messages } = useProviderLanguage();
-  const { contentVersion, checking, hasNewData, feedback, checkNow } = useSmartApiRevalidation(pathname);
+  const contentVersion = useSmartApiRevalidation(pathname);
 
   function navigateTo(href: string) {
     router.push(href);
@@ -303,17 +287,13 @@ function ProviderWorkspaceContent({ children }: { children: ReactNode }) {
             <ProviderToolbar
               sidebarCollapsed={sidebarCollapsed}
               theme={theme}
-              checking={checking}
-              hasNewData={hasNewData}
-              feedback={feedback}
-              onRefresh={() => void checkNow()}
               onMenuClick={() => setMenuOpen(true)}
               onToggleSidebar={() => setSidebarCollapsed((collapsed) => !collapsed)}
               onToggleTheme={() => updateProviderTheme(theme === "light" ? "dark" : "light")}
               onNavigate={navigateTo}
             />
             <main className="min-w-0 p-4 sm:p-6 lg:p-8">
-              <div key={contentVersion}>{children}</div>
+              <ApiRevalidationContext.Provider value={contentVersion}>{children}</ApiRevalidationContext.Provider>
             </main>
           </div>
         </div>

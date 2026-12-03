@@ -26,6 +26,7 @@ import {
 } from "@/features/provider-space/api";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   formatUtcIsoWindowLocal,
   formatVietnamDateTime,
@@ -128,6 +129,7 @@ function exportReservations(rows: ProviderBooking[]) {
 }
 
 export default function ReservationsPage() {
+  const revalidationVersion = useApiRevalidationVersion();
   const { messages } = useProviderLanguage();
   const res = messages.reservations;
   const [query, setQuery] = useState("");
@@ -176,7 +178,7 @@ export default function ReservationsPage() {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [page, reloadKey, status]);
+  }, [page, reloadKey, status, revalidationVersion]);
 
   async function loadReallocationOptions(bookingDate: string): Promise<ReallocationSlotOption[]> {
     const spacesResult = await listMyProviderSpaces({ status: "ACTIVE", page: 1, pageSize: 100 });
