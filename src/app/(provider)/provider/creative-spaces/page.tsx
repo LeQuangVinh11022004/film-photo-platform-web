@@ -592,8 +592,10 @@ export default function CreativeSpacesPage() {
                               <p className="text-sm font-semibold text-[#292b27]">
                                 {space.name}
                               </p>
-                              <p className="mt-0.5 max-w-44 truncate text-xs text-[#777973]">
-                                {space.spaceId}
+                              <p
+                                className="mt-0.5 max-w-44 truncate font-mono text-xs text-[#777973]"
+                                title={space.spaceId}>
+                                #{space.spaceId.slice(0, 8)}
                               </p>
                             </div>
                           </div>

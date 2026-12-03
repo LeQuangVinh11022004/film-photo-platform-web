@@ -19,6 +19,8 @@ import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { resolveImageUrl } from "@/shared/utils/imageUrl";
 import {
+  formatDisplayDate,
+  formatDisplayDateTime,
   formatVietnamDateTime,
   utcIsoToVietnamDateTimeInput,
   vietnamDateTimeInputToUtcIso,
@@ -1198,10 +1200,16 @@ export default function EquipmentPage() {
                               <p className="text-sm font-semibold text-[#292b27]">
                                 {item.name}
                               </p>
-                              <p className="mt-0.5 text-xs text-[#777973]">
-                                {item.variant ? `${item.variant} · ` : ""}
-                                {item.equipmentId.slice(0, 8)}
+                              <p
+                                className="mt-0.5 font-mono text-xs text-[#777973]"
+                                title={item.equipmentId}>
+                                #{item.equipmentId.slice(0, 8)}
                               </p>
+                              {item.variant && (
+                                <p className="mt-0.5 text-xs text-[#777973]">
+                                  {item.variant}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -1224,7 +1232,7 @@ export default function EquipmentPage() {
                           {item.quantityTotal}
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                          {formatPrice(item.rentalPrice)}
+                          {formatPrice(item.rentalPrice)}/h
                         </td>
                         <td className="px-4 py-3.5">
                           <span
@@ -1455,10 +1463,16 @@ export default function EquipmentPage() {
                                   </span>
                                 )}
                               </div>
-                              <p className="mt-0.5 text-xs text-[#777973]">
-                                {item.chemicalId.slice(0, 8)}
-                                {item.expiresOn ? ` · Exp: ${item.expiresOn}` : ""}
+                              <p
+                                className="mt-0.5 font-mono text-xs text-[#777973]"
+                                title={item.chemicalId}>
+                                #{item.chemicalId.slice(0, 8)}
                               </p>
+                              {item.expiresOn && (
+                                <p className="mt-0.5 text-xs text-[#777973]">
+                                  Exp: {formatDisplayDate(item.expiresOn)}
+                                </p>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -1684,20 +1698,22 @@ export default function EquipmentPage() {
                           <p className="text-sm font-semibold text-[#292b27]">
                             {item.resourceName}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#777973]">
-                            {item.maintenanceId.slice(0, 8)}
+                          <p
+                            className="mt-0.5 font-mono text-xs text-[#777973]"
+                            title={item.maintenanceId}>
+                            #{item.maintenanceId.slice(0, 8)}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           {item.resourceType}
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                          <p>
-                            {formatVietnamDateTime(item.maintenanceDate, "vi-VN", { dateStyle: "medium", timeStyle: "short" })}
+                          <p className="whitespace-nowrap">
+                            {formatDisplayDateTime(item.maintenanceDate)}
                           </p>
                           {item.completedAt && (
-                            <p className="text-xs text-[#39724b]">
-                              Done: {formatVietnamDateTime(item.completedAt, "vi-VN", { dateStyle: "medium" })}
+                            <p className="whitespace-nowrap text-xs text-[#39724b]">
+                              Done: {formatDisplayDate(item.completedAt)}
                             </p>
                           )}
                         </td>
