@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { CheckCircle2, Clock, MessageSquareReply, RotateCcw, Search, Star } from "lucide-react";
 import { listProviderReviews } from "@/features/provider-review/api";
@@ -11,6 +11,7 @@ import type { ProviderSpace } from "@/features/provider-space";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { formatVietnamDateTime } from "@/shared/utils/scheduleTimezone";
 
 const PAGE_SIZE = 20;
@@ -42,6 +43,8 @@ function renderStars(rating: number) {
 }
 
 export default function ProviderReviewPage() {
+  const revalidationVersion = useApiRevalidationVersion();
+  const lastRevalidationVersion = useRef(revalidationVersion);
   const { locale, messages } = useProviderLanguage();
   const t = messages.ratingFeedback;
 
@@ -77,12 +80,14 @@ export default function ProviderReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revalidationVersion]);
 
   useEffect(() => {
     let cancelled = false;
+    const isBackgroundRefresh = lastRevalidationVersion.current !== revalidationVersion;
+    lastRevalidationVersion.current = revalidationVersion;
     const load = async () => {
-      setLoading(true);
+      if (!isBackgroundRefresh) setLoading(true);
       setLoadError("");
       try {
         const result = await listProviderReviews({
@@ -107,7 +112,7 @@ export default function ProviderReviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, selectedSpaceType, spaceId, t.loadError]);
+  }, [page, selectedSpaceType, spaceId, t.loadError, revalidationVersion]);
 
   const visibleItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();

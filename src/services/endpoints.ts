@@ -18,6 +18,7 @@ export const endpoints = {
   users: "/users",
   reports: "/reports",
   communityPosts: "/community/posts",
+  notifications: "/notifications",
   admin: {
     auth: {
       login: "/auth/login",

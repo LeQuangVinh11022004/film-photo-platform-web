@@ -10,6 +10,7 @@ import {
 } from "@/features/account/api";
 import { useAuthStore } from "@/store/authStore";
 import { resolveImageUrl } from "@/shared/utils/imageUrl";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 
 type Props = {
   locale?: "en" | "vi";
@@ -26,6 +27,7 @@ function errorMessage(error: unknown, isVi: boolean) {
 }
 
 export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
+  const revalidationVersion = useApiRevalidationVersion();
   const isVi = locale === "vi";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const avatarUrl = useAuthStore((state) => state.user?.avatarUrl ?? null);
@@ -51,7 +53,7 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [updateUser]);
+  }, [updateUser, revalidationVersion]);
 
   async function handleFileChange(file: File | undefined) {
     if (!file) return;

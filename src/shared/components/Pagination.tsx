@@ -148,7 +148,10 @@ export function Pagination({
             <button
               key={item}
               type="button"
-              onClick={() => onPageChange(item)}
+              onClick={() => {
+                if (!isCurrentPage) onPageChange(item);
+              }}
+              disabled={isCurrentPage}
               aria-current={
                 isCurrentPage ? "page" : undefined
               }

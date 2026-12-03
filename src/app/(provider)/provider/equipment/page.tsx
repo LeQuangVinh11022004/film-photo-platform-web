@@ -99,6 +99,7 @@ import type {
   ProviderMaintenanceStatus,
 } from "@/features/provider-maintenance";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   addError,
   dateTimeError,
@@ -208,6 +209,7 @@ function ResourceThumbnail({
 }
 
 export default function EquipmentPage() {
+  const revalidationVersion = useApiRevalidationVersion();
   const { messages } = useProviderLanguage();
   const eq = messages.equipment;
   const [activeTab, setActiveTab] = useState<
@@ -354,7 +356,7 @@ export default function EquipmentPage() {
     return () => {
       cancelled = true;
     };
-  }, [equipmentReloadKey]);
+  }, [equipmentReloadKey, revalidationVersion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -386,6 +388,7 @@ export default function EquipmentPage() {
     equipmentStatus,
     equipmentCategory,
     equipmentReloadKey,
+    revalidationVersion,
   ]);
 
   useEffect(() => {
@@ -411,7 +414,7 @@ export default function EquipmentPage() {
     return () => {
       cancelled = true;
     };
-  }, [chemicalPage, chemicalDarkroomId, chemicalStatus, chemicalReloadKey]);
+  }, [chemicalPage, chemicalDarkroomId, chemicalStatus, chemicalReloadKey, revalidationVersion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -435,7 +438,7 @@ export default function EquipmentPage() {
     return () => {
       cancelled = true;
     };
-  }, [maintenancePage, maintenanceStatus, maintenanceReloadKey]);
+  }, [maintenancePage, maintenanceStatus, maintenanceReloadKey, revalidationVersion]);
 
   const deferredEquipmentQuery = useDeferredValue(equipmentQuery);
   const deferredChemicalQuery = useDeferredValue(chemicalQuery);

@@ -16,6 +16,7 @@ import type { AdminProvider } from "@/features/admin-provider/types";
 import { AdminPagination } from "@/shared/components/AdminPagination";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import type { PagedResponse } from "@/types";
 import {
@@ -44,6 +45,7 @@ function statusTone(status: string) {
 }
 
 export default function AdminSpacesPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const { messages } = useAdminLanguage();
 	const [result, setResult] = useState<PagedResponse<AdminSpace> | null>(null);
 	const [providers, setProviders] = useState<AdminProvider[]>([]);
@@ -67,7 +69,7 @@ export default function AdminSpacesPage() {
 			.then((data) => { if (!cancelled) setProviders(data.items); })
 			.catch((requestError: unknown) => { if (!cancelled) setError(errorMessage(requestError)); });
 		return () => { cancelled = true; };
-	}, []);
+	}, [revalidationVersion]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -76,7 +78,7 @@ export default function AdminSpacesPage() {
 			.catch((requestError: unknown) => { if (!cancelled) setError(errorMessage(requestError)); })
 			.finally(() => { if (!cancelled) setLoading(false); });
 		return () => { cancelled = true; };
-	}, [page, providerId, status, type]);
+	}, [page, providerId, status, type, revalidationVersion]);
 
 	function startCreate() {
 		setForm({ ...blankForm, providerId: providers[0]?.providerId ?? "" });

@@ -20,6 +20,7 @@ import type {
 	AdminProviderCreateRequest,
 } from "@/features/admin-provider/types";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import type { PagedResponse } from "@/types";
 import {
 	addError,
@@ -74,6 +75,7 @@ function statusTone(status: string) {
 }
 
 export default function ProvidersPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const { messages } = useAdminLanguage();
 	const [result, setResult] = useState<PagedResponse<AdminProvider> | null>(null);
 	const [page, setPage] = useState(1);
@@ -110,7 +112,7 @@ export default function ProvidersPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [approvalStatus, page]);
+	}, [approvalStatus, page, revalidationVersion]);
 
 	async function refresh() {
 		const data = await listAdminProviders({ approvalStatus: approvalStatus || undefined, page, pageSize });

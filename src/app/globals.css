@@ -150,7 +150,6 @@ body {
 }
 :is(.admin-workspace[data-admin-theme="dark"], .provider-workspace[data-provider-theme="dark"]) .admin-meter-track { background-color: var(--admin-hover); }
 :is(.admin-workspace[data-admin-theme="dark"], .provider-workspace[data-provider-theme="dark"]) .admin-metric { background-image: linear-gradient(135deg, rgb(57 114 75 / 9%), transparent 72%); }
-:is(.admin-workspace[data-admin-theme="dark"], .provider-workspace[data-provider-theme="dark"]) .admin-loading-overlay { background-color: rgb(17 23 20 / 78%); }
 
 :is(.admin-workspace[data-admin-theme="dark"], .provider-workspace[data-provider-theme="dark"]) .recharts-cartesian-grid line {
   stroke: var(--admin-border) !important;
@@ -168,7 +167,6 @@ body {
 .admin-chart-bar { transform-origin: bottom; animation: admin-bar-in 720ms cubic-bezier(.2,.7,.2,1) both; }
 .admin-donut-chart { transform-origin: center; animation: admin-donut-spin 900ms cubic-bezier(.2,.7,.2,1) both; }
 .admin-donut-segment { transform-box: fill-box; transform-origin: center; animation: admin-donut-in 560ms cubic-bezier(.2,.7,.2,1) both; }
-.admin-loading-overlay { background-color: rgb(247 247 242 / 78%); backdrop-filter: blur(2px); }
 .admin-loading-spinner { animation: admin-spinner-spin 850ms linear infinite; }
 .admin-meter { transform-origin: left; animation: admin-meter-in 850ms cubic-bezier(.2,.7,.2,1) both; }
 .admin-sparkline polyline { stroke-dasharray: 140; stroke-dashoffset: 140; animation: admin-draw-line 950ms 220ms ease-out forwards; }

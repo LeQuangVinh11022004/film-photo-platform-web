@@ -1,7 +1,6 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { API_BASE_URL } from "@/services/config";
 import { clearAuthToken, getAuthToken } from "@/services/authToken";
-import { startApiRequest } from "@/services/loadingState";
 import { useAuthStore } from "@/store/authStore";
 import {
   buildApiCacheKey,
@@ -14,7 +13,6 @@ import {
   setCachedApiResponse,
   setInFlightApiRequest,
   shouldBypassCache,
-  shouldSkipLoadingIndicator,
   updateCachedEntryAndCheckChanged,
 } from "@/services/apiCache";
 
@@ -22,8 +20,6 @@ export const httpClient = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
-
-const releaseByRequest = new WeakMap<object, () => void>();
 
 httpClient.interceptors.request.use((config) => {
   const token = getAuthToken();
@@ -34,26 +30,15 @@ httpClient.interceptors.request.use((config) => {
     config.headers.delete("Content-Type");
   }
 
-  const silent = shouldSkipLoadingIndicator(config);
   // Strip internal client-only control headers so CORS preflights are never triggered
   config.headers.delete("X-Bypass-Cache");
   config.headers.delete("X-Silent-Request");
 
-  if (typeof window !== "undefined" && !silent) {
-    releaseByRequest.set(config, startApiRequest());
-  }
   return config;
 });
 
-function releaseRequest(config: object | undefined) {
-  if (!config) return;
-  releaseByRequest.get(config)?.();
-  releaseByRequest.delete(config);
-}
-
 httpClient.interceptors.response.use(
   (response) => {
-    releaseRequest(response.config);
     const method = (response.config.method ?? "get").toUpperCase();
     if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
       invalidateCacheForMutation(response.config.url);
@@ -62,7 +47,6 @@ httpClient.interceptors.response.use(
   },
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
-      releaseRequest(error.config);
       const status = error.response?.status;
       const requestUrl = error.config?.url ?? "";
       const isAuthRequest = requestUrl.includes("/auth/");
@@ -126,7 +110,7 @@ export type RevalidationResult = {
   changed: boolean;
 };
 
-let activeRevalidation: Promise<RevalidationResult> | null = null;
+const activeRevalidations = new Map<string, Promise<RevalidationResult>>();
 
 /**
  * Silently checks the active route's cached GET endpoints against the backend.
@@ -137,11 +121,9 @@ export function revalidateActiveRouteData(routePath?: string): Promise<Revalidat
   if (typeof window === "undefined") {
     return Promise.resolve({ checked: 0, changed: false });
   }
-  if (activeRevalidation) {
-    return activeRevalidation;
-  }
-
   const targetRoute = routePath ?? window.location.pathname;
+  const activeRevalidation = activeRevalidations.get(targetRoute);
+  if (activeRevalidation) return activeRevalidation;
   const targets = getActiveRouteCacheTargets(targetRoute);
   if (targets.length === 0) {
     return Promise.resolve({ checked: 0, changed: false });
@@ -161,6 +143,7 @@ export function revalidateActiveRouteData(routePath?: string): Promise<Revalidat
           response as AxiosResponse,
           getTtlForUrl(target.url),
           { url: target.url, params: target.params },
+          target.fingerprint,
         ),
       ),
     ),
@@ -172,16 +155,18 @@ export function revalidateActiveRouteData(routePath?: string): Promise<Revalidat
         if (result.status === "fulfilled") {
           checked += 1;
           if (result.value) changed = true;
+        } else {
+          console.error("Could not revalidate an API request.", result.reason);
         }
       }
       return { checked, changed };
     })
     .finally(() => {
-      if (activeRevalidation === promise) {
-        activeRevalidation = null;
+      if (activeRevalidations.get(targetRoute) === promise) {
+        activeRevalidations.delete(targetRoute);
       }
     });
 
-  activeRevalidation = promise;
+  activeRevalidations.set(targetRoute, promise);
   return promise;
 }

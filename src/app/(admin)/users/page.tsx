@@ -8,6 +8,7 @@ import { AdminPagination } from "@/shared/components/AdminPagination";
 import { showAdminToast } from "@/features/admin-notification/toast";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import type { AdminMessages } from "@/shared/i18n/adminMessages";
 import { createAdminUser, deleteAdminUser, getAdminUserById, listAdminUsers, updateAdminUser, updateAdminUserStatus } from "@/features/admin-user/api";
 import { getAdminDashboard } from "@/features/admin-dashboard/api";
@@ -104,6 +105,7 @@ function statusClass(status: AccountStatus) {
 }
 
 export default function UsersPage() {
+	const revalidationVersion = useApiRevalidationVersion();
 	const { messages } = useAdminLanguage();
 	const t = messages.users;
 	const [query, setQuery] = useState("");
@@ -148,7 +150,7 @@ export default function UsersPage() {
 			if (!cancelled) setLoading(false);
 		});
 		return () => { cancelled = true; };
-	}, [page, role, status]);
+	}, [page, role, status, revalidationVersion]);
 
 	const deferredQuery = useDeferredValue(query);
 	const filteredAccounts = useMemo(() => {
