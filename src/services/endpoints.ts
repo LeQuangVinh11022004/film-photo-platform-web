@@ -38,5 +38,6 @@ export const endpoints = {
     services: "/provider/services",
     servicePackages: "/provider/service-packages",
     bookings: "/provider/bookings",
+    reviews: "/provider/reviews",
   },
 } as const;

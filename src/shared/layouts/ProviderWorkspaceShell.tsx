@@ -87,6 +87,7 @@ function ProviderToolbar({
     { label: messages.nav.reservations, href: "/provider/reservations" },
     { label: messages.nav.packages, href: "/provider/packages" },
     { label: messages.nav.community, href: "/provider/community" },
+    { label: messages.nav.ratingFeedback, href: "/provider/review" },
     { label: messages.nav.settings, href: "/provider/settings" },
   ];
 

@@ -26,6 +26,7 @@
 @notificationId = replace-with-notification-id
 @communityPostId = replace-with-community-post-id
 @communityCommentId = replace-with-community-comment-id
+@reviewId = replace-with-review-id
 
 ### Sign in as an admin (protected admin requests use this token)
 # @name adminLogin
@@ -813,6 +814,19 @@ Content-Type: application/json
 
 {
   "availabilityId": "{{availabilityId}}"
+}
+
+### List provider space reviews
+GET {{baseUrl}}/provider/reviews?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Reply to a provider space review
+PUT {{baseUrl}}/provider/reviews/{{reviewId}}/reply
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reply": "Thank you for visiting our space!"
 }
 
 ### List photographer space availability
