@@ -16,4 +16,5 @@ export {
 	checkInProviderBookingSegment,
 	checkOutProviderBookingSegment,
 	cancelProviderBooking,
+	markProviderBookingNoShow,
 } from "./api";

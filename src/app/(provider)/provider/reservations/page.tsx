@@ -13,6 +13,7 @@ import {
   getProviderBooking,
   listProviderBookingAllocations,
   listProviderBookings,
+  markProviderBookingNoShow,
   reallocateProviderBookingSchedule,
 } from "@/features/reservation/api";
 import type {
@@ -154,6 +155,7 @@ export default function ReservationsPage() {
   const [allocationsLoading, setAllocationsLoading] = useState(false);
   const [reallocatingId, setReallocatingId] = useState<string | null>(null);
   const [selectedSlotBySchedule, setSelectedSlotBySchedule] = useState<Record<string, string>>({});
+  const [noShowNote, setNoShowNote] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -212,6 +214,7 @@ export default function ReservationsPage() {
     setAllocations([]);
     setSpaceSlots([]);
     setSelectedSlotBySchedule({});
+    setNoShowNote("");
     setAllocationsLoading(true);
     try {
       const [booking, allocs] = await Promise.all([
@@ -265,9 +268,16 @@ export default function ReservationsPage() {
     }
   }
 
-  async function handleBookingAction(action: "check-in" | "check-out" | "cancel", scheduleId?: string) {
+  async function handleBookingAction(action: "check-in" | "check-out" | "cancel" | "no-show", scheduleId?: string) {
     if (!selectedReservation) return;
-    const confirmation = action === "cancel" ? res.confirmCancel : action === "check-in" ? res.confirmCheckIn : res.confirmCheckOut;
+    const confirmation =
+      action === "cancel"
+        ? res.confirmCancel
+        : action === "no-show"
+          ? res.confirmNoShow
+          : action === "check-in"
+            ? res.confirmCheckIn
+            : res.confirmCheckOut;
     if (!window.confirm(confirmation)) return;
     const bookingId = selectedReservation.bookingId;
     setSavingAction(true);
@@ -276,6 +286,9 @@ export default function ReservationsPage() {
     try {
       if (action === "cancel") {
         setCancellation(await cancelProviderBooking(bookingId));
+      } else if (action === "no-show") {
+        await markProviderBookingNoShow(bookingId, noShowNote.trim() || null);
+        setNoShowNote("");
       } else if (action === "check-in") {
         if (scheduleId) await checkInProviderBookingSegment(bookingId, scheduleId);
         else await checkInProviderBooking(bookingId);
@@ -698,6 +711,31 @@ export default function ReservationsPage() {
               </dl>
             )}
             {decisionError && <p role="alert" className="mt-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{decisionError}</p>}
+            {selectedReservation.status.toUpperCase() === "CONFIRMED" && selectedReservation.sessionStatus.toUpperCase() === "NOT_STARTED" && (
+              <div className="mt-5 border-t border-[#eeeeea] pt-4">
+                <h3 className="text-sm font-semibold text-[#343630]">{res.noShowTitle}</h3>
+                <p className="mt-1 text-xs text-[#777973]">{res.noShowHint}</p>
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    maxLength={1000}
+                    value={noShowNote}
+                    onChange={(event) => setNoShowNote(event.target.value)}
+                    placeholder={res.noShowNotePlaceholder}
+                    disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
+                    className={`${fieldClassName} flex-1`}
+                  />
+                  <button
+                    type="button"
+                    disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
+                    onClick={() => void handleBookingAction("no-show")}
+                    className="h-10 shrink-0 rounded-md bg-[#a34d42] px-4 text-sm font-semibold text-white hover:bg-[#8a3f36] disabled:opacity-50"
+                  >
+                    {savingAction ? res.markingNoShow : res.markNoShow}
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#eeeeea] pt-4">
               {["AWAITING_DEPOSIT", "CONFIRMED"].includes(selectedReservation.status.toUpperCase()) && selectedReservation.sessionStatus.toUpperCase() === "NOT_STARTED" && (
                 <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => void handleBookingAction("cancel")} className="h-9 rounded-md border border-[#e6c3bd] px-3 text-sm font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50">{res.cancelBooking}</button>
