@@ -27,6 +27,7 @@ export {
 } from "./api";
 
 export { EquipmentAvailabilityModal } from "./components/EquipmentAvailabilityModal";
+export { EquipmentDeactivateModal } from "./components/EquipmentDeactivateModal";
 export { EquipmentDetailsModal } from "./components/EquipmentDetailsModal";
 export { EquipmentModal } from "./components/EquipmentModal";
 

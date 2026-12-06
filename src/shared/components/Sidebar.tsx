@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Aperture, BadgeDollarSign, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, UsersRound, type LucideIcon } from "lucide-react";
+import { Aperture, BadgeDollarSign, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
@@ -27,6 +27,7 @@ const iconByPath: Record<string, LucideIcon> = {
   "/provider/dashboard": LayoutDashboard,
   "/provider/creative-spaces": Aperture,
   "/provider/equipment": Camera,
+  "/provider/maintenance": Wrench,
   "/provider/reservations": CalendarDays,
   "/provider/packages": Package,
   "/provider/community": MessageCircle,
@@ -75,6 +76,7 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
           { label: providerMessages.nav.dashboard, href: "/provider/dashboard" },
           { label: providerMessages.nav.creativeSpaces, href: "/provider/creative-spaces" },
           { label: providerMessages.nav.equipment, href: "/provider/equipment" },
+          { label: providerMessages.nav.maintenance, href: "/provider/maintenance" },
           { label: providerMessages.nav.reservations, href: "/provider/reservations" },
           { label: providerMessages.nav.packages, href: "/provider/packages" },
           { label: providerMessages.nav.community, href: "/provider/community" },

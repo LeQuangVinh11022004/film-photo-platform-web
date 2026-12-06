@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
-import type { ProviderSpace, ProviderSpaceDetails, ProviderSpaceRequest } from "@/features/provider-space";
+import type {
+  ProviderSpace,
+  ProviderSpaceConditionStatus,
+  ProviderSpaceDetails,
+  ProviderSpaceRequest,
+} from "@/features/provider-space";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
@@ -254,6 +259,9 @@ export function CreativeSpaceModal({
             return;
         }
 
+        const preservedCondition = (space?.conditionStatus?.toUpperCase() ||
+            "GOOD") as ProviderSpaceConditionStatus;
+
         onSubmit({
             name: name.trim(),
             type: type.trim(),
@@ -261,7 +269,15 @@ export function CreativeSpaceModal({
             address: address.trim(),
             capacity: capacity === "" ? null : Number(capacity),
             hourlyRate: hourlyRate === "" ? null : Number(hourlyRate),
-            status,
+            status: isEditMode
+                ? (space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE")
+                : status,
+            ...(isEditMode
+                ? {
+                      conditionStatus: preservedCondition,
+                      statusNote: space?.statusNote ?? null,
+                  }
+                : {}),
             details,
         }, imagePreviews.map((item) => item.file));
     };
@@ -422,8 +438,8 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        {/* Row 3: Capacity / Hourly rate / Status */}
-                        <div className="sm:col-span-4">
+                        {/* Row 3: Capacity / Hourly rate (/ Status on create) */}
+                        <div className={isEditMode ? "sm:col-span-6" : "sm:col-span-4"}>
                             <label
                                 htmlFor="space-capacity"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -442,7 +458,7 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        <div className="sm:col-span-4">
+                        <div className={isEditMode ? "sm:col-span-6" : "sm:col-span-4"}>
                             <label
                                 htmlFor="space-hourly-rate"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -462,17 +478,19 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        <div className="sm:col-span-4">
-                            <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
-                            <select
-                                id="space-status"
-                                value={status}
-                                onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])}
-                                className={inputClassName}>
-                                <option value="INACTIVE">Inactive</option>
-                                <option value="ACTIVE">Active</option>
-                            </select>
-                        </div>
+                        {!isEditMode && (
+                            <div className="sm:col-span-4">
+                                <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
+                                <select
+                                    id="space-status"
+                                    value={status}
+                                    onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])}
+                                    className={inputClassName}>
+                                    <option value="INACTIVE">Inactive</option>
+                                    <option value="ACTIVE">Active</option>
+                                </select>
+                            </div>
+                        )}
 
                         {/* Row 4: Image Adding */}
                         <div className="sm:col-span-12">

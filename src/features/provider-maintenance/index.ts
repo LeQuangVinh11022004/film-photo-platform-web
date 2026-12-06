@@ -13,3 +13,8 @@ export {
 	listMyProviderMaintenance,
 	updateMyProviderMaintenance,
 } from "./api";
+export { MaintenanceDetailsModal } from "./components/MaintenanceDetailsModal";
+export { MaintenanceModal } from "./components/MaintenanceModal";
+export type { MaintenanceFormValues } from "./components/MaintenanceModal";
+export { MaintenanceStatusActionModal } from "./components/MaintenanceStatusActionModal";
+export type { MaintenanceStatusAction } from "./components/MaintenanceStatusActionModal";
