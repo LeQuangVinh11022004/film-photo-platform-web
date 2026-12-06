@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, MapPin, Plus, Trash2, X } from "lucide-react";
 import type {
   ProviderSpace,
   ProviderSpaceConditionStatus,
   ProviderSpaceDetails,
   ProviderSpaceRequest,
 } from "@/features/provider-space";
+import {
+  normalizeAddressKey,
+  verifyRealAddress,
+} from "@/features/provider-space/addressGeocoding";
+import { SpaceAddressMapModal } from "@/features/provider-space/components/SpaceAddressMapModal";
 import {
   OPERATING_DAYS,
   formatOperatingHoursSummary,
@@ -132,6 +137,12 @@ export function CreativeSpaceModal({
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const [imageError, setImageError] = useState("");
     const [formError, setFormError] = useState("");
+    const [addressError, setAddressError] = useState("");
+    const [mapPickerOpen, setMapPickerOpen] = useState(false);
+    const [verifyingAddress, setVerifyingAddress] = useState(false);
+    const [verifiedAddressKey, setVerifiedAddressKey] = useState(() =>
+        mode === "edit" && space?.address ? normalizeAddressKey(space.address) : "",
+    );
     const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
     const imagePreviewsRef = useRef<ImagePreviewItem[]>([]);
     const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -323,9 +334,10 @@ export function CreativeSpaceModal({
         setOperatingRules((current) => current.filter((rule) => rule.id !== ruleId));
     };
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setFormError("");
+        setAddressError("");
 
         const errors: Record<string, string> = {};
         addError(errors, "name", requiredText(name, "Space name", { min: 2, max: 200 }));
@@ -365,8 +377,28 @@ export function CreativeSpaceModal({
 
         const validationError = validationMessage(errors);
         if (validationError) {
+            if (errors.address) {
+                setAddressError(errors.address);
+            }
             setFormError(validationError);
             return;
+        }
+
+        const currentAddressKey = normalizeAddressKey(address);
+        if (currentAddressKey !== verifiedAddressKey) {
+            setVerifyingAddress(true);
+            const verification = await verifyRealAddress(address);
+            setVerifyingAddress(false);
+
+            if (!verification.valid) {
+                const reason =
+                    verification.reason ||
+                    "Address could not be verified on the map. Please enter a real address or use 'Pick on map'.";
+                setAddressError(reason);
+                setFormError(reason);
+                return;
+            }
+            setVerifiedAddressKey(currentAddressKey);
         }
 
         const preservedCondition = (space?.conditionStatus?.toUpperCase() ||
@@ -496,7 +528,7 @@ export function CreativeSpaceModal({
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                <form onSubmit={(event) => void handleSubmit(event)} className="flex min-h-0 flex-1 flex-col">
                     <div className="grid min-h-0 grid-cols-1 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-12 sm:px-6">
                         {error && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-12">{error}</p>}
                         {formError && <p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339] sm:col-span-12">{formError}</p>}
@@ -537,22 +569,66 @@ export function CreativeSpaceModal({
 
                         {/* Row 2: Address */}
                         <div className="sm:col-span-12">
-                            <label
-                                htmlFor="space-address"
-                                className="mb-1.5 block text-sm font-medium text-[#343630]">
-                                Address
-                            </label>
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <label
+                                    htmlFor="space-address"
+                                    className="block text-sm font-medium text-[#343630]">
+                                    Address
+                                </label>
+                                {verifyingAddress ? (
+                                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#555750]">
+                                        <Loader2 size={13} className="animate-spin text-[#39724b]" />
+                                        Verifying address...
+                                    </span>
+                                ) : address.trim() !== "" &&
+                                  normalizeAddressKey(address) === verifiedAddressKey ? (
+                                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#2f603e]">
+                                        <CheckCircle2 size={13} />
+                                        Verified on map
+                                    </span>
+                                ) : null}
+                            </div>
 
-                            <input
-                                id="space-address"
-                                type="text"
-                                maxLength={500}
-                                value={address}
-                                onChange={(event) => setAddress(event.target.value)}
-                                placeholder="e.g. 12 Nguyen Van Dau, Binh Thanh"
-                                required
-                                className={inputClassName}
-                            />
+                            <div className="flex gap-2">
+                                <input
+                                    id="space-address"
+                                    type="text"
+                                    maxLength={500}
+                                    value={address}
+                                    onChange={(event) => {
+                                        setAddress(event.target.value);
+                                        if (addressError) setAddressError("");
+                                    }}
+                                    placeholder="e.g. 12 Nguyen Van Dau, Binh Thanh, Ho Chi Minh City"
+                                    required
+                                    aria-invalid={Boolean(addressError)}
+                                    className={`${inputClassName} ${
+                                        addressError
+                                            ? "border-[#c97a70] focus:border-[#a34d42] focus:ring-[#a34d42]/15"
+                                            : ""
+                                    }`}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setMapPickerOpen(true)}
+                                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3.5 text-sm font-medium text-[#39724b] transition-colors hover:bg-[#eef5f0]">
+                                    <MapPin size={15} />
+                                    <span>Pick on map</span>
+                                </button>
+                            </div>
+
+                            {addressError ? (
+                                <p
+                                    role="alert"
+                                    className="mt-1.5 flex items-start gap-1.5 text-xs text-[#9c4339]">
+                                    <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                                    <span>{addressError}</span>
+                                </p>
+                            ) : (
+                                <p className="mt-1.5 text-xs text-[#777973]">
+                                    Pin your exact location on the map or enter a real street address (validated against OpenStreetMap before saving).
+                                </p>
+                            )}
                         </div>
 
                         {/* Row 3: Capacity / Hourly rate */}
@@ -949,14 +1025,34 @@ export function CreativeSpaceModal({
 
                         <button
                             type="submit"
-                            disabled={submitting}
+                            disabled={submitting || verifyingAddress}
                             className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:cursor-not-allowed disabled:opacity-60">
-                            {submitting ? "Saving…" : isEditMode ? "Save changes" : "Add space"}
+                            {verifyingAddress
+                                ? "Verifying address…"
+                                : submitting
+                                  ? "Saving…"
+                                  : isEditMode
+                                    ? "Save changes"
+                                    : "Add space"}
                         </button>
                     </div>
                 </form>
             </section>
         </div>
+        {mapPickerOpen && (
+            <SpaceAddressMapModal
+                open={mapPickerOpen}
+                initialAddress={address}
+                onClose={() => setMapPickerOpen(false)}
+                onConfirm={({ address: pickedAddress }) => {
+                    setAddress(pickedAddress);
+                    setVerifiedAddressKey(normalizeAddressKey(pickedAddress));
+                    setAddressError("");
+                    setFormError("");
+                    setMapPickerOpen(false);
+                }}
+            />
+        )}
         {confirmDiscardOpen && (
             <ConfirmDeleteDialog
                 title="Discard unsaved changes?"
