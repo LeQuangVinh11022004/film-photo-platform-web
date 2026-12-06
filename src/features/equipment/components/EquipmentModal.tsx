@@ -103,13 +103,6 @@ function serializeSpecs(rows: SpecRow[]): string | null {
   return Object.keys(obj).length > 0 ? JSON.stringify(obj) : null;
 }
 
-const conditionOptions: { value: ProviderEquipmentConditionStatus; label: string }[] = [
-  { value: "GOOD", label: "Good (GOOD)" },
-  { value: "NEEDS_REPAIR", label: "Needs Repair (NEEDS_REPAIR)" },
-  { value: "DAMAGED", label: "Damaged (DAMAGED)" },
-  { value: "UNDER_MAINTENANCE", label: "Under Maintenance (UNDER_MAINTENANCE)" },
-];
-
 export function EquipmentModal({
   open,
   mode,
@@ -146,15 +139,6 @@ export function EquipmentModal({
   const [rentalPrice, setRentalPrice] = useState(
     equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
   );
-  const [status, setStatus] = useState<ProviderEquipmentStatus>(
-    equipment?.status?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE",
-  );
-  const [conditionStatus, setConditionStatus] =
-    useState<ProviderEquipmentConditionStatus>(
-      (equipment?.conditionStatus?.toUpperCase() as ProviderEquipmentConditionStatus) ||
-        "GOOD",
-    );
-  const [statusNote, setStatusNote] = useState(equipment?.statusNote ?? "");
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [imageError, setImageError] = useState("");
@@ -174,13 +158,6 @@ export function EquipmentModal({
     ),
     quantityTotal: equipment ? String(equipment.quantityTotal) : "1",
     rentalPrice: equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
-    status: (equipment?.status?.toUpperCase() === "INACTIVE"
-      ? "INACTIVE"
-      : "ACTIVE") as ProviderEquipmentStatus,
-    conditionStatus:
-      ((equipment?.conditionStatus?.toUpperCase() as ProviderEquipmentConditionStatus) ||
-        "GOOD") as ProviderEquipmentConditionStatus,
-    statusNote: equipment?.statusNote ?? "",
   }));
 
   const hasUnsavedChanges = useMemo(() => {
@@ -196,9 +173,6 @@ export function EquipmentModal({
       currentSpecsSignature !== initialSnapshot.specsSignature ||
       quantityTotal !== initialSnapshot.quantityTotal ||
       rentalPrice !== initialSnapshot.rentalPrice ||
-      status !== initialSnapshot.status ||
-      conditionStatus !== initialSnapshot.conditionStatus ||
-      statusNote !== initialSnapshot.statusNote ||
       selectedImageFile !== null ||
       removeExistingImage
     );
@@ -211,9 +185,6 @@ export function EquipmentModal({
     specRows,
     quantityTotal,
     rentalPrice,
-    status,
-    conditionStatus,
-    statusNote,
     selectedImageFile,
     removeExistingImage,
     initialSnapshot,
@@ -282,11 +253,8 @@ export function EquipmentModal({
     addError(errors, "category", requiredText(category, "Category", { min: 1, max: 100 }));
     addError(errors, "quantityTotal", numberError(quantityTotal, "Total quantity", { required: true, min: 1, max: 2147483647, integer: true }));
     addError(errors, "rentalPrice", numberError(rentalPrice, "Rental price", { required: true, min: 0, max: 9999999999.99 }));
-    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
-    addError(errors, "conditionStatus", ["GOOD", "NEEDS_REPAIR", "DAMAGED", "UNDER_MAINTENANCE"].includes(conditionStatus) ? "" : "Select a valid condition status.");
     addError(errors, "variant", optionalText(variant, "Variant / model", 150));
     addError(errors, "description", optionalText(description, "Description", 1000));
-    addError(errors, "statusNote", optionalText(statusNote, "Status note", 1000));
     const hasIncompleteSpec = specRows.some((row) => (row.key.trim() !== "") !== (row.value.trim() !== ""));
     if (hasIncompleteSpec) {
       addError(errors, "specificationsJson", "Fill in both attribute and value for each specification row, or remove empty rows.");
@@ -318,12 +286,17 @@ export function EquipmentModal({
     };
 
     if (isEditMode) {
+      const preservedStatus: ProviderEquipmentStatus =
+        equipment?.status?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      const preservedCondition: ProviderEquipmentConditionStatus =
+        ((equipment?.conditionStatus?.toUpperCase() as ProviderEquipmentConditionStatus) ||
+          "GOOD");
       onUpdate(
         {
           ...common,
-          status,
-          conditionStatus,
-          statusNote: statusNote.trim() || null,
+          status: preservedStatus,
+          conditionStatus: preservedCondition,
+          statusNote: equipment?.statusNote ?? null,
         },
         {
           imageFile: selectedImageFile,
@@ -500,54 +473,7 @@ export function EquipmentModal({
               />
             </label>
 
-            {isEditMode && (
-              <>
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-                  Status
-                  <select
-                    value={status}
-                    onChange={(event) =>
-                      setStatus(event.target.value as ProviderEquipmentStatus)
-                    }
-                    className={inputClassName}>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-                  Condition status
-                  <select
-                    value={conditionStatus}
-                    onChange={(event) =>
-                      setConditionStatus(
-                        event.target.value as ProviderEquipmentConditionStatus,
-                      )
-                    }
-                    className={inputClassName}>
-                    {conditionOptions.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
-                  Status / Maintenance note (optional)
-                  <input
-                    type="text"
-                    maxLength={1000}
-                    value={statusNote}
-                    onChange={(event) => setStatusNote(event.target.value)}
-                    placeholder="Reason for status or condition change"
-                    className={inputClassName}
-                  />
-                </label>
-              </>
-            )}
-
-            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
               Description (optional)
               <textarea
                 rows={2}

@@ -33,24 +33,42 @@ function errorMessage(error: unknown) {
   return "Image action failed. Please try again.";
 }
 
-function formatSpecifications(raw: string | null | undefined): string {
-  if (!raw || !raw.trim()) return "—";
+type ParsedSpecifications =
+  | { kind: "empty" }
+  | { kind: "entries"; items: Array<{ label: string; value: string }> }
+  | { kind: "text"; text: string };
+
+function formatSpecLabel(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (!trimmed) return "";
+  const spaced = trimmed.includes(" ")
+    ? trimmed
+    : trimmed
+        .replace(/[_-]+/g, " ")
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/\s+/g, " ")
+        .trim();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function parseSpecifications(raw: string | null | undefined): ParsedSpecifications {
+  if (!raw || !raw.trim()) return { kind: "empty" };
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      const entries = Object.entries(parsed as Record<string, unknown>)
-        .filter(([, v]) => v !== null && v !== undefined && v !== "")
-        .map(([k, v]) => {
-          const label = k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()).trim();
-          const val = Array.isArray(v) ? v.join(", ") : String(v);
-          return `${label}: ${val}`;
-        });
-      return entries.length > 0 ? entries.join(" · ") : raw;
+      const items = Object.entries(parsed as Record<string, unknown>)
+        .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+        .map(([k, v]) => ({
+          label: formatSpecLabel(k),
+          value: Array.isArray(v) ? v.map(String).join(", ") : String(v).trim(),
+        }));
+      if (items.length > 0) return { kind: "entries", items };
+      return { kind: "empty" };
     }
   } catch {
     // Plain text specifications
   }
-  return raw;
+  return { kind: "text", text: raw.trim() };
 }
 
 export function EquipmentDetailsModal({
@@ -107,6 +125,8 @@ export function EquipmentDetailsModal({
     ["Status", equipment.status],
   ];
 
+  const specifications = parseSpecifications(equipment.specificationsJson);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
@@ -122,7 +142,10 @@ export function EquipmentDetailsModal({
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
-              Equipment details · {equipment.equipmentId.slice(0, 8)}
+              Equipment details ·{" "}
+              <span className="font-mono normal-case" title={equipment.equipmentId}>
+                #{equipment.equipmentId.slice(0, 8)}
+              </span>
             </p>
             <h2 id="equipment-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
               {equipment.name}
@@ -206,12 +229,40 @@ export function EquipmentDetailsModal({
 
           <div className="space-y-3 text-sm">
             <div className="rounded-lg border border-[#eeeeea] p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
-                Specifications
-              </p>
-              <p className="mt-1 text-[#343630]">
-                {formatSpecifications(equipment.specificationsJson)}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                  Specifications
+                </p>
+                {specifications.kind === "entries" && (
+                  <span className="text-xs text-[#858680]">
+                    {specifications.items.length}{" "}
+                    {specifications.items.length === 1 ? "spec" : "specs"}
+                  </span>
+                )}
+              </div>
+              {specifications.kind === "empty" ? (
+                <p className="mt-1.5 text-[#777973]">—</p>
+              ) : specifications.kind === "text" ? (
+                <p className="mt-1.5 whitespace-pre-line text-[#343630]">
+                  {specifications.text}
+                </p>
+              ) : (
+                <dl className="mt-2.5 divide-y divide-[#f0f0ec]">
+                  {specifications.items.map((item) => (
+                    <div
+                      key={item.label}
+                      className="grid grid-cols-1 gap-0.5 py-2 first:pt-0 last:pb-0 sm:grid-cols-[165px_1fr] sm:items-baseline sm:gap-4"
+                    >
+                      <dt className="text-xs font-medium text-[#777973]">
+                        {item.label}
+                      </dt>
+                      <dd className="break-words text-sm leading-5 text-[#20221f]">
+                        {item.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
             <div className="rounded-lg border border-[#eeeeea] p-3.5">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">

@@ -77,6 +77,7 @@ function ProviderToolbar({
     { label: messages.nav.dashboard, href: "/provider/dashboard" },
     { label: messages.nav.creativeSpaces, href: "/provider/creative-spaces" },
     { label: messages.nav.equipment, href: "/provider/equipment" },
+    { label: messages.nav.maintenance, href: "/provider/maintenance" },
     { label: messages.nav.reservations, href: "/provider/reservations" },
     { label: messages.nav.packages, href: "/provider/packages" },
     { label: messages.nav.community, href: "/provider/community" },
