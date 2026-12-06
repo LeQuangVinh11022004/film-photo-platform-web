@@ -42,12 +42,6 @@ export async function cancelProviderBooking(bookingId: string) {
 
 export async function markProviderBookingNoShow(bookingId: string, staffNote?: string | null) {
 	await httpClient.patch(`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/no-show`, {
-		staffNote: staffNote ?? null,
-	});
-}
-
-export async function markProviderBookingNoShow(bookingId: string, staffNote?: string | null) {
-	await httpClient.patch(`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/no-show`, {
 		staffNote: staffNote?.trim() || null,
 	});
 }
