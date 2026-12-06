@@ -5,14 +5,7 @@ import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const methods = new Set(["get", "post", "put", "patch", "delete"]);
-// Verified against NotificationsController in the newer supplied backend source.
-// Remove these when the checked-in OpenAPI snapshot is refreshed from that backend.
-const knownUndocumentedRoutes = new Set([
-  "GET /api/notifications",
-  "GET /api/notifications/unread-count",
-  "PATCH /api/notifications/{id}/read",
-  "PATCH /api/notifications/read-all",
-]);
+const knownUndocumentedRoutes = new Set([]);
 // New backend operations outside the admin/provider workspace do not yet have REST Client examples.
 const knownUntestedBackendRoutes = new Set([
   "DELETE /api/expert/articles/{id}",

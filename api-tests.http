@@ -823,6 +823,15 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 PATCH {{baseUrl}}/provider/bookings/{{bookingId}}/cancel
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
+### Mark a provider booking as NO_SHOW
+PATCH {{baseUrl}}/provider/bookings/{{bookingId}}/no-show
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "staffNote": "Photographer did not arrive after scheduled start time."
+}
+
 ### Reallocate provider booking schedule slot
 PATCH {{baseUrl}}/provider/bookings/{{bookingId}}/allocations/{{scheduleId}}
 Authorization: Bearer {{providerLogin.response.body.$.token}}
@@ -942,3 +951,19 @@ Content-Type: application/json
   "email": "replace-with-new-expert@example.com",
   "password": "replace-with-a-valid-password"
 }
+
+### List current user notifications
+GET {{baseUrl}}/notifications?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Get unread notification count
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Mark a notification as read
+PATCH {{baseUrl}}/notifications/{{notificationId}}/read
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Mark all notifications as read
+PATCH {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{providerLogin.response.body.$.token}}

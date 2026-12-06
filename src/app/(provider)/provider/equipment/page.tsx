@@ -911,9 +911,10 @@ export default function EquipmentPage() {
           editingMaintenance.maintenanceId,
           {
             maintenanceDate: parsedDate,
-            completedAt: maintenanceForm.completedAt
-              ? vietnamDateTimeInputToUtcIso(maintenanceForm.completedAt)
-              : null,
+            completedAt:
+              maintenanceForm.status === "COMPLETED" && maintenanceForm.completedAt
+                ? vietnamDateTimeInputToUtcIso(maintenanceForm.completedAt)
+                : null,
             description: maintenanceForm.description.trim(),
             repairNote: maintenanceForm.repairNote.trim() || null,
             status: maintenanceForm.status,

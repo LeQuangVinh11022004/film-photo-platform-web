@@ -40,6 +40,12 @@ export async function cancelProviderBooking(bookingId: string) {
 	return response.data;
 }
 
+export async function markProviderBookingNoShow(bookingId: string, staffNote?: string | null) {
+	await httpClient.patch(`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/no-show`, {
+		staffNote: staffNote?.trim() || null,
+	});
+}
+
 export async function listProviderBookingAllocations(bookingId: string) {
 	const response = await httpClient.get<ProviderBookingAllocation[]>(
 		`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/allocations`,
