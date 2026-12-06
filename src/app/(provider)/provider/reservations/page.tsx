@@ -1,65 +1,53 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import axios from "axios";
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, Eye, LogIn, LogOut, UserX } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import {
   cancelProviderBooking,
   checkInProviderBooking,
-  checkInProviderBookingSegment,
   checkOutProviderBooking,
-  checkOutProviderBookingSegment,
   getProviderBooking,
   listProviderBookingAllocations,
   listProviderBookings,
   markProviderBookingNoShow,
   reallocateProviderBookingSchedule,
-} from "@/features/reservation/api";
+} from "@/features/provider-reservation/api";
 import type {
   ProviderBooking,
   ProviderBookingAllocation,
   ProviderBookingCancellation,
-} from "@/features/reservation";
+  ReallocationSlotOption,
+} from "@/features/provider-reservation";
 import {
   listMyProviderSpaceAvailability,
   listMyProviderSpaces,
 } from "@/features/provider-space/api";
-import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
-  formatDisplayDate,
   formatDisplayDateTime,
   formatDisplayDateTimeRange,
-  formatUtcIsoWindowLocal,
   parseUtcIsoDate,
-  utcIsoToLocalParts,
 } from "@/shared/utils/scheduleTimezone";
 
-type ReallocationSlotOption = ProviderSpaceAvailability & {
-  spaceName: string;
-  spaceType: string;
-};
-
-function normalizeHHMMSS(value: string) {
-  const clean = value.slice(0, 8);
-  return clean.length === 5 ? `${clean}:00` : clean;
-}
-
-function slotCoversAllocation(slot: ProviderSpaceAvailability, alloc: ProviderBookingAllocation) {
-  const startLocal = utcIsoToLocalParts(alloc.startAt);
-  const endLocal = utcIsoToLocalParts(alloc.endAt);
-  const allocDate = startLocal?.date ?? alloc.startAt.slice(0, 10);
-  if (!allocDate || slot.availableDate !== allocDate) return false;
-  const allocStartTime = normalizeHHMMSS(startLocal?.timeWithSeconds ?? alloc.startAt.slice(11, 19));
-  const allocEndTime = normalizeHHMMSS(endLocal?.timeWithSeconds ?? alloc.endAt.slice(11, 19));
-  if (!allocStartTime || !allocEndTime) return true;
-  const slotStart = normalizeHHMMSS(slot.startTime);
-  const slotEnd = normalizeHHMMSS(slot.endTime);
-  return slotStart <= allocStartTime && slotEnd >= allocEndTime;
-}
+const ReservationDetailsModal = dynamic(
+  () =>
+    import("@/features/provider-reservation/components/ReservationDetailsModal").then(
+      (m) => m.ReservationDetailsModal,
+    ),
+  { ssr: false },
+);
+const ReservationNoShowModal = dynamic(
+  () =>
+    import("@/features/provider-reservation/components/ReservationNoShowModal").then(
+      (m) => m.ReservationNoShowModal,
+    ),
+  { ssr: false },
+);
 
 const pageSize = 5;
 const fetchPageSize = 100;
@@ -203,10 +191,6 @@ function formatCreatedAt(value: string) {
   return formatDisplayDateTime(value);
 }
 
-function formatAllocationWindow(startAt: string, endAt: string) {
-  return formatUtcIsoWindowLocal(startAt, endAt);
-}
-
 function errorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { message?: string } | undefined;
@@ -276,7 +260,10 @@ export default function ReservationsPage() {
   const [allocationsLoading, setAllocationsLoading] = useState(false);
   const [reallocatingId, setReallocatingId] = useState<string | null>(null);
   const [selectedSlotBySchedule, setSelectedSlotBySchedule] = useState<Record<string, string>>({});
-  const [noShowNote, setNoShowNote] = useState("");
+  const [rowActionBookingId, setRowActionBookingId] = useState<string | null>(null);
+  const [noShowTarget, setNoShowTarget] = useState<ProviderBooking | null>(null);
+  const [noShowError, setNoShowError] = useState("");
+  const [markingNoShow, setMarkingNoShow] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -302,6 +289,13 @@ export default function ReservationsPage() {
     });
     return () => { cancelled = true; };
   }, [reloadKey, status, revalidationVersion]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSortReferenceNowMs(Date.now());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function loadReallocationOptions(bookingDate: string): Promise<ReallocationSlotOption[]> {
     const spacesResult = await listMyProviderSpaces({ status: "ACTIVE", page: 1, pageSize: 100 });
@@ -335,7 +329,6 @@ export default function ReservationsPage() {
     setAllocations([]);
     setSpaceSlots([]);
     setSelectedSlotBySchedule({});
-    setNoShowNote("");
     setAllocationsLoading(true);
     try {
       const [booking, allocs] = await Promise.all([
@@ -389,34 +382,15 @@ export default function ReservationsPage() {
     }
   }
 
-  async function handleBookingAction(action: "check-in" | "check-out" | "cancel" | "no-show", scheduleId?: string) {
+  async function handleCancelSelectedBooking() {
     if (!selectedReservation) return;
-    const confirmation =
-      action === "cancel"
-        ? res.confirmCancel
-        : action === "no-show"
-          ? res.confirmNoShow
-          : action === "check-in"
-            ? res.confirmCheckIn
-            : res.confirmCheckOut;
-    if (!window.confirm(confirmation)) return;
+    if (!window.confirm(res.confirmCancel)) return;
     const bookingId = selectedReservation.bookingId;
     setSavingAction(true);
     setDecisionError("");
     setActionMessage("");
     try {
-      if (action === "cancel") {
-        setCancellation(await cancelProviderBooking(bookingId));
-      } else if (action === "no-show") {
-        await markProviderBookingNoShow(bookingId, noShowNote.trim() || null);
-        setNoShowNote("");
-      } else if (action === "check-in") {
-        if (scheduleId) await checkInProviderBookingSegment(bookingId, scheduleId);
-        else await checkInProviderBooking(bookingId);
-      } else {
-        if (scheduleId) await checkOutProviderBookingSegment(bookingId, scheduleId);
-        else await checkOutProviderBooking(bookingId);
-      }
+      setCancellation(await cancelProviderBooking(bookingId));
       setActionMessage(res.actionSucceeded);
       setActionNeedsRefresh(true);
       setReloadKey((key) => key + 1);
@@ -435,6 +409,44 @@ export default function ReservationsPage() {
       setDecisionError(errorMessage(requestError));
     } finally {
       setSavingAction(false);
+    }
+  }
+
+  async function handleRowCheckInOut(
+    reservation: ProviderBooking,
+    action: "check-in" | "check-out",
+  ) {
+    const confirmation =
+      action === "check-in" ? res.confirmCheckIn : res.confirmCheckOut;
+    if (!window.confirm(confirmation)) return;
+    setRowActionBookingId(reservation.bookingId);
+    setError("");
+    try {
+      if (action === "check-in") {
+        await checkInProviderBooking(reservation.bookingId);
+      } else {
+        await checkOutProviderBooking(reservation.bookingId);
+      }
+      setReloadKey((key) => key + 1);
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+    } finally {
+      setRowActionBookingId(null);
+    }
+  }
+
+  async function handleConfirmNoShow(note: string | null) {
+    if (!noShowTarget) return;
+    setMarkingNoShow(true);
+    setNoShowError("");
+    try {
+      await markProviderBookingNoShow(noShowTarget.bookingId, note);
+      setNoShowTarget(null);
+      setReloadKey((key) => key + 1);
+    } catch (requestError) {
+      setNoShowError(errorMessage(requestError));
+    } finally {
+      setMarkingNoShow(false);
     }
   }
 
@@ -597,12 +609,50 @@ export default function ReservationsPage() {
                 <th className="px-4 py-3">Schedule</th>
                 <th className="px-4 py-3">Total</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-5 py-3 text-right">Details</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eeeeea]">
               {loading && <tr><td colSpan={8} className="px-5 py-12 text-center text-sm text-[#777973]">Loading reservations…</td></tr>}
-              {!loading && paginatedReservations.map((reservation) => (
+              {!loading && paginatedReservations.map((reservation) => {
+                const normalizedStatus = reservation.status.toUpperCase();
+                const startMs = bookingSlotToUtcMs(
+                  reservation.bookingDate,
+                  reservation.startTime,
+                );
+                const rawEndMs = bookingSlotToUtcMs(
+                  reservation.bookingDate,
+                  reservation.endTime,
+                );
+                const endMs =
+                  rawEndMs != null && startMs != null && rawEndMs >= startMs
+                    ? rawEndMs
+                    : startMs;
+                const hasCheckedIn =
+                  Boolean(reservation.checkInAt) ||
+                  normalizedStatus === "IN_PROGRESS";
+                const hasCheckedOut =
+                  Boolean(reservation.checkOutAt) ||
+                  normalizedStatus === "COMPLETED";
+                const canCheckIn =
+                  normalizedStatus === "CONFIRMED" &&
+                  !hasCheckedIn &&
+                  startMs != null &&
+                  sortReferenceNowMs >= startMs &&
+                  (endMs == null || sortReferenceNowMs <= endMs);
+                const canCheckOut =
+                  (normalizedStatus === "CONFIRMED" ||
+                    normalizedStatus === "IN_PROGRESS") &&
+                  hasCheckedIn &&
+                  !hasCheckedOut;
+                const canMarkNoShow =
+                  normalizedStatus === "CONFIRMED" &&
+                  !hasCheckedIn &&
+                  endMs != null &&
+                  sortReferenceNowMs > endMs;
+                const isRowBusy = rowActionBookingId === reservation.bookingId;
+
+                return (
                 <tr
                   key={reservation.bookingId}
                   className="transition-colors hover:bg-[#fcfcfa]">
@@ -647,15 +697,63 @@ export default function ReservationsPage() {
                     </span>
                   </td>
                   <td className="px-5 py-3.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => void openReservation(reservation.bookingId)}
-                      className="text-sm font-semibold text-[#39724b] hover:underline">
-                      View
-                    </button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {canCheckIn && (
+                        <button
+                          type="button"
+                          disabled={isRowBusy}
+                          onClick={() =>
+                            void handleRowCheckInOut(reservation, "check-in")
+                          }
+                          title={res.checkIn}
+                          aria-label={`${res.checkIn} ${reservation.photographerName}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-md bg-[#39724b] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:opacity-50">
+                          <LogIn size={13} />
+                          <span>{res.checkIn}</span>
+                        </button>
+                      )}
+                      {canCheckOut && (
+                        <button
+                          type="button"
+                          disabled={isRowBusy}
+                          onClick={() =>
+                            void handleRowCheckInOut(reservation, "check-out")
+                          }
+                          title={res.checkOut}
+                          aria-label={`${res.checkOut} ${reservation.photographerName}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-[#39724b] bg-[#eef7ef] px-2.5 text-xs font-semibold text-[#2f603e] transition-colors hover:bg-[#dfeee1] disabled:opacity-50">
+                          <LogOut size={13} />
+                          <span>{res.checkOut}</span>
+                        </button>
+                      )}
+                      {canMarkNoShow && (
+                        <button
+                          type="button"
+                          disabled={isRowBusy}
+                          onClick={() => {
+                            setNoShowError("");
+                            setNoShowTarget(reservation);
+                          }}
+                          title={res.markNoShow}
+                          aria-label={`${res.markNoShow} ${reservation.photographerName}`}
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-2.5 text-xs font-semibold text-[#a34d42] transition-colors hover:bg-[#f5dfdb] disabled:opacity-50">
+                          <UserX size={13} />
+                          <span>{res.markNoShow}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void openReservation(reservation.bookingId)}
+                        title="View details"
+                        aria-label={`View booking ${reservation.bookingId}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]">
+                        <Eye size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
               {!loading && paginatedReservations.length === 0 && (
                 <tr>
                   <td
@@ -672,242 +770,47 @@ export default function ReservationsPage() {
       </section>
 
       {selectedReservation && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171815]/35 p-4"
-          onClick={() => { if (!savingAction) setSelectedReservation(null); }}>
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reservation-detail-title"
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
-            onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
-                  {selectedReservation.bookingId}
-                </p>
-                <h2
-                  id="reservation-detail-title"
-                  className="mt-1 text-xl font-semibold text-[#20221f]">
-                  {selectedReservation.photographerName}
-                </h2>
-              </div>
-              <button
-                type="button"
-                disabled={savingAction}
-                onClick={() => setSelectedReservation(null)}
-                aria-label="Close reservation details"
-                className="rounded-md px-2 py-1 text-lg text-[#777973] hover:bg-[#f0f0ec]">
-                ×
-              </button>
-            </div>
-            <dl className="mt-6 divide-y divide-[#eeeeea] text-sm">
-              {[
-                // ["Photographer ID", selectedReservation.photographerId],
-                [
-                  "Package",
-                  selectedReservation.packageName || "—",
-                ],
-                [
-                  "Space",
-                  `${selectedReservation.spaceName}`,
-                ],
-                // ["Equipment ID", selectedReservation.equipmentId],
-                ["Booking date", formatDisplayDate(selectedReservation.bookingDate)],
-                ["Start time", displayTime(selectedReservation.startTime)],
-                ["End time", displayTime(selectedReservation.endTime)],
-                ["Total amount", formatMoney(selectedReservation.totalAmount)],
-                ...(selectedReservation.depositAmount != null && selectedReservation.depositAmount > 0
-                  ? [[
-                      "Deposit",
-                      `${formatMoney(selectedReservation.depositAmount)}${selectedReservation.depositStatus ? ` (${statusLabel(selectedReservation.depositStatus)})` : ""}`,
-                    ]]
-                  : []),
-                ["Status", statusLabel(selectedReservation.status)],
-                ["Session status", statusLabel(selectedReservation.sessionStatus || "NOT_STARTED")],
-                ["Created at", formatCreatedAt(selectedReservation.createdAt)],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#777973]">{label}</dt>
-                  <dd className="max-w-[65%] text-right font-medium text-[#343630]">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {selectedReservation.equipment.length > 0 && <div className="mt-4"><h3 className="text-sm font-semibold text-[#343630]">Equipment</h3><ul className="mt-2 space-y-1 text-sm text-[#686a64]">{selectedReservation.equipment.map((item) => <li key={item.equipmentId}>{item.name} × {item.quantity}</li>)}</ul></div>}
-            {selectedReservation.chemicals && selectedReservation.chemicals.length > 0 && (
-              <div className="mt-4">
-                <h3 className="text-sm font-semibold text-[#343630]">Chemicals</h3>
-                <ul className="mt-2 space-y-1 text-sm text-[#686a64]">
-                  {selectedReservation.chemicals.map((chem) => (
-                    <li key={chem.chemicalId}>
-                      {chem.name} × {chem.quantity} {chem.stockUnit}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+        <ReservationDetailsModal
+          reservation={selectedReservation}
+          allocations={allocations}
+          allocationsLoading={allocationsLoading}
+          spaceSlots={spaceSlots}
+          selectedSlotBySchedule={selectedSlotBySchedule}
+          reallocatingId={reallocatingId}
+          savingAction={savingAction}
+          actionNeedsRefresh={actionNeedsRefresh}
+          actionMessage={actionMessage}
+          decisionError={decisionError}
+          cancellation={cancellation}
+          onSelectSlot={(scheduleId, availabilityId) =>
+            setSelectedSlotBySchedule((cur) => ({
+              ...cur,
+              [scheduleId]: availabilityId,
+            }))
+          }
+          onReallocate={(scheduleId) => void handleReallocate(scheduleId)}
+          onCancelBooking={() => void handleCancelSelectedBooking()}
+          onClose={() => {
+            setSelectedReservation(null);
+            setDecisionError("");
+          }}
+        />
+      )}
 
-            <div className="mt-5 border-t border-[#eeeeea] pt-4">
-              <h3 className="text-sm font-semibold text-[#343630]">
-                Resource Allocations ({allocations.length})
-              </h3>
-              {allocationsLoading ? (
-                <p className="mt-2 text-xs text-[#777973]">Loading allocations…</p>
-              ) : allocations.length === 0 ? (
-                <p className="mt-2 text-xs text-[#777973]">
-                  No resource schedule allocations recorded for this booking yet.
-                </p>
-              ) : (
-                <ul className="mt-2.5 space-y-2.5">
-                  {allocations.map((alloc) => {
-                    const allocType = alloc.resourceType.toUpperCase();
-                    const isSpaceResource = ["STUDIO", "DARKROOM"].includes(allocType);
-                    const availableSlots = isSpaceResource
-                      ? spaceSlots.filter(
-                          (slot) =>
-                            slot.status.toUpperCase() === "AVAILABLE" &&
-                            slot.spaceType === allocType &&
-                            slot.availabilityId !== alloc.availabilityId &&
-                            slot.spaceId !== alloc.resourceId &&
-                            slotCoversAllocation(slot, alloc),
-                        )
-                      : [];
-                    return (
-                      <li
-                        key={alloc.scheduleId}
-                        className="rounded-md border border-[#e0e0da] bg-[#f8f8f5] p-3 text-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="rounded bg-[#e5f0e8] px-1.5 py-0.5 font-semibold text-[#39724b]">
-                              {alloc.resourceType}
-                            </span>{" "}
-                            <span className="font-semibold text-[#20221f]">
-                              {alloc.resourceName}
-                            </span>{" "}
-                            <span className="text-[#686a64]">× {alloc.quantity}</span>
-                          </div>
-                          <span className="font-semibold text-[#343630]">
-                            {statusLabel(alloc.status)}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[#686a64]">
-                          {formatAllocationWindow(alloc.startAt, alloc.endAt)}
-                        </p>
-                        {(alloc.checkInAt || alloc.checkOutAt) && (
-                          <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] text-[#39724b]">
-                            {alloc.checkInAt && (
-                              <span>Check-in: {formatCreatedAt(alloc.checkInAt)}</span>
-                            )}
-                            {alloc.checkOutAt && (
-                              <span>Check-out: {formatCreatedAt(alloc.checkOutAt)}</span>
-                            )}
-                          </div>
-                        )}
-                        {isSpaceResource && selectedReservation.status.toUpperCase() === "CONFIRMED" && availableSlots.length > 0 && (
-                          <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <select
-                              value={selectedSlotBySchedule[alloc.scheduleId] ?? ""}
-                              onChange={(event) =>
-                                setSelectedSlotBySchedule((cur) => ({
-                                  ...cur,
-                                  [alloc.scheduleId]: event.target.value,
-                                }))
-                              }
-                              aria-label="Select availability slot to reallocate"
-                              className="h-8 flex-1 rounded border border-[#d8d8d1] bg-white px-2 text-xs text-[#343630]">
-                              <option value="">Select another {allocType.toLowerCase()} covering this time…</option>
-                              {availableSlots.map((slot) => (
-                                <option
-                                  key={slot.availabilityId}
-                                  value={slot.availabilityId}>
-                                  {slot.spaceName} · {formatDisplayDate(slot.availableDate)}, {displayTime(slot.startTime)} -{" "}
-                                  {displayTime(slot.endTime)}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              disabled={
-                                !selectedSlotBySchedule[alloc.scheduleId] ||
-                                reallocatingId !== null || savingAction || actionNeedsRefresh
-                              }
-                              onClick={() => void handleReallocate(alloc.scheduleId)}
-                              className="h-8 rounded bg-[#39724b] px-3 text-xs font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
-                              {reallocatingId === alloc.scheduleId
-                                ? "Reallocating…"
-                                : "Reallocate"}
-                            </button>
-                          </div>
-                        )}
-                        {alloc.canCheckInOut && (
-                          <div className="mt-2 flex gap-2">
-                            {alloc.status.toUpperCase() === "CONFIRMED" && !alloc.checkInAt &&
-                              ["CONFIRMED", "IN_PROGRESS"].includes(selectedReservation.status.toUpperCase()) && (
-                              <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                                onClick={() => void handleBookingAction("check-in", allocations.filter((item) => item.canCheckInOut).length === 1 ? undefined : alloc.scheduleId)}
-                                className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
-                                {res.checkIn}
-                              </button>
-                            )}
-                            {alloc.status.toUpperCase() === "IN_PROGRESS" && alloc.checkInAt && !alloc.checkOutAt && (
-                              <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                                onClick={() => void handleBookingAction("check-out", allocations.filter((item) => item.canCheckInOut).length === 1 ? undefined : alloc.scheduleId)}
-                                className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
-                                {res.checkOut}
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-            {actionMessage && <p role="status" className="mt-4 rounded-md border border-[#c6dfcc] bg-[#eef7ef] px-3 py-2 text-sm text-[#39724b]">{actionMessage}</p>}
-            {cancellation && (
-              <dl className="mt-3 space-y-1 text-sm text-[#343630]">
-                <div className="flex justify-between gap-4"><dt>{res.refundStatus}</dt><dd>{cancellation.refundStatus || "—"}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{res.refundAmount}</dt><dd>{formatMoney(cancellation.refundAmount)}</dd></div>
-                <div className="flex justify-between gap-4"><dt>{res.packageUseRestored}</dt><dd>{cancellation.packageUseRestored ? res.yes : res.no}</dd></div>
-              </dl>
-            )}
-            {decisionError && <p role="alert" className="mt-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{decisionError}</p>}
-            {selectedReservation.status.toUpperCase() === "CONFIRMED" && selectedReservation.sessionStatus.toUpperCase() === "NOT_STARTED" && (
-              <div className="mt-5 border-t border-[#eeeeea] pt-4">
-                <h3 className="text-sm font-semibold text-[#343630]">{res.noShowTitle}</h3>
-                <p className="mt-1 text-xs text-[#777973]">{res.noShowHint}</p>
-                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    maxLength={1000}
-                    value={noShowNote}
-                    onChange={(event) => setNoShowNote(event.target.value)}
-                    placeholder={res.noShowNotePlaceholder}
-                    disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                    className={`${fieldClassName} flex-1`}
-                  />
-                  <button
-                    type="button"
-                    disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                    onClick={() => void handleBookingAction("no-show")}
-                    className="h-10 shrink-0 rounded-md bg-[#a34d42] px-4 text-sm font-semibold text-white hover:bg-[#8a3f36] disabled:opacity-50"
-                  >
-                    {savingAction ? res.markingNoShow : res.markNoShow}
-                  </button>
-                </div>
-              </div>
-            )}
-            <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#eeeeea] pt-4">
-              {["AWAITING_DEPOSIT", "CONFIRMED"].includes(selectedReservation.status.toUpperCase()) && selectedReservation.sessionStatus.toUpperCase() === "NOT_STARTED" && (
-                <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => void handleBookingAction("cancel")} className="h-9 rounded-md border border-[#e6c3bd] px-3 text-sm font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50">{res.cancelBooking}</button>
-              )}
-              <button type="button" disabled={savingAction} onClick={() => { setSelectedReservation(null); setDecisionError(""); }} className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36] disabled:opacity-50">Close</button>
-            </div>
-          </section>
-        </div>
+      {noShowTarget && (
+        <ReservationNoShowModal
+          key={`reservation-no-show-${noShowTarget.bookingId}`}
+          reservation={noShowTarget}
+          submitting={markingNoShow}
+          error={noShowError || undefined}
+          onClose={() => {
+            if (!markingNoShow) {
+              setNoShowTarget(null);
+              setNoShowError("");
+            }
+          }}
+          onConfirm={(note) => void handleConfirmNoShow(note)}
+        />
       )}
     </div>
   );
