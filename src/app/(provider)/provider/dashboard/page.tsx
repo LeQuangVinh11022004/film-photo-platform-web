@@ -20,8 +20,8 @@ import {
 } from "@/shared/utils/scheduleTimezone";
 import { clearApiCache } from "@/services/apiCache";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
-import { listProviderBookings } from "@/features/reservation/api";
-import type { ProviderBooking } from "@/features/reservation";
+import { listProviderBookings } from "@/features/provider-reservation/api";
+import type { ProviderBooking } from "@/features/provider-reservation";
 import { getMyProviderDashboard } from "@/features/provider-dashboard/api";
 import { listMyProviderMaintenance } from "@/features/provider-maintenance/api";
 import { listMyProviderChemicals } from "@/features/provider-chemical/api";

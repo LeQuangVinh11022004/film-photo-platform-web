@@ -18,3 +18,6 @@ export {
 	cancelProviderBooking,
 	markProviderBookingNoShow,
 } from "./api";
+export { ReservationDetailsModal } from "./components/ReservationDetailsModal";
+export type { ReallocationSlotOption } from "./components/ReservationDetailsModal";
+export { ReservationNoShowModal } from "./components/ReservationNoShowModal";

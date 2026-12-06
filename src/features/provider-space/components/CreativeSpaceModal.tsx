@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import type {
   ProviderSpace,
   ProviderSpaceConditionStatus,
   ProviderSpaceDetails,
   ProviderSpaceRequest,
 } from "@/features/provider-space";
+import {
+  OPERATING_DAYS,
+  formatOperatingHoursSummary,
+  parseOperatingHoursToRules,
+  serializeOperatingHoursRules,
+  type DayKey,
+  type OperatingHoursRule,
+} from "@/features/provider-space/operatingHours";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
@@ -113,9 +121,14 @@ export function CreativeSpaceModal({
     );
     const [address, setAddress] = useState(space?.address ?? "");
     const [capacity, setCapacity] = useState(space?.capacity == null ? "" : String(space.capacity));
-    const [hourlyRate, setHourlyRate] = useState(space?.hourlyRate == null ? "" : String(space.hourlyRate));
+    const [hourlyRate, setHourlyRate] = useState(
+        space?.hourlyRate == null ? "" : String(Math.round(space.hourlyRate)),
+    );
     const [description, setDescription] = useState(space?.description ?? "");
-    const [status, setStatus] = useState<ProviderSpaceRequest["status"]>(space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE");
+    const [customAmenityInput, setCustomAmenityInput] = useState("");
+    const [operatingRules, setOperatingRules] = useState<OperatingHoursRule[]>(() =>
+        parseOperatingHoursToRules(space?.details?.operatingHours),
+    );
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const [imageError, setImageError] = useState("");
     const [formError, setFormError] = useState("");
@@ -142,10 +155,9 @@ export function CreativeSpaceModal({
         const initialType = space?.type?.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO";
         const initialAddress = space?.address ?? "";
         const initialCapacity = space?.capacity == null ? "" : String(space.capacity);
-        const initialHourlyRate = space?.hourlyRate == null ? "" : String(space.hourlyRate);
+        const initialHourlyRate =
+            space?.hourlyRate == null ? "" : String(Math.round(space.hourlyRate));
         const initialDescription = space?.description ?? "";
-        const initialStatus: ProviderSpaceRequest["status"] =
-            space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE";
 
         if (
             name !== initialName ||
@@ -154,7 +166,7 @@ export function CreativeSpaceModal({
             capacity !== initialCapacity ||
             hourlyRate !== initialHourlyRate ||
             description !== initialDescription ||
-            status !== initialStatus ||
+            customAmenityInput.trim() !== "" ||
             imagePreviews.length > 0
         ) {
             return true;
@@ -174,7 +186,8 @@ export function CreativeSpaceModal({
             normalizeText(details.ventilationDetails) !== normalizeText(initialDetails?.ventilationDetails) ||
             normalizeText(details.acousticDetails) !== normalizeText(initialDetails?.acousticDetails) ||
             normalizeText(details.usagePolicies) !== normalizeText(initialDetails?.usagePolicies) ||
-            normalizeText(details.operatingHours) !== normalizeText(initialDetails?.operatingHours)
+            serializeOperatingHoursRules(operatingRules) !==
+                serializeOperatingHoursRules(parseOperatingHoursToRules(initialDetails?.operatingHours))
         ) {
             return true;
         }
@@ -189,7 +202,7 @@ export function CreativeSpaceModal({
         }
 
         return false;
-    }, [name, type, address, capacity, hourlyRate, description, status, imagePreviews.length, details, space]);
+    }, [name, type, address, capacity, hourlyRate, description, customAmenityInput, operatingRules, imagePreviews.length, details, space]);
 
     const handleBackdropClose = () => {
         if (submitting) return;
@@ -221,17 +234,93 @@ export function CreativeSpaceModal({
 
     const currentAmenitiesList = parseAmenities(details.amenities);
 
-    const handleAmenityToggle = (amenity: string) => {
+    const handleAddPresetAmenity = (amenity: string) => {
         setDetails((current) => {
             const existing = parseAmenities(current.amenities);
-            let updated: string[];
-            if (existing.includes(amenity)) {
-                updated = existing.filter((item) => item !== amenity);
-            } else {
-                updated = [...existing, amenity];
+            if (existing.some((item) => item.toLowerCase() === amenity.toLowerCase())) {
+                return current;
             }
-            return { ...current, amenities: updated };
+            return { ...current, amenities: [...existing, amenity] };
         });
+    };
+
+    const handleAddCustomAmenity = () => {
+        const trimmed = customAmenityInput.trim();
+        if (!trimmed) return;
+        setDetails((current) => {
+            const existing = parseAmenities(current.amenities);
+            if (existing.some((item) => item.toLowerCase() === trimmed.toLowerCase())) {
+                return current;
+            }
+            return { ...current, amenities: [...existing, trimmed] };
+        });
+        setCustomAmenityInput("");
+    };
+
+    const handleRemoveAmenity = (amenity: string) => {
+        setDetails((current) => {
+            const existing = parseAmenities(current.amenities);
+            return {
+                ...current,
+                amenities: existing.filter((item) => item !== amenity),
+            };
+        });
+    };
+
+    const handleAddOperatingRule = () => {
+        const usedDays = new Set<DayKey>(operatingRules.flatMap((r) => r.days));
+        const remainingDays = OPERATING_DAYS.map((d) => d.key).filter((k) => !usedDays.has(k));
+        setOperatingRules((current) => [
+            ...current,
+            {
+                id: `rule-${Date.now()}-${current.length}`,
+                days: remainingDays.length > 0 ? remainingDays : [],
+                startTime: "09:00",
+                endTime: "18:00",
+            },
+        ]);
+    };
+
+    const handleToggleRuleDay = (ruleId: string, day: DayKey) => {
+        setOperatingRules((current) =>
+            current.map((rule) => {
+                if (rule.id === ruleId) {
+                    const hasDay = rule.days.includes(day);
+                    return {
+                        ...rule,
+                        days: hasDay
+                            ? rule.days.filter((d) => d !== day)
+                            : [...rule.days, day],
+                    };
+                }
+                // Remove from other rules when assigning to this rule to avoid conflicts
+                const targetRule = current.find((r) => r.id === ruleId);
+                const isAddingToTarget = targetRule ? !targetRule.days.includes(day) : false;
+                if (isAddingToTarget && rule.days.includes(day)) {
+                    return {
+                        ...rule,
+                        days: rule.days.filter((d) => d !== day),
+                    };
+                }
+                return rule;
+            }),
+        );
+    };
+
+    const handleUpdateRuleTime = (
+        ruleId: string,
+        field: "startTime" | "endTime",
+        value: string,
+    ) => {
+        setOperatingRules((current) =>
+            current.map((rule) =>
+                rule.id === ruleId ? { ...rule, [field]: value } : rule,
+            ),
+        );
+    };
+
+    const handleRemoveOperatingRule = (ruleId: string) => {
+        setOperatingRules((current) => current.filter((rule) => rule.id !== ruleId));
     };
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -242,15 +331,36 @@ export function CreativeSpaceModal({
         addError(errors, "name", requiredText(name, "Space name", { min: 2, max: 200 }));
         addError(errors, "address", requiredText(address, "Address", { min: 5, max: 500 }));
         addError(errors, "capacity", numberError(capacity, "Capacity", { required: true, min: 1, max: 2147483647, integer: true }));
-        addError(errors, "hourlyRate", numberError(hourlyRate, "Hourly rate", { required: true, min: 0, max: 9999999999.99 }));
+        addError(errors, "hourlyRate", numberError(hourlyRate, "Hourly rate", { required: true, min: 0, max: 9999999999, integer: true }));
+        if (!errors.hourlyRate && hourlyRate !== "") {
+            const numericRate = Number(hourlyRate);
+            if (numericRate > 0 && numericRate % 1000 !== 0) {
+                addError(
+                    errors,
+                    "hourlyRate",
+                    "Hourly rate must be a multiple of 1,000 VND (e.g. 1000, 23000, 450000).",
+                );
+            }
+        }
         addError(errors, "type", ["STUDIO", "DARKROOM"].includes(type) ? "" : "Select a valid space type.");
-        addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
         addError(errors, "description", optionalText(description, "Description", 4000));
         for (const field of ["lengthM", "widthM", "heightM"] as const) {
             addError(errors, field, numberError(details[field] ?? "", field.replace("M", " (m)"), { required: true, min: 0.01, max: 999999.99 }));
         }
         addError(errors, "artisticStyle", optionalText(details.artisticStyle, "Artistic style", 255));
         addError(errors, "supportedProcesses", optionalText(details.supportedProcesses, "Supported processes", 500));
+        const hasInvalidOperatingRule = operatingRules.some(
+            (rule) =>
+                rule.days.length > 0 &&
+                (!rule.startTime || !rule.endTime || rule.endTime <= rule.startTime),
+        );
+        if (hasInvalidOperatingRule) {
+            addError(
+                errors,
+                "operatingHours",
+                "Each operating hours rule must have an end time later than its start time.",
+            );
+        }
         if (imageError) addError(errors, "images", imageError);
 
         const validationError = validationMessage(errors);
@@ -261,6 +371,7 @@ export function CreativeSpaceModal({
 
         const preservedCondition = (space?.conditionStatus?.toUpperCase() ||
             "GOOD") as ProviderSpaceConditionStatus;
+        const serializedOperatingHours = serializeOperatingHoursRules(operatingRules);
 
         onSubmit({
             name: name.trim(),
@@ -271,14 +382,17 @@ export function CreativeSpaceModal({
             hourlyRate: hourlyRate === "" ? null : Number(hourlyRate),
             status: isEditMode
                 ? (space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE")
-                : status,
+                : "ACTIVE",
             ...(isEditMode
                 ? {
                       conditionStatus: preservedCondition,
                       statusNote: space?.statusNote ?? null,
                   }
                 : {}),
-            details,
+            details: {
+                ...details,
+                operatingHours: serializedOperatingHours,
+            },
         }, imagePreviews.map((item) => item.file));
     };
 
@@ -331,6 +445,9 @@ export function CreativeSpaceModal({
     };
 
     const availableAmenities = isDarkroom ? DARKROOM_AMENITIES : STUDIO_AMENITIES;
+    const operatingHoursPreview = formatOperatingHoursSummary(
+        serializeOperatingHoursRules(operatingRules),
+    );
 
     const hasExistingImages = isEditMode && Boolean(space?.images && space.images.length > 0);
 
@@ -438,8 +555,8 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        {/* Row 3: Capacity / Hourly rate (/ Status on create) */}
-                        <div className={isEditMode ? "sm:col-span-6" : "sm:col-span-4"}>
+                        {/* Row 3: Capacity / Hourly rate */}
+                        <div className="sm:col-span-6">
                             <label
                                 htmlFor="space-capacity"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -458,7 +575,7 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
-                        <div className={isEditMode ? "sm:col-span-6" : "sm:col-span-4"}>
+                        <div className="sm:col-span-6">
                             <label
                                 htmlFor="space-hourly-rate"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
@@ -467,30 +584,19 @@ export function CreativeSpaceModal({
 
                             <input
                                 id="space-hourly-rate"
-                                type="number"
-                                min={0}
-                                step={1000}
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 value={hourlyRate}
-                                onChange={(event) => setHourlyRate(event.target.value)}
+                                onChange={(event) => {
+                                    const digitsOnly = event.target.value.replace(/\D/g, "");
+                                    setHourlyRate(digitsOnly);
+                                }}
                                 placeholder="e.g. 250000"
                                 className={inputClassName}
                                 required
                             />
                         </div>
-
-                        {!isEditMode && (
-                            <div className="sm:col-span-4">
-                                <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
-                                <select
-                                    id="space-status"
-                                    value={status}
-                                    onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])}
-                                    className={inputClassName}>
-                                    <option value="INACTIVE">Inactive</option>
-                                    <option value="ACTIVE">Active</option>
-                                </select>
-                            </div>
-                        )}
 
                         {/* Row 4: Image Adding */}
                         <div className="sm:col-span-12">
@@ -628,7 +734,7 @@ export function CreativeSpaceModal({
                             <fieldset className="mt-3.5 grid gap-3.5 sm:grid-cols-2">
 
                                 {!isDarkroom && (
-                                    <label className="grid gap-1.5 text-sm text-[#454741]">
+                                    <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-2">
                                         Artistic style
                                         <input
                                             maxLength={255}
@@ -640,7 +746,7 @@ export function CreativeSpaceModal({
                                 )}
 
                                 {isDarkroom && (
-                                    <label className="grid gap-1.5 text-sm text-[#454741]">
+                                    <label className="grid gap-1.5 text-sm text-[#454741] sm:col-span-2">
                                         Supported processes
                                         <input
                                             value={typeof details.supportedProcesses === "string" ? details.supportedProcesses : ""}
@@ -651,15 +757,108 @@ export function CreativeSpaceModal({
                                     </label>
                                 )}
 
-                                <label className="grid gap-1.5 text-sm text-[#454741]">
-                                    Operating hours
-                                    <input
-                                        value={typeof details.operatingHours === "string" ? details.operatingHours : JSON.stringify(details.operatingHours ?? "")}
-                                        onChange={(event) => setDetails((current) => ({ ...current, operatingHours: event.target.value }))}
-                                        className={inputClassName}
-                                        placeholder="e.g. Mon-Fri: 08:00 - 21:00"
-                                    />
-                                </label>
+                                {/* Schedule Rule Builder for Operating Hours */}
+                                <div className="grid gap-2 text-sm text-[#454741] sm:col-span-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-medium text-[#343630]">
+                                            Operating hours <span className="font-normal text-[#777973]">(by day group)</span>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={handleAddOperatingRule}
+                                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#39724b] bg-white px-2.5 text-xs font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0]">
+                                            <Plus size={13} />
+                                            Add schedule rule
+                                        </button>
+                                    </div>
+
+                                    {operatingRules.length === 0 ? (
+                                        <p className="rounded-md border border-dashed border-[#d8d8d1] bg-[#fafaf8] px-3 py-2.5 text-xs text-[#777973]">
+                                            No operating hours configured yet. Add a rule (e.g. Mon, Wed, Fri: 09:00 – 18:00) so Bulk Generate can create slots per day automatically.
+                                        </p>
+                                    ) : (
+                                        <div className="grid gap-2.5">
+                                            {operatingRules.map((rule) => (
+                                                <div
+                                                    key={rule.id}
+                                                    className="flex flex-col gap-2.5 rounded-md border border-[#e0e0da] bg-[#fafaf8] p-3">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="flex flex-wrap gap-1.5">
+                                                            {OPERATING_DAYS.map((day) => {
+                                                                const selected = rule.days.includes(day.key);
+                                                                const assignedElsewhere =
+                                                                    !selected &&
+                                                                    operatingRules.some(
+                                                                        (other) =>
+                                                                            other.id !== rule.id &&
+                                                                            other.days.includes(day.key),
+                                                                    );
+                                                                return (
+                                                                    <button
+                                                                        key={day.key}
+                                                                        type="button"
+                                                                        onClick={() => handleToggleRuleDay(rule.id, day.key)}
+                                                                        title={
+                                                                            assignedElsewhere
+                                                                                ? `Assigned to another rule — click to move ${day.short} here`
+                                                                                : `Toggle ${day.short}`
+                                                                        }
+                                                                        className={`h-7 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
+                                                                            selected
+                                                                                ? "border-[#39724b] bg-[#39724b] text-white"
+                                                                                : assignedElsewhere
+                                                                                  ? "border-dashed border-[#cfd2c8] bg-white/60 text-[#9a9c95] hover:border-[#39724b] hover:text-[#343630]"
+                                                                                  : "border-[#d8d8d1] bg-white text-[#454741] hover:border-[#39724b] hover:bg-[#eef5f0]"
+                                                                        }`}>
+                                                                        {day.short}
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveOperatingRule(rule.id)}
+                                                            aria-label="Remove schedule rule"
+                                                            title="Remove rule"
+                                                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]">
+                                                            <Trash2 size={14} />
+                                                        </button>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-2.5 sm:max-w-xs">
+                                                        <label className="grid gap-1 text-xs font-medium text-[#555750]">
+                                                            Open
+                                                            <input
+                                                                type="time"
+                                                                value={rule.startTime}
+                                                                onChange={(event) =>
+                                                                    handleUpdateRuleTime(rule.id, "startTime", event.target.value)
+                                                                }
+                                                                className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                                                            />
+                                                        </label>
+                                                        <label className="grid gap-1 text-xs font-medium text-[#555750]">
+                                                            Close
+                                                            <input
+                                                                type="time"
+                                                                value={rule.endTime}
+                                                                onChange={(event) =>
+                                                                    handleUpdateRuleTime(rule.id, "endTime", event.target.value)
+                                                                }
+                                                                className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {operatingHoursPreview && (
+                                        <p className="text-xs text-[#555750]">
+                                            Summary: <span className="font-medium text-[#20221f]">{operatingHoursPreview}</span>
+                                        </p>
+                                    )}
+                                </div>
 
                                 {(['lightingConditions', 'ventilationDetails', 'acousticDetails', 'usagePolicies'] as const).map((field) => (
                                     <label key={field} className="grid gap-1.5 text-sm text-[#454741]">
@@ -673,24 +872,67 @@ export function CreativeSpaceModal({
                                     </label>
                                 ))}
 
-                                <div className="grid gap-1.5 text-sm text-[#454741] sm:col-span-2">
+                                <div className="grid gap-2 text-sm text-[#454741] sm:col-span-2">
                                     <span className="font-medium text-[#343630]">Amenities</span>
-                                    <div className="mt-1 grid grid-cols-1 gap-2 rounded-md border border-[#d8d8d1] bg-[#fafaf8] p-3 sm:grid-cols-2">
+                                    <div className="flex flex-wrap gap-1.5">
                                         {availableAmenities.map((amenity) => {
-                                            const isChecked = currentAmenitiesList.includes(amenity);
+                                            const alreadyAdded = currentAmenitiesList.some(
+                                                (item) => item.toLowerCase() === amenity.toLowerCase(),
+                                            );
                                             return (
-                                                <label key={amenity} className="flex cursor-pointer items-center gap-2 text-xs text-[#343630]">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={isChecked}
-                                                        onChange={() => handleAmenityToggle(amenity)}
-                                                        className="h-4 w-4 rounded border-[#d8d8d1] text-[#39724b] focus:ring-[#39724b]/15"
-                                                    />
-                                                    {amenity}
-                                                </label>
+                                                <button
+                                                    key={amenity}
+                                                    type="button"
+                                                    disabled={alreadyAdded}
+                                                    onClick={() => handleAddPresetAmenity(amenity)}
+                                                    className="rounded-full border border-[#d8d8d1] bg-[#fafaf8] px-2.5 py-1 text-xs font-medium text-[#454741] transition-colors hover:border-[#39724b] hover:bg-[#eef5f0] hover:text-[#2f603e] disabled:cursor-not-allowed disabled:opacity-45">
+                                                    + {amenity}
+                                                </button>
                                             );
                                         })}
                                     </div>
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            maxLength={100}
+                                            value={customAmenityInput}
+                                            onChange={(event) => setCustomAmenityInput(event.target.value)}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") {
+                                                    event.preventDefault();
+                                                    handleAddCustomAmenity();
+                                                }
+                                            }}
+                                            placeholder="Add custom amenity (e.g. Freight Elevator, Coffee Bar)..."
+                                            className={inputClassName}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleAddCustomAmenity}
+                                            disabled={!customAmenityInput.trim()}
+                                            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3.5 text-xs font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0] disabled:cursor-not-allowed disabled:opacity-50">
+                                            <Plus size={14} />
+                                            Add
+                                        </button>
+                                    </div>
+                                    {currentAmenitiesList.length > 0 && (
+                                        <div className="flex flex-wrap gap-1.5 rounded-md border border-[#e8e8e2] bg-[#fafaf8] p-2.5">
+                                            {currentAmenitiesList.map((amenity) => (
+                                                <span
+                                                    key={amenity}
+                                                    className="inline-flex items-center gap-1.5 rounded-full border border-[#c6decb] bg-[#eef5f0] px-2.5 py-1 text-xs font-medium text-[#2f603e]">
+                                                    {amenity}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRemoveAmenity(amenity)}
+                                                        aria-label={`Remove ${amenity}`}
+                                                        className="rounded-full p-0.5 text-[#39724b] hover:bg-[#dcebe0]">
+                                                        <X size={12} />
+                                                    </button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </fieldset>
                         </details>
