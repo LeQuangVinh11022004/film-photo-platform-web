@@ -110,6 +110,8 @@ export function CreativeSpaceModal({
     const [hourlyRate, setHourlyRate] = useState(space?.hourlyRate == null ? "" : String(space.hourlyRate));
     const [description, setDescription] = useState(space?.description ?? "");
     const [status, setStatus] = useState<ProviderSpaceRequest["status"]>(space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE");
+    const [conditionStatus, setConditionStatus] = useState(space?.conditionStatus ?? "GOOD");
+    const [statusNote, setStatusNote] = useState(space?.statusNote ?? "");
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const [imageError, setImageError] = useState("");
     const [formError, setFormError] = useState("");
@@ -176,6 +178,11 @@ export function CreativeSpaceModal({
         addError(errors, "type", ["STUDIO", "DARKROOM"].includes(type) ? "" : "Select a valid space type.");
         addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
         addError(errors, "description", optionalText(description, "Description", 4000));
+        const validCondition = conditionStatus === "GOOD" || conditionStatus === "NEEDS_REPAIR" || conditionStatus === "DAMAGED" || conditionStatus === "UNDER_MAINTENANCE";
+        if (isEditMode) {
+            addError(errors, "conditionStatus", validCondition ? "" : "Select a valid condition.");
+            addError(errors, "statusNote", optionalText(statusNote, "Condition note", 1000));
+        }
         for (const field of ["lengthM", "widthM", "heightM"] as const) {
             addError(errors, field, numberError(details[field] ?? "", field.replace("M", " (m)"), { required: true, min: 0.01, max: 999999.99 }));
         }
@@ -188,7 +195,6 @@ export function CreativeSpaceModal({
             setFormError(validationError);
             return;
         }
-
         onSubmit({
             name: name.trim(),
             type: type.trim(),
@@ -198,6 +204,7 @@ export function CreativeSpaceModal({
             hourlyRate: hourlyRate === "" ? null : Number(hourlyRate),
             status,
             details,
+            ...(isEditMode && validCondition ? { conditionStatus, statusNote: statusNote.trim() } : {}),
         }, imagePreviews.map((item) => item.file));
     };
 
@@ -496,6 +503,21 @@ export function CreativeSpaceModal({
                                 <option value="ACTIVE">Active</option>
                             </select>
                         </div>
+                        {isEditMode && <>
+                            <div>
+                                <label htmlFor="space-condition" className="mb-1.5 block text-sm font-medium text-[#343630]">Condition</label>
+                                <select id="space-condition" value={conditionStatus} onChange={(event) => setConditionStatus(event.target.value)} className={inputClassName}>
+                                    <option value="GOOD">Good</option>
+                                    <option value="NEEDS_REPAIR">Needs repair</option>
+                                    <option value="DAMAGED">Damaged</option>
+                                    <option value="UNDER_MAINTENANCE">Under maintenance</option>
+                                </select>
+                                {conditionStatus !== "GOOD" && <p className="mt-1 text-xs text-[#777973]">The backend will set this space to inactive until its condition is good.</p>}
+                            </div>
+                            <label className="grid gap-1.5 text-sm font-medium text-[#343630]">Condition note
+                                <input maxLength={1000} value={statusNote} onChange={(event) => setStatusNote(event.target.value)} className={inputClassName} />
+                            </label>
+                        </>}
 
                         {/* Dimensions (always visible above Additional details) */}
                         <div className="grid gap-3.5 sm:col-span-2 lg:col-span-3 sm:grid-cols-3">

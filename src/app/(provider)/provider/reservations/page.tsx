@@ -6,9 +6,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import {
   cancelProviderBooking,
-  checkInProviderBooking,
   checkInProviderBookingSegment,
-  checkOutProviderBooking,
   checkOutProviderBookingSegment,
   getProviderBooking,
   listProviderBookingAllocations,
@@ -156,6 +154,7 @@ export default function ReservationsPage() {
   const [reallocatingId, setReallocatingId] = useState<string | null>(null);
   const [selectedSlotBySchedule, setSelectedSlotBySchedule] = useState<Record<string, string>>({});
   const [noShowNote, setNoShowNote] = useState("");
+  const selectedBookingId = selectedReservation?.bookingId;
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +180,15 @@ export default function ReservationsPage() {
     });
     return () => { cancelled = true; };
   }, [page, reloadKey, status, revalidationVersion]);
+
+  useEffect(() => {
+    if (!selectedBookingId || savingAction || reallocatingId !== null) return;
+    let cancelled = false;
+    listProviderBookingAllocations(selectedBookingId)
+      .then((items) => { if (!cancelled) setAllocations(items); })
+      .catch((requestError: unknown) => { if (!cancelled) setDecisionError(errorMessage(requestError)); });
+    return () => { cancelled = true; };
+  }, [selectedBookingId, revalidationVersion, savingAction, reallocatingId]);
 
   async function loadReallocationOptions(bookingDate: string): Promise<ReallocationSlotOption[]> {
     const spacesResult = await listMyProviderSpaces({ status: "ACTIVE", page: 1, pageSize: 100 });
@@ -290,11 +298,11 @@ export default function ReservationsPage() {
         await markProviderBookingNoShow(bookingId, noShowNote.trim() || null);
         setNoShowNote("");
       } else if (action === "check-in") {
-        if (scheduleId) await checkInProviderBookingSegment(bookingId, scheduleId);
-        else await checkInProviderBooking(bookingId);
+        if (!scheduleId) throw new Error("Missing schedule for check-in.");
+        await checkInProviderBookingSegment(bookingId, scheduleId);
       } else {
-        if (scheduleId) await checkOutProviderBookingSegment(bookingId, scheduleId);
-        else await checkOutProviderBooking(bookingId);
+        if (!scheduleId) throw new Error("Missing schedule for check-out.");
+        await checkOutProviderBookingSegment(bookingId, scheduleId);
       }
       setActionMessage(res.actionSucceeded);
       setActionNeedsRefresh(true);
@@ -677,19 +685,18 @@ export default function ReservationsPage() {
                             </button>
                           </div>
                         )}
-                        {alloc.canCheckInOut && (
+                        {(alloc.canCheckIn || alloc.canCheckOut) && (
                           <div className="mt-2 flex gap-2">
-                            {alloc.status.toUpperCase() === "CONFIRMED" && !alloc.checkInAt &&
-                              ["CONFIRMED", "IN_PROGRESS"].includes(selectedReservation.status.toUpperCase()) && (
+                            {alloc.canCheckIn && (
                               <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                                onClick={() => void handleBookingAction("check-in", allocations.filter((item) => item.canCheckInOut).length === 1 ? undefined : alloc.scheduleId)}
+                                onClick={() => void handleBookingAction("check-in", alloc.scheduleId)}
                                 className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
                                 {res.checkIn}
                               </button>
                             )}
-                            {alloc.status.toUpperCase() === "IN_PROGRESS" && alloc.checkInAt && !alloc.checkOutAt && (
+                            {alloc.canCheckOut && (
                               <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh}
-                                onClick={() => void handleBookingAction("check-out", allocations.filter((item) => item.canCheckInOut).length === 1 ? undefined : alloc.scheduleId)}
+                                onClick={() => void handleBookingAction("check-out", alloc.scheduleId)}
                                 className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
                                 {res.checkOut}
                               </button>

@@ -42,7 +42,7 @@ Admin and provider toolbars include a personal notification inbox, with unread c
 | | `/register-provider` | Provider business registration (`POST /api/auth/register/provider`) |
 | | `/forgot-password`, `/reset-password` | Explain that password recovery is not available in the current backend |
 | **Provider Workspace** | `/provider/dashboard` | Backend metrics and booking analytics (booking charts use at most the first 100 records) |
-| | `/provider/creative-spaces` | Studio & darkroom CRUD, URL & device image uploads, and single/bulk availability slot management (`AVAILABLE`, `BLOCKED`, `CLOSED`) (`/api/provider/spaces`, `/images`, `/images/upload`, `/availability`) |
+| | `/provider/creative-spaces` | Studio & darkroom CRUD and condition updates, URL & device image uploads, and single/bulk availability slot management (`AVAILABLE`, `BLOCKED`, `CLOSED`) (`/api/provider/spaces`, `/images`, `/images/upload`, `/availability`) |
 | | `/provider/equipment` | **3 tabs:**<br>1. **Equipment:** CRUD studio/darkroom gear, equipment image upload/delete (`/image`), and single/bulk availability management (`/api/provider/equipment`, `/{id}/availability`)<br>2. **Darkroom Chemicals:** CRUD consumables, chemical image upload/delete (`/image`), low-stock alerts, and stock movement adjustments (`/api/provider/chemicals`, `/stock-adjustments`)<br>3. **Maintenance Schedule:** CRUD maintenance logs for studios, darkrooms, and equipment (`/api/provider/maintenance`) |
 | | `/provider/packages` | **2 tabs:**<br>1. **Service Packages:** CRUD packages and attach/remove package items across `STUDIO`, `DARKROOM`, `EQUIPMENT`, `CHEMICAL`, and `SERVICE` (`/api/provider/service-packages`, `/{id}/items`)<br>2. **Standalone Services:** CRUD add-on services (`/api/provider/services`) |
 | | `/provider/reservations` | Reservation queue with equipment, chemicals & deposit details, segment check-in/check-out (`POST /check-in`, `POST /check-out`), booking cancellation with refund/package restoration summary (`POST /cancel`), resource schedule allocations, and space slot reallocation (`/api/provider/bookings`, `/{id}/allocations`, `/{id}/reallocate`) |
@@ -50,7 +50,7 @@ Admin and provider toolbars include a personal notification inbox, with unread c
 | **Administration** | `/admin/dashboard` | Platform-wide live metrics and operational summary (`GET /api/admin/dashboard`) |
 | | `/users` | User management CRUD and status toggle across `PHOTOGRAPHER`, `PROVIDER`, `EXPERT`, and `ADMIN` (`/api/admin/users`) |
 | | `/providers` | Provider account CRUD, profile inspection, and approval workflow (`APPROVED` / `REJECTED`) (`/api/admin/providers`) |
-| | `/spaces` | Creative space listing, creation, deletion and `ACTIVE` / `INACTIVE` status toggle (`/api/admin/spaces`). Editing is disabled until the admin API exposes the full details needed to preserve them. |
+| | `/spaces` | Creative space listing, creation, basic editing, deletion and `ACTIVE` / `INACTIVE` status toggle (`/api/admin/spaces`). Existing pricing, condition and extended details are preserved when editing. |
 | | `/transactions` | Platform booking & payment inspection and `No-Show` resolution (`PATCH /api/admin/bookings/{id}/no-show`) |
 | | `/settings`, `/settings/[section]` | Admin workspace preferences (`profile`, `account`, `appearance`); unsupported sections redirect to profile |
 | **Error Pages** | `/errors/401`, `/errors/403`, `/errors/404` | Dedicated `401 Unauthorized`, `403 Forbidden`, and `404 Not Found` status pages |

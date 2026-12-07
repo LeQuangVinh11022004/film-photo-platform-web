@@ -76,6 +76,8 @@ export type ProviderSpaceRequest = {
 	status: "ACTIVE" | "INACTIVE";
 	details?: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
+	conditionStatus?: "GOOD" | "NEEDS_REPAIR" | "DAMAGED" | "UNDER_MAINTENANCE";
+	statusNote?: string | null;
 };
 
 export type ListProviderSpacesParams = {

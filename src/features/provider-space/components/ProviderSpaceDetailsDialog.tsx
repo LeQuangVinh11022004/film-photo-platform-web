@@ -334,6 +334,8 @@ export function ProviderSpaceDetailsDialog({
                             ["Capacity", space.capacity == null ? "Not set" : `${space.capacity} people`],
                             ["Hourly rate", formattedHourlyRate],
                             ["Status", space.status],
+                            ["Condition", space.conditionStatus || "—"],
+                            ["Condition note", space.statusNote || "—"],
                         ].map(([label, value]) => (
                             <div key={label} className="border-b border-[#eeeeea] py-3">
                                 <dt className="text-xs text-[#777973]">{label}</dt>

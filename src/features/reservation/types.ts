@@ -81,6 +81,8 @@ export type ProviderBookingAllocation = {
 	quantity: number;
 	status: string;
 	canCheckInOut: boolean;
+	canCheckIn: boolean;
+	canCheckOut: boolean;
 	checkInAt: string | null;
 	checkOutAt: string | null;
 };
