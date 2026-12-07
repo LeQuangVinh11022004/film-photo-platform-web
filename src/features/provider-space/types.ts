@@ -49,6 +49,12 @@ export type ProviderSpaceAvailabilityRequest = {
 	price: number | null;
 };
 
+export type ProviderSpaceConditionStatus =
+	| "GOOD"
+	| "NEEDS_REPAIR"
+	| "DAMAGED"
+	| "UNDER_MAINTENANCE";
+
 export type ProviderSpace = {
 	spaceId: string;
 	providerId: string;
@@ -58,7 +64,7 @@ export type ProviderSpace = {
 	address: string;
 	capacity: number | null;
 	status: string;
-	conditionStatus?: string;
+	conditionStatus?: ProviderSpaceConditionStatus | string;
 	statusNote?: string | null;
 	createdAt: string | null;
 	updatedAt: string | null;
@@ -74,10 +80,10 @@ export type ProviderSpaceRequest = {
 	address: string;
 	capacity: number | null;
 	status: "ACTIVE" | "INACTIVE";
+	conditionStatus?: ProviderSpaceConditionStatus;
+	statusNote?: string | null;
 	details?: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
-	conditionStatus?: "GOOD" | "NEEDS_REPAIR" | "DAMAGED" | "UNDER_MAINTENANCE";
-	statusNote?: string | null;
 };
 
 export type ListProviderSpacesParams = {

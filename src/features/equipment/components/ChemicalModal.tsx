@@ -9,6 +9,7 @@ import type {
   ProviderChemicalRequest,
 } from "@/features/provider-chemical";
 import type { ProviderSpace } from "@/features/provider-space";
+import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
   addError,
@@ -107,8 +108,38 @@ export function ChemicalModal({
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [imageError, setImageError] = useState("");
   const [formError, setFormError] = useState("");
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+  const [initialValues] = useState<ChemicalFormValues>(() => ({ ...values }));
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const keepOpenOnSubmitRef = useRef(false);
+
+  const hasUnsavedChanges = useMemo(
+    () =>
+      selectedImageFile !== null ||
+      removeExistingImage ||
+      values.darkroomId !== initialValues.darkroomId ||
+      values.name !== initialValues.name ||
+      values.chemicalType !== initialValues.chemicalType ||
+      values.brand !== initialValues.brand ||
+      values.stockQuantity !== initialValues.stockQuantity ||
+      values.stockUnit !== initialValues.stockUnit ||
+      values.minimumStock !== initialValues.minimumStock ||
+      values.unitCost !== initialValues.unitCost ||
+      values.unitSellingPrice !== initialValues.unitSellingPrice ||
+      values.expiresOn !== initialValues.expiresOn ||
+      values.status !== initialValues.status ||
+      values.statusNote !== initialValues.statusNote,
+    [values, initialValues, selectedImageFile, removeExistingImage],
+  );
+
+  const handleBackdropClose = () => {
+    if (submitting) return;
+    if (hasUnsavedChanges) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    onClose();
+  };
 
   const previewUrl = useMemo(
     () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
@@ -207,16 +238,21 @@ export function ChemicalModal({
   }
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
-      onClick={onClose}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          handleBackdropClose();
+        }
+      }}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="chemical-modal-title"
         className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
-        onClick={(event) => event.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
@@ -456,5 +492,19 @@ export function ChemicalModal({
         </form>
       </section>
     </div>
+    {confirmDiscardOpen && (
+      <ConfirmDeleteDialog
+        title="Discard unsaved changes?"
+        description="All entered information in this form will be lost if you close this modal."
+        confirmLabel="Discard & close"
+        cancelLabel="Continue editing"
+        onCancel={() => setConfirmDiscardOpen(false)}
+        onConfirm={() => {
+          setConfirmDiscardOpen(false);
+          onClose();
+        }}
+      />
+    )}
+    </>
   );
 }

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 
-type UpcomingReservation = {
+export type UpcomingReservationStatus = "In progress" | "Confirmed" | "Pending";
+
+export type UpcomingReservation = {
 	id: string;
 	customer: string;
 	space: string;
-	date: string;
-	time: string;
-	status: "Confirmed" | "Pending";
+	schedule: string;
+	status: UpcomingReservationStatus;
+	isToday?: boolean;
 };
 
 type ProviderUpcomingReservationsProps = {
@@ -23,9 +25,16 @@ export function ProviderUpcomingReservations({
 	const u = messages.dashboard.upcoming;
 	const s = messages.dashboard.status;
 
-	const statusLabelMap: Record<string, string> = {
+	const statusLabelMap: Record<UpcomingReservationStatus, string> = {
+		"In progress": s.inProgress,
 		Confirmed: s.confirmed,
 		Pending: s.pending,
+	};
+
+	const statusBadgeClass = (status: UpcomingReservationStatus) => {
+		if (status === "In progress") return "bg-[#e3eff8] text-[#1e5c8a]";
+		if (status === "Confirmed") return "bg-[#e6f0e8] text-[#39724b]";
+		return "bg-[#f8edd9] text-[#9a6a20]";
 	};
 
 	return (
@@ -52,13 +61,13 @@ export function ProviderUpcomingReservations({
 			<div className="divide-y divide-[#eeeeea]">
 				{data.length === 0 && (
 					<p className="px-5 py-8 text-center text-sm text-[#777973] sm:px-6">
-						{u.description}
+						{u.empty}
 					</p>
 				)}
 				{data.map((reservation, index) => (
 					<div
 						key={`${reservation.id}-${index}`}
-						className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#fafbf8] sm:flex-row sm:items-center sm:px-6"
+						className="flex flex-col gap-2 px-5 py-4 transition-colors hover:bg-[#fafbf8] sm:flex-row sm:items-center sm:justify-between sm:px-6"
 					>
 						<div className="min-w-0 flex-1">
 							<div className="flex flex-wrap items-center gap-2">
@@ -67,32 +76,34 @@ export function ProviderUpcomingReservations({
 								</p>
 
 								<span
-									className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-										reservation.status === "Confirmed"
-											? "bg-[#e6f0e8] text-[#39724b]"
-											: "bg-[#f8edd9] text-[#9a6a20]"
-									}`}
+									className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(
+										reservation.status,
+									)}`}
 								>
 									{statusLabelMap[reservation.status] ?? reservation.status}
 								</span>
+
+								{reservation.isToday && (
+									<span className="rounded-full bg-[#edf2ee] px-2 py-0.5 text-[10px] font-semibold text-[#315f40]">
+										{u.today}
+									</span>
+								)}
 							</div>
 
 							<p className="mt-1 text-xs text-[#70736c]">
-								{reservation.space}
+								<span
+									className="font-mono text-[#858880]"
+									title={reservation.id}
+								>
+									#{reservation.id.slice(0, 8)}
+								</span>{" "}
+								· {reservation.space}
 							</p>
 						</div>
 
-						<div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-center">
-							<span className="text-xs font-medium text-[#20221f]">
-								{reservation.date === "Today"
-									? u.today
-									: reservation.date === "Tomorrow"
-									? u.tomorrow
-									: reservation.date}
-							</span>
-
-							<span className="text-[11px] text-[#858880]">
-								{reservation.time}
+						<div className="shrink-0 text-left sm:text-right">
+							<span className="whitespace-nowrap text-xs font-medium text-[#20221f]">
+								{reservation.schedule}
 							</span>
 						</div>
 					</div>

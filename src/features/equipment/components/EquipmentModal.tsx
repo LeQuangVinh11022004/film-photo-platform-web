@@ -11,6 +11,7 @@ import type {
   ProviderEquipmentUpdateRequest,
 } from "@/features/equipment";
 import type { ProviderSpace } from "@/features/provider-space";
+import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
   addError,
@@ -102,13 +103,6 @@ function serializeSpecs(rows: SpecRow[]): string | null {
   return Object.keys(obj).length > 0 ? JSON.stringify(obj) : null;
 }
 
-const conditionOptions: { value: ProviderEquipmentConditionStatus; label: string }[] = [
-  { value: "GOOD", label: "Good (GOOD)" },
-  { value: "NEEDS_REPAIR", label: "Needs Repair (NEEDS_REPAIR)" },
-  { value: "DAMAGED", label: "Damaged (DAMAGED)" },
-  { value: "UNDER_MAINTENANCE", label: "Under Maintenance (UNDER_MAINTENANCE)" },
-];
-
 export function EquipmentModal({
   open,
   mode,
@@ -145,20 +139,65 @@ export function EquipmentModal({
   const [rentalPrice, setRentalPrice] = useState(
     equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
   );
-  const [status, setStatus] = useState<ProviderEquipmentStatus>(
-    equipment?.status?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE",
-  );
-  const [conditionStatus, setConditionStatus] =
-    useState<ProviderEquipmentConditionStatus>(
-      (equipment?.conditionStatus?.toUpperCase() as ProviderEquipmentConditionStatus) ||
-        "GOOD",
-    );
-  const [statusNote, setStatusNote] = useState(equipment?.statusNote ?? "");
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
   const [imageError, setImageError] = useState("");
   const [formError, setFormError] = useState("");
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [initialSnapshot] = useState(() => ({
+    spaceId: equipment?.spaceId ?? spaces[0]?.spaceId ?? "",
+    name: equipment?.name ?? "",
+    category:
+      equipment?.category ?? (derivedSpaceType === "DARKROOM" ? "Enlarger" : "Camera"),
+    variant: equipment?.variant ?? "",
+    description: equipment?.description ?? "",
+    specsSignature: JSON.stringify(
+      parseInitialSpecs(equipment?.specificationsJson).map(({ key, value }) => ({ key, value })),
+    ),
+    quantityTotal: equipment ? String(equipment.quantityTotal) : "1",
+    rentalPrice: equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
+  }));
+
+  const hasUnsavedChanges = useMemo(() => {
+    const currentSpecsSignature = JSON.stringify(
+      specRows.map(({ key, value }) => ({ key, value })),
+    );
+    return (
+      spaceId !== initialSnapshot.spaceId ||
+      name !== initialSnapshot.name ||
+      category !== initialSnapshot.category ||
+      variant !== initialSnapshot.variant ||
+      description !== initialSnapshot.description ||
+      currentSpecsSignature !== initialSnapshot.specsSignature ||
+      quantityTotal !== initialSnapshot.quantityTotal ||
+      rentalPrice !== initialSnapshot.rentalPrice ||
+      selectedImageFile !== null ||
+      removeExistingImage
+    );
+  }, [
+    spaceId,
+    name,
+    category,
+    variant,
+    description,
+    specRows,
+    quantityTotal,
+    rentalPrice,
+    selectedImageFile,
+    removeExistingImage,
+    initialSnapshot,
+  ]);
+
+  const handleBackdropClose = () => {
+    if (submitting) return;
+    if (hasUnsavedChanges) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    onClose();
+  };
 
   const previewUrl = useMemo(
     () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
@@ -214,11 +253,8 @@ export function EquipmentModal({
     addError(errors, "category", requiredText(category, "Category", { min: 1, max: 100 }));
     addError(errors, "quantityTotal", numberError(quantityTotal, "Total quantity", { required: true, min: 1, max: 2147483647, integer: true }));
     addError(errors, "rentalPrice", numberError(rentalPrice, "Rental price", { required: true, min: 0, max: 9999999999.99 }));
-    addError(errors, "status", ["ACTIVE", "INACTIVE"].includes(status) ? "" : "Select a valid status.");
-    addError(errors, "conditionStatus", ["GOOD", "NEEDS_REPAIR", "DAMAGED", "UNDER_MAINTENANCE"].includes(conditionStatus) ? "" : "Select a valid condition status.");
     addError(errors, "variant", optionalText(variant, "Variant / model", 150));
     addError(errors, "description", optionalText(description, "Description", 1000));
-    addError(errors, "statusNote", optionalText(statusNote, "Status note", 1000));
     const hasIncompleteSpec = specRows.some((row) => (row.key.trim() !== "") !== (row.value.trim() !== ""));
     if (hasIncompleteSpec) {
       addError(errors, "specificationsJson", "Fill in both attribute and value for each specification row, or remove empty rows.");
@@ -250,12 +286,17 @@ export function EquipmentModal({
     };
 
     if (isEditMode) {
+      const preservedStatus: ProviderEquipmentStatus =
+        equipment?.status?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      const preservedCondition: ProviderEquipmentConditionStatus =
+        ((equipment?.conditionStatus?.toUpperCase() as ProviderEquipmentConditionStatus) ||
+          "GOOD");
       onUpdate(
         {
           ...common,
-          status,
-          conditionStatus,
-          statusNote: statusNote.trim() || null,
+          status: preservedStatus,
+          conditionStatus: preservedCondition,
+          statusNote: equipment?.statusNote ?? null,
         },
         {
           imageFile: selectedImageFile,
@@ -276,15 +317,20 @@ export function EquipmentModal({
   };
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
-      onClick={onClose}>
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          handleBackdropClose();
+        }
+      }}>
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="equipment-modal-title"
         className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
-        onClick={(event) => event.stopPropagation()}>
+        onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
@@ -414,7 +460,7 @@ export function EquipmentModal({
             </label>
 
             <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-              Rental price (VND)
+              Rental price (VND/h)
               <input
                 type="number"
                 min={0}
@@ -427,54 +473,7 @@ export function EquipmentModal({
               />
             </label>
 
-            {isEditMode && (
-              <>
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-                  Status
-                  <select
-                    value={status}
-                    onChange={(event) =>
-                      setStatus(event.target.value as ProviderEquipmentStatus)
-                    }
-                    className={inputClassName}>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="INACTIVE">INACTIVE</option>
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630]">
-                  Condition status
-                  <select
-                    value={conditionStatus}
-                    onChange={(event) =>
-                      setConditionStatus(
-                        event.target.value as ProviderEquipmentConditionStatus,
-                      )
-                    }
-                    className={inputClassName}>
-                    {conditionOptions.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
-                  Status / Maintenance note (optional)
-                  <input
-                    type="text"
-                    maxLength={1000}
-                    value={statusNote}
-                    onChange={(event) => setStatusNote(event.target.value)}
-                    placeholder="Reason for status or condition change"
-                    className={inputClassName}
-                  />
-                </label>
-              </>
-            )}
-
-            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2">
+            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
               Description (optional)
               <textarea
                 rows={2}
@@ -647,5 +646,19 @@ export function EquipmentModal({
         </form>
       </section>
     </div>
+    {confirmDiscardOpen && (
+      <ConfirmDeleteDialog
+        title="Discard unsaved changes?"
+        description="All entered information in this form will be lost if you close this modal."
+        confirmLabel="Discard & close"
+        cancelLabel="Continue editing"
+        onCancel={() => setConfirmDiscardOpen(false)}
+        onConfirm={() => {
+          setConfirmDiscardOpen(false);
+          onClose();
+        }}
+      />
+    )}
+    </>
   );
 }

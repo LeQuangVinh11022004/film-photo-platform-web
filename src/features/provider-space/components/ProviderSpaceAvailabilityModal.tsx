@@ -22,10 +22,16 @@ import type {
     ProviderSpace,
     ProviderSpaceAvailability,
     ProviderSpaceAvailabilityRequest,
-    ProviderSpaceDetails,
 } from "../types";
 import {
+    dayOfWeekToShortLabel,
+    formatOperatingHoursSummary,
+    parseOperatingHoursToDaySchedule,
+    type DayScheduleMap,
+} from "../operatingHours";
+import {
     addDaysToDateString,
+    formatDisplayDate,
     getDateStringDayOfWeek,
 } from "@/shared/utils/scheduleTimezone";
 
@@ -42,10 +48,13 @@ type BulkAvailabilityConfig = {
     endDate: string;
     startTime: string;
     endTime: string;
+    slotSizingMode: "slotsPerDay" | "fixedDuration";
     slotsPerDay: number;
+    slotDurationMinutes: number;
     breakMinutes: number;
     roundToMinutes: number;
     status: ProviderSpaceAvailabilityRequest["status"];
+    usePerDayOperatingHours: boolean;
     skipNonOperatingDays: boolean;
     skipExistingSlots: boolean;
 };
@@ -99,6 +108,12 @@ function minutesToHHMM(totalMinutes: number): string {
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+function ceilToThousand(amount: number): number {
+    if (amount <= 0) return 0;
+    const normalized = Math.round(amount * 100) / 100;
+    return Math.ceil(normalized / 1000) * 1000;
+}
+
 function calculateSlotPrice(startTime: string, endTime: string, hourlyRate?: number | null): number | null {
     if (hourlyRate == null || !startTime || !endTime) return null;
 
@@ -109,117 +124,81 @@ function calculateSlotPrice(startTime: string, endTime: string, hourlyRate?: num
     const durationMinutes = endMinutes - startMinutes;
     if (durationMinutes <= 0) return null;
 
-    return Math.round((durationMinutes / 60) * hourlyRate);
+    return ceilToThousand((durationMinutes / 60) * hourlyRate);
 }
 
-function formatOperatingHours(hours?: unknown): string | null {
-    if (!hours) return null;
-    if (typeof hours === "string") {
-        const trimmed = hours.trim();
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            try {
-                return formatOperatingHours(JSON.parse(trimmed));
-            } catch {
-                return trimmed;
-            }
-        }
-        return trimmed || null;
-    }
-    if (typeof hours === "object") {
-        const items: string[] = [];
-        for (const [day, time] of Object.entries(hours as Record<string, unknown>)) {
-            if (!time) continue;
-            const dayLabel = day.charAt(0).toUpperCase() + day.slice(1);
-            if (typeof time === "string" || typeof time === "number") {
-                items.push(`${dayLabel}: ${time}`);
-            } else if (typeof time === "object") {
-                items.push(`${dayLabel}: ${JSON.stringify(time)}`);
-            }
-        }
-        return items.length ? items.join(" | ") : null;
-    }
-    return String(hours);
-}
+function buildSlotsForDayWindow(
+    dayStart: number,
+    dayEnd: number,
+    config: BulkAvailabilityConfig,
+    hourlyRate: number | null | undefined,
+): Array<{ startTime: string; endTime: string; price: number | null; minutes: number }> {
+    const result: Array<{ startTime: string; endTime: string; price: number | null; minutes: number }> = [];
+    if (dayEnd <= dayStart) return result;
 
-function parseOperatingHoursHint(raw?: ProviderSpaceDetails["operatingHours"]): {
-    startTime?: string;
-    endTime?: string;
-    allowedDays?: Set<number>;
-} {
-    if (!raw) return {};
-    const text =
-        typeof raw === "string"
-            ? raw.trim()
-            : Object.entries(raw)
-                  .filter(([, time]) => Boolean(time))
-                  .map(([day, time]) => `${day}: ${time}`)
-                  .join(" | ");
-
-    if (!text) return {};
-
-    const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*h?\s*[-–to]+\s*(\d{1,2})(?::(\d{2}))?\s*h?/i);
-    let startTime: string | undefined;
-    let endTime: string | undefined;
-    if (timeMatch) {
-        const sh = Number(timeMatch[1]);
-        const sm = Number(timeMatch[2] ?? 0);
-        const eh = Number(timeMatch[3]);
-        const em = Number(timeMatch[4] ?? 0);
-        if (sh < 24 && sm < 60 && eh <= 24 && em < 60) {
-            startTime = `${String(sh).padStart(2, "0")}:${String(sm).padStart(2, "0")}`;
-            endTime = `${String(eh).padStart(2, "0")}:${String(em).padStart(2, "0")}`;
+    if (config.slotSizingMode === "fixedDuration") {
+        const slotMinutes = config.slotDurationMinutes;
+        if (slotMinutes <= 0) return result;
+        const slotPrice = hourlyRate == null ? null : ceilToThousand((slotMinutes / 60) * hourlyRate);
+        let cursor = dayStart;
+        while (cursor + slotMinutes <= dayEnd) {
+            result.push({
+                startTime: minutesToHHMM(cursor),
+                endTime: minutesToHHMM(cursor + slotMinutes),
+                price: slotPrice,
+                minutes: slotMinutes,
+            });
+            cursor += slotMinutes + config.breakMinutes;
         }
+        return result;
     }
 
-    const dayMap: Record<string, number> = {
-        sun: 0,
-        mon: 1,
-        tue: 2,
-        wed: 3,
-        thu: 4,
-        fri: 5,
-        sat: 6,
-    };
-    let allowedDays: Set<number> | undefined;
-    const rangeMatch = text.match(/\b(mon|tue|wed|thu|fri|sat|sun)\s*[-–]\s*(mon|tue|wed|thu|fri|sat|sun)\b/i);
-    if (rangeMatch) {
-        const startDay = dayMap[rangeMatch[1].toLowerCase()];
-        const endDay = dayMap[rangeMatch[2].toLowerCase()];
-        if (startDay !== undefined && endDay !== undefined) {
-            allowedDays = new Set<number>();
-            let cur = startDay;
-            while (true) {
-                allowedDays.add(cur);
-                if (cur === endDay) break;
-                cur = (cur + 1) % 7;
-            }
-        }
-    }
+    const totalBreak = (config.slotsPerDay - 1) * config.breakMinutes;
+    const usableMinutes = dayEnd - dayStart - totalBreak;
+    if (usableMinutes <= 0) return result;
 
-    return { startTime, endTime, allowedDays };
+    let slotMinutes = Math.floor(usableMinutes / config.slotsPerDay);
+    if (config.roundToMinutes > 0) {
+        slotMinutes = Math.floor(slotMinutes / config.roundToMinutes) * config.roundToMinutes;
+    }
+    if (slotMinutes <= 0) return result;
+
+    const slotPrice = hourlyRate == null ? null : ceilToThousand((slotMinutes / 60) * hourlyRate);
+    for (let i = 0; i < config.slotsPerDay; i++) {
+        const slotStartMin = dayStart + i * (slotMinutes + config.breakMinutes);
+        const slotEndMin = slotStartMin + slotMinutes;
+        if (slotEndMin > dayEnd) break;
+        result.push({
+            startTime: minutesToHHMM(slotStartMin),
+            endTime: minutesToHHMM(slotEndMin),
+            price: slotPrice,
+            minutes: slotMinutes,
+        });
+    }
+    return result;
 }
 
 function buildBulkAvailabilitySlots(
     config: BulkAvailabilityConfig,
     hourlyRate: number | null | undefined,
-    allowedDays: Set<number> | undefined,
+    daySchedule: DayScheduleMap,
     existingSlotKeys: Set<string>,
 ): {
     slots: ProviderSpaceAvailabilityRequest[];
-    dailyTemplate: Array<{ startTime: string; endTime: string }>;
+    dayGroupPreviews: Array<{
+        daysLabel: string;
+        windowLabel: string;
+        slots: Array<{ startTime: string; endTime: string }>;
+    }>;
     matchedDaysCount: number;
     skippedDuplicatesCount: number;
-    slotMinutes: number;
-    slotPrice: number | null;
     error?: string;
 } {
     const emptyResult = {
         slots: [],
-        dailyTemplate: [],
+        dayGroupPreviews: [],
         matchedDaysCount: 0,
         skippedDuplicatesCount: 0,
-        slotMinutes: 0,
-        slotPrice: null,
     };
 
     if (!config.startDate || !config.endDate) {
@@ -228,99 +207,144 @@ function buildBulkAvailabilitySlots(
     if (config.endDate < config.startDate) {
         return { ...emptyResult, error: "End date must be on or after start date." };
     }
-    if (!Number.isInteger(config.slotsPerDay) || config.slotsPerDay < 1) {
-        return { ...emptyResult, error: "Slots per day must be at least 1." };
+    if (config.slotSizingMode === "slotsPerDay") {
+        if (!Number.isInteger(config.slotsPerDay) || config.slotsPerDay < 1) {
+            return { ...emptyResult, error: "Slots per day must be at least 1." };
+        }
+    } else if (!Number.isInteger(config.slotDurationMinutes) || config.slotDurationMinutes < 15) {
+        return { ...emptyResult, error: "Slot duration must be at least 15 minutes." };
     }
     if (config.breakMinutes < 0 || Number.isNaN(config.breakMinutes)) {
         return { ...emptyResult, error: "Break duration cannot be negative." };
     }
 
-    const dayStart = parseTimeToMinutes(config.startTime);
-    const dayEnd = parseTimeToMinutes(config.endTime);
-    if (dayStart == null || dayEnd == null || dayEnd <= dayStart) {
-        return { ...emptyResult, error: "End time must be later than start time." };
-    }
+    const hasSchedule = Object.keys(daySchedule).length > 0;
+    const usePerDay = config.usePerDayOperatingHours && hasSchedule;
 
-    const totalBreak = (config.slotsPerDay - 1) * config.breakMinutes;
-    const usableMinutes = dayEnd - dayStart - totalBreak;
-    if (usableMinutes <= 0) {
-        return { ...emptyResult, error: "Operating hours are too short for the requested slots and break duration." };
-    }
-
-    let slotMinutes = Math.floor(usableMinutes / config.slotsPerDay);
-    if (config.roundToMinutes > 0) {
-        slotMinutes = Math.floor(slotMinutes / config.roundToMinutes) * config.roundToMinutes;
-    }
-    if (slotMinutes <= 0) {
-        return { ...emptyResult, error: "Calculated slot duration is 0 minutes. Reduce slots per day or break time." };
-    }
-
-    const slotPrice = hourlyRate == null ? null : Math.round((slotMinutes / 60) * hourlyRate);
-
-    const dailyTemplate: Array<{ startTime: string; endTime: string }> = [];
-    for (let i = 0; i < config.slotsPerDay; i++) {
-        const slotStartMin = dayStart + i * (slotMinutes + config.breakMinutes);
-        const slotEndMin = slotStartMin + slotMinutes;
-        if (slotEndMin > dayEnd) break;
-        dailyTemplate.push({
-            startTime: minutesToHHMM(slotStartMin),
-            endTime: minutesToHHMM(slotEndMin),
-        });
+    if (!usePerDay) {
+        const manualStart = parseTimeToMinutes(config.startTime);
+        const manualEnd = parseTimeToMinutes(config.endTime);
+        if (manualStart == null || manualEnd == null || manualEnd <= manualStart) {
+            return { ...emptyResult, error: "End time must be later than start time." };
+        }
+        const sample = buildSlotsForDayWindow(manualStart, manualEnd, config, hourlyRate);
+        if (sample.length === 0) {
+            return {
+                ...emptyResult,
+                error: "Operating hours are too short for the requested slot configuration.",
+            };
+        }
     }
 
     const slots: ProviderSpaceAvailabilityRequest[] = [];
     let matchedDaysCount = 0;
     let skippedDuplicatesCount = 0;
 
-    let dateStr = config.startDate;
+    const previewGroups = new Map<
+        string,
+        { dayNums: Set<number>; windowLabel: string; slots: Array<{ startTime: string; endTime: string }> }
+    >();
 
+    let dateStr = config.startDate;
     while (dateStr <= config.endDate) {
         const dayOfWeek = getDateStringDayOfWeek(dateStr);
-        const isOperatingDay = dayOfWeek !== null &&
-            (!config.skipNonOperatingDays || !allowedDays || allowedDays.has(dayOfWeek));
+        if (dayOfWeek !== null) {
+            const scheduledWindow = daySchedule[dayOfWeek];
+            let activeStart: string | null = null;
+            let activeEnd: string | null = null;
 
-        if (isOperatingDay) {
-            matchedDaysCount += 1;
-
-            for (const template of dailyTemplate) {
-                const key = `${dateStr}|${template.startTime}|${template.endTime}`;
-                if (config.skipExistingSlots && existingSlotKeys.has(key)) {
-                    skippedDuplicatesCount += 1;
-                    continue;
+            if (usePerDay) {
+                if (scheduledWindow) {
+                    activeStart = scheduledWindow.startTime;
+                    activeEnd = scheduledWindow.endTime;
                 }
-                slots.push({
-                    availableDate: dateStr,
-                    startTime: template.startTime,
-                    endTime: template.endTime,
-                    status: config.status,
-                    price: slotPrice,
-                });
+            } else {
+                const isOperatingDay = !config.skipNonOperatingDays || !hasSchedule || Boolean(scheduledWindow);
+                if (isOperatingDay) {
+                    activeStart = config.startTime;
+                    activeEnd = config.endTime;
+                }
+            }
+
+            if (activeStart && activeEnd) {
+                const startMin = parseTimeToMinutes(activeStart);
+                const endMin = parseTimeToMinutes(activeEnd);
+                if (startMin != null && endMin != null && endMin > startMin) {
+                    const daySlots = buildSlotsForDayWindow(startMin, endMin, config, hourlyRate);
+                    if (daySlots.length > 0) {
+                        matchedDaysCount += 1;
+                        const windowLabel = `${activeStart} - ${activeEnd}`;
+                        const groupKey = `${windowLabel}|${daySlots.map((s) => `${s.startTime}-${s.endTime}`).join(",")}`;
+                        const existingGroup = previewGroups.get(groupKey);
+                        if (existingGroup) {
+                            existingGroup.dayNums.add(dayOfWeek);
+                        } else {
+                            previewGroups.set(groupKey, {
+                                dayNums: new Set([dayOfWeek]),
+                                windowLabel,
+                                slots: daySlots.map((s) => ({ startTime: s.startTime, endTime: s.endTime })),
+                            });
+                        }
+
+                        for (const slot of daySlots) {
+                            const key = `${dateStr}|${slot.startTime}|${slot.endTime}`;
+                            if (config.skipExistingSlots && existingSlotKeys.has(key)) {
+                                skippedDuplicatesCount += 1;
+                                continue;
+                            }
+                            slots.push({
+                                availableDate: dateStr,
+                                startTime: slot.startTime,
+                                endTime: slot.endTime,
+                                status: config.status,
+                                price: slot.price,
+                            });
+                        }
+                    }
+                }
             }
         }
-
         dateStr = addDaysToDateString(dateStr, 1);
     }
 
     if (matchedDaysCount === 0) {
-        return { ...emptyResult, error: "No operating days match the selected date range." };
+        return {
+            ...emptyResult,
+            error: "No operating days in the selected date range fit the requested slot configuration.",
+        };
     }
+
+    const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+    const dayGroupPreviews = [...previewGroups.values()].map((group) => ({
+        daysLabel: dayOrder
+            .filter((d) => group.dayNums.has(d))
+            .map(dayOfWeekToShortLabel)
+            .join(", "),
+        windowLabel: group.windowLabel,
+        slots: group.slots,
+    }));
 
     return {
         slots,
-        dailyTemplate,
+        dayGroupPreviews,
         matchedDaysCount,
         skippedDuplicatesCount,
-        slotMinutes,
-        slotPrice,
     };
 }
 
 export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props) {
     const revalidationVersion = useApiRevalidationVersion();
-    const operatingHint = useMemo(
-        () => parseOperatingHoursHint(space?.details?.operatingHours),
+    const daySchedule = useMemo(
+        () => parseOperatingHoursToDaySchedule(space?.details?.operatingHours),
         [space?.details?.operatingHours],
     );
+    const hasDaySchedule = Object.keys(daySchedule).length > 0;
+    const firstScheduledWindow = useMemo(() => {
+        for (const dow of [1, 2, 3, 4, 5, 6, 0]) {
+            if (daySchedule[dow]) return daySchedule[dow];
+        }
+        return undefined;
+    }, [daySchedule]);
 
     const [availability, setAvailability] = useState<ProviderSpaceAvailability[]>([]);
     const [loading, setLoading] = useState(true);
@@ -331,8 +355,8 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     const [formMode, setFormMode] = useState<AvailabilityFormMode>("single");
 
     const [form, setForm] = useState<ProviderSpaceAvailabilityRequest>(() => {
-        const startTime = operatingHint.startTime ?? blankAvailability.startTime;
-        const endTime = operatingHint.endTime ?? blankAvailability.endTime;
+        const startTime = firstScheduledWindow?.startTime ?? blankAvailability.startTime;
+        const endTime = firstScheduledWindow?.endTime ?? blankAvailability.endTime;
         return {
             ...blankAvailability,
             startTime,
@@ -344,12 +368,15 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     const [bulkConfig, setBulkConfig] = useState<BulkAvailabilityConfig>(() => ({
         startDate: "",
         endDate: "",
-        startTime: operatingHint.startTime ?? "09:00",
-        endTime: operatingHint.endTime ?? "17:00",
+        startTime: firstScheduledWindow?.startTime ?? "09:00",
+        endTime: firstScheduledWindow?.endTime ?? "17:00",
+        slotSizingMode: "fixedDuration",
         slotsPerDay: 2,
+        slotDurationMinutes: 120,
         breakMinutes: 30,
         roundToMinutes: 15,
         status: "AVAILABLE",
+        usePerDayOperatingHours: hasDaySchedule,
         skipNonOperatingDays: true,
         skipExistingSlots: true,
     }));
@@ -424,8 +451,8 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     }, [availability]);
 
     const bulkPreview = useMemo(
-        () => buildBulkAvailabilitySlots(bulkConfig, space?.hourlyRate, operatingHint.allowedDays, existingSlotKeys),
-        [bulkConfig, space?.hourlyRate, operatingHint.allowedDays, existingSlotKeys],
+        () => buildBulkAvailabilitySlots(bulkConfig, space?.hourlyRate, daySchedule, existingSlotKeys),
+        [bulkConfig, space?.hourlyRate, daySchedule, existingSlotKeys],
     );
 
     if (!isOpen || !space) return null;
@@ -433,7 +460,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     const currentSpace = space;
     const formattedHourlyRate =
         currentSpace.hourlyRate == null ? "Not set" : `${currentSpace.hourlyRate.toLocaleString("vi-VN")} VND/h`;
-    const formattedOperatingHours = formatOperatingHours(currentSpace.details?.operatingHours);
+    const formattedOperatingHours = formatOperatingHoursSummary(currentSpace.details?.operatingHours);
 
     function updateTimeRange(field: "startTime" | "endTime", value: string) {
         setForm((current) => {
@@ -470,8 +497,8 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     }
 
     function resetAvailabilityForm() {
-        const startTime = operatingHint.startTime ?? blankAvailability.startTime;
-        const endTime = operatingHint.endTime ?? blankAvailability.endTime;
+        const startTime = firstScheduledWindow?.startTime ?? blankAvailability.startTime;
+        const endTime = firstScheduledWindow?.endTime ?? blankAvailability.endTime;
         setForm({
             ...blankAvailability,
             startTime,
@@ -493,14 +520,19 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
             setError(validationError);
             return;
         }
+        const normalizedForm: ProviderSpaceAvailabilityRequest = {
+            ...form,
+            price: form.price == null ? null : ceilToThousand(form.price),
+        };
+        setForm(normalizedForm);
         setSaving(true);
         setError("");
         setNotice("");
         try {
             if (editingAvailabilityId) {
-                await updateMyProviderSpaceAvailability(currentSpace.spaceId, editingAvailabilityId, form);
+                await updateMyProviderSpaceAvailability(currentSpace.spaceId, editingAvailabilityId, normalizedForm);
             } else {
-                await createMyProviderSpaceAvailability(currentSpace.spaceId, form);
+                await createMyProviderSpaceAvailability(currentSpace.spaceId, normalizedForm);
             }
             resetAvailabilityForm();
             await reloadAvailability();
@@ -703,12 +735,12 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                             }`}
                                         >
                                             <td className="px-4 py-2.5 text-sm font-medium text-[#20221f]">
-                                                {item.availableDate}
+                                                {formatDisplayDate(item.availableDate)}
                                             </td>
                                             <td className="whitespace-nowrap px-4 py-2.5 text-sm text-[#454741]">
                                                 <span className="inline-flex items-center gap-1 font-mono text-xs">
                                                     <Clock size={12} className="text-[#777973]" />
-                                                    {displayTime(item.startTime)} – {displayTime(item.endTime)}
+                                                    {displayTime(item.startTime)} - {displayTime(item.endTime)}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-2.5 text-sm">
@@ -856,15 +888,25 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                 <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-3">
                                     Price (VND)
                                     <input
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
                                         placeholder="e.g. 500000"
                                         value={form.price ?? ""}
-                                        onChange={(event) =>
+                                        onChange={(event) => {
+                                            const digitsOnly = event.target.value.replace(/\D/g, "");
                                             setForm((current) => ({
                                                 ...current,
-                                                price: event.target.value === "" ? null : Number(event.target.value),
+                                                price: digitsOnly === "" ? null : Number(digitsOnly),
+                                            }));
+                                        }}
+                                        onBlur={() =>
+                                            setForm((current) => ({
+                                                ...current,
+                                                price:
+                                                    current.price == null
+                                                        ? null
+                                                        : ceilToThousand(current.price),
                                             }))
                                         }
                                         className={fieldClassName}
@@ -931,47 +973,106 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                     />
                                 </label>
 
+                                {hasDaySchedule && (
+                                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#2f603e] sm:col-span-2 lg:col-span-6">
+                                        <input
+                                            type="checkbox"
+                                            checked={bulkConfig.usePerDayOperatingHours}
+                                            onChange={(event) =>
+                                                setBulkConfig((current) => ({
+                                                    ...current,
+                                                    usePerDayOperatingHours: event.target.checked,
+                                                }))
+                                            }
+                                            className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
+                                        />
+                                        Use space operating hours per day ({formattedOperatingHours})
+                                    </label>
+                                )}
+
+                                {!(bulkConfig.usePerDayOperatingHours && hasDaySchedule) && (
+                                    <>
+                                        <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-3">
+                                            Daily open time
+                                            <input
+                                                type="time"
+                                                required
+                                                value={bulkConfig.startTime}
+                                                onChange={(event) =>
+                                                    setBulkConfig((current) => ({ ...current, startTime: event.target.value }))
+                                                }
+                                                className={fieldClassName}
+                                            />
+                                        </label>
+                                        <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-3">
+                                            Daily close time
+                                            <input
+                                                type="time"
+                                                required
+                                                value={bulkConfig.endTime}
+                                                onChange={(event) =>
+                                                    setBulkConfig((current) => ({ ...current, endTime: event.target.value }))
+                                                }
+                                                className={fieldClassName}
+                                            />
+                                        </label>
+                                    </>
+                                )}
+
                                 <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
-                                    Daily open time
-                                    <input
-                                        type="time"
-                                        required
-                                        value={bulkConfig.startTime}
-                                        onChange={(event) =>
-                                            setBulkConfig((current) => ({ ...current, startTime: event.target.value }))
-                                        }
-                                        className={fieldClassName}
-                                    />
-                                </label>
-                                <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
-                                    Daily close time
-                                    <input
-                                        type="time"
-                                        required
-                                        value={bulkConfig.endTime}
-                                        onChange={(event) =>
-                                            setBulkConfig((current) => ({ ...current, endTime: event.target.value }))
-                                        }
-                                        className={fieldClassName}
-                                    />
-                                </label>
-                                <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
-                                    Slots per day
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="24"
-                                        required
-                                        value={bulkConfig.slotsPerDay}
+                                    Slot sizing mode
+                                    <select
+                                        value={bulkConfig.slotSizingMode}
                                         onChange={(event) =>
                                             setBulkConfig((current) => ({
                                                 ...current,
-                                                slotsPerDay: Math.max(1, Number(event.target.value) || 1),
+                                                slotSizingMode: event.target.value as "slotsPerDay" | "fixedDuration",
                                             }))
                                         }
                                         className={fieldClassName}
-                                    />
+                                    >
+                                        <option value="fixedDuration">Fixed duration (min)</option>
+                                        <option value="slotsPerDay">Slots per day</option>
+                                    </select>
                                 </label>
+
+                                {bulkConfig.slotSizingMode === "fixedDuration" ? (
+                                    <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
+                                        Slot duration (min)
+                                        <input
+                                            type="number"
+                                            min="15"
+                                            step="15"
+                                            required
+                                            value={bulkConfig.slotDurationMinutes}
+                                            onChange={(event) =>
+                                                setBulkConfig((current) => ({
+                                                    ...current,
+                                                    slotDurationMinutes: Math.max(15, Number(event.target.value) || 60),
+                                                }))
+                                            }
+                                            className={fieldClassName}
+                                        />
+                                    </label>
+                                ) : (
+                                    <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
+                                        Slots per day
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="24"
+                                            required
+                                            value={bulkConfig.slotsPerDay}
+                                            onChange={(event) =>
+                                                setBulkConfig((current) => ({
+                                                    ...current,
+                                                    slotsPerDay: Math.max(1, Number(event.target.value) || 1),
+                                                }))
+                                            }
+                                            className={fieldClassName}
+                                        />
+                                    </label>
+                                )}
 
                                 <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
                                     Break between slots (min)
@@ -990,25 +1091,33 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                         className={fieldClassName}
                                     />
                                 </label>
-                                <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
-                                    Round slot duration
-                                    <select
-                                        value={bulkConfig.roundToMinutes}
-                                        onChange={(event) =>
-                                            setBulkConfig((current) => ({
-                                                ...current,
-                                                roundToMinutes: Number(event.target.value),
-                                            }))
-                                        }
-                                        className={fieldClassName}
-                                    >
-                                        <option value={0}>Exact minutes</option>
-                                        <option value={15}>Multiple of 15 min</option>
-                                        <option value={30}>Multiple of 30 min</option>
-                                        <option value={60}>Full hours (60 min)</option>
-                                    </select>
-                                </label>
-                                <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
+
+                                {bulkConfig.slotSizingMode === "slotsPerDay" && (
+                                    <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-3">
+                                        Round slot duration
+                                        <select
+                                            value={bulkConfig.roundToMinutes}
+                                            onChange={(event) =>
+                                                setBulkConfig((current) => ({
+                                                    ...current,
+                                                    roundToMinutes: Number(event.target.value),
+                                                }))
+                                            }
+                                            className={fieldClassName}
+                                        >
+                                            <option value={0}>Exact minutes</option>
+                                            <option value={15}>Multiple of 15 min</option>
+                                            <option value={30}>Multiple of 30 min</option>
+                                            <option value={60}>Full hours (60 min)</option>
+                                        </select>
+                                    </label>
+                                )}
+
+                                <label
+                                    className={`min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] ${
+                                        bulkConfig.slotSizingMode === "slotsPerDay" ? "lg:col-span-3" : "lg:col-span-6"
+                                    }`}
+                                >
                                     Default status
                                     <select
                                         value={bulkConfig.status}
@@ -1027,7 +1136,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                 </label>
 
                                 <div className="flex flex-wrap gap-4 text-xs text-[#454741] sm:col-span-2 lg:col-span-6">
-                                    {operatingHint.allowedDays && (
+                                    {hasDaySchedule && !bulkConfig.usePerDayOperatingHours && (
                                         <label className="inline-flex items-center gap-2">
                                             <input
                                                 type="checkbox"
@@ -1040,7 +1149,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                                 }
                                                 className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
                                             />
-                                            Follow operating days ({formattedOperatingHours})
+                                            Skip non-operating days
                                         </label>
                                     )}
                                     <label className="inline-flex items-center gap-2">
@@ -1063,7 +1172,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                     {bulkPreview.error ? (
                                         <p className="text-[#9c4339]">{bulkPreview.error}</p>
                                     ) : (
-                                        <div className="space-y-1.5">
+                                        <div className="space-y-2">
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <span className="font-semibold text-[#20221f]">
                                                     Preview: {bulkPreview.slots.length} new slot
@@ -1072,20 +1181,24 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                                     {bulkPreview.matchedDaysCount === 1 ? "" : "s"}
                                                 </span>
                                                 <span className="text-[#686a64]">
-                                                    {bulkPreview.slotMinutes} min/slot ·{" "}
-                                                    {bulkPreview.slotPrice == null
-                                                        ? "Price not set"
-                                                        : `${bulkPreview.slotPrice.toLocaleString("vi-VN")} VND/slot`}
+                                                    Rate: {formattedHourlyRate}
                                                 </span>
                                             </div>
-                                            <div className="flex flex-wrap gap-1.5 pt-1">
-                                                {bulkPreview.dailyTemplate.map((slot, index) => (
-                                                    <span
-                                                        key={index}
-                                                        className="rounded bg-[#f0f0ec] px-2 py-0.5 font-mono text-[11px] text-[#343630]"
-                                                    >
-                                                        Slot {index + 1}: {slot.startTime}–{slot.endTime}
-                                                    </span>
+                                            <div className="space-y-1.5 pt-1">
+                                                {bulkPreview.dayGroupPreviews.map((group, idx) => (
+                                                    <div key={idx} className="flex flex-wrap items-center gap-1.5">
+                                                        <span className="font-semibold text-[#343630]">
+                                                            {group.daysLabel} ({group.windowLabel}):
+                                                        </span>
+                                                        {group.slots.map((slot, sIdx) => (
+                                                            <span
+                                                                key={sIdx}
+                                                                className="rounded bg-[#f0f0ec] px-2 py-0.5 font-mono text-[11px] text-[#343630]"
+                                                            >
+                                                                {slot.startTime} - {slot.endTime}
+                                                            </span>
+                                                        ))}
+                                                    </div>
                                                 ))}
                                             </div>
                                             {bulkPreview.skippedDuplicatesCount > 0 && (

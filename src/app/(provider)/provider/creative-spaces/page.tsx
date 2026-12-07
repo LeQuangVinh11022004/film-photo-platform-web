@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import axios from "axios";
-import { LayoutGrid, MapPin, Pencil, Table2, Trash2 } from "lucide-react";
+import { Ban, Calendar, Eye, LayoutGrid, MapPin, Pencil, Table2, Trash2 } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 const CreativeSpaceModal = dynamic(
@@ -27,7 +27,12 @@ const ProviderSpaceAvailabilityModal = dynamic(
   () => import("@/features/provider-space/components/ProviderSpaceAvailabilityModal").then((m) => m.ProviderSpaceAvailabilityModal),
   { ssr: false },
 );
+const ProviderSpaceDeactivateModal = dynamic(
+  () => import("@/features/provider-space/components/ProviderSpaceDeactivateModal").then((m) => m.ProviderSpaceDeactivateModal),
+  { ssr: false },
+);
 import type {
+  DeactivateSpaceCondition,
   ProviderSpace,
   ProviderSpaceImage,
   ProviderSpaceRequest,
@@ -59,6 +64,14 @@ function statusTone(status: string) {
   return status.toUpperCase() === "ACTIVE"
     ? "bg-[#e5f0e8] text-[#39724b]"
     : "bg-[#f5e4e1] text-[#a34d42]";
+}
+
+function conditionTone(condition: string | undefined | null) {
+  const normalized = (condition ?? "GOOD").toUpperCase();
+  if (normalized === "GOOD") return "bg-[#e5f0e8] text-[#39724b]";
+  if (normalized === "NEEDS_REPAIR" || normalized === "UNDER_MAINTENANCE")
+    return "bg-[#f8edd9] text-[#93651e]";
+  return "bg-[#f5e4e1] text-[#a34d42]";
 }
 
 function formatHourlyRate(hourlyRate: number | null | undefined, fallback = "—") {
@@ -153,6 +166,9 @@ export default function CreativeSpacesPage() {
   const [pendingDeleteSpace, setPendingDeleteSpace] =
     useState<ProviderSpace | null>(null);
   const [deletingSpace, setDeletingSpace] = useState(false);
+  const [deactivatingSpace, setDeactivatingSpace] =
+    useState<ProviderSpace | null>(null);
+  const [deactivating, setDeactivating] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -250,6 +266,38 @@ export default function CreativeSpacesPage() {
       setError(errorMessage(requestError));
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function handleDeactivateSpace(data: {
+    conditionStatus: DeactivateSpaceCondition;
+    statusNote: string | null;
+  }) {
+    if (!deactivatingSpace) return;
+    setDeactivating(true);
+    setError("");
+    try {
+      const updated = await updateMyProviderSpace(deactivatingSpace.spaceId, {
+        name: deactivatingSpace.name,
+        type: deactivatingSpace.type,
+        description: deactivatingSpace.description,
+        address: deactivatingSpace.address,
+        capacity: deactivatingSpace.capacity,
+        hourlyRate: deactivatingSpace.hourlyRate,
+        status: "INACTIVE",
+        conditionStatus: data.conditionStatus,
+        statusNote: data.statusNote,
+        details: deactivatingSpace.details,
+      });
+      if (selectedSpace?.spaceId === updated.spaceId) {
+        setSelectedSpace(updated);
+      }
+      setDeactivatingSpace(null);
+      await refreshSpaces();
+    } catch (requestError) {
+      setError(errorMessage(requestError));
+    } finally {
+      setDeactivating(false);
     }
   }
 
@@ -562,6 +610,7 @@ export default function CreativeSpacesPage() {
                     <th className="px-4 py-3">Address</th>
                     <th className="px-4 py-3">Capacity</th>
                     <th className="px-4 py-3">Hourly rate</th>
+                    <th className="px-4 py-3">Condition</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
@@ -592,8 +641,10 @@ export default function CreativeSpacesPage() {
                               <p className="text-sm font-semibold text-[#292b27]">
                                 {space.name}
                               </p>
-                              <p className="mt-0.5 max-w-44 truncate text-xs text-[#777973]">
-                                {space.spaceId}
+                              <p
+                                className="mt-0.5 max-w-44 truncate font-mono text-xs text-[#777973]"
+                                title={space.spaceId}>
+                                #{space.spaceId.slice(0, 8)}
                               </p>
                             </div>
                           </div>
@@ -614,29 +665,51 @@ export default function CreativeSpacesPage() {
                         </td>
                         <td className="px-4 py-3.5">
                           <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${conditionTone(space.conditionStatus)}`}>
+                            {(space.conditionStatus || "GOOD").toUpperCase()}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(space.status)}`}>
                             {space.status}
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-right">
-                          <div className="flex justify-end gap-1.5">
+                          <div className="flex justify-end gap-1">
                             <button
                               type="button"
                               onClick={() => void openDetails(space.spaceId)}
-                              className="rounded-md px-2 py-1 text-xs font-semibold text-[#39724b] hover:bg-[#e5f0e8]">
-                              View
+                              title="View details"
+                              aria-label={`View details for ${space.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]">
+                              <Eye size={15} />
                             </button>
                             <button
                               type="button"
                               onClick={() => setManagingAvailabilitySpace(space)}
                               title="Manage availability"
                               aria-label={`Manage availability for ${space.name}`}
-                              className="rounded-md px-2 py-1 text-xs font-semibold text-[#39724b] hover:bg-[#e5f0e8]">
-                              Availability
+                              className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]">
+                              <Calendar size={15} />
                             </button>
+                            {space.status.toUpperCase() === "ACTIVE" && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setError("");
+                                  setDeactivatingSpace(space);
+                                }}
+                                title="Set inactive"
+                                aria-label={`Set ${space.name} inactive`}
+                                className="flex h-8 w-8 items-center justify-center rounded-md text-[#93651e] hover:bg-[#f8edd9]">
+                                <Ban size={15} />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => startEdit(space)}
+                              title="Edit space"
                               aria-label={`Edit ${space.name}`}
                               className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]">
                               <Pencil size={15} />
@@ -644,6 +717,7 @@ export default function CreativeSpacesPage() {
                             <button
                               type="button"
                               onClick={() => setPendingDeleteSpace(space)}
+                              title="Delete space"
                               aria-label={`Delete ${space.name}`}
                               className="flex h-8 w-8 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]">
                               <Trash2 size={15} />
@@ -656,7 +730,7 @@ export default function CreativeSpacesPage() {
                   {filteredSpaces.length === 0 && (
                     <tr>
                       <td
-                        colSpan={7}
+                        colSpan={8}
                         className="px-5 py-12 text-center text-sm text-[#777973]">
                         <p>No spaces match your filter or search on this page.</p>
                         {hasActiveFilter && (
@@ -778,7 +852,7 @@ export default function CreativeSpacesPage() {
       )}
       {managingAvailabilitySpace && (
         <ProviderSpaceAvailabilityModal
-          key={managingAvailabilitySpace.spaceId}
+          key={`space-availability-${managingAvailabilitySpace.spaceId}`}
           space={managingAvailabilitySpace}
           isOpen={Boolean(managingAvailabilitySpace)}
           onClose={() => setManagingAvailabilitySpace(null)}
@@ -786,7 +860,7 @@ export default function CreativeSpacesPage() {
       )}
       {spaceModalOpen && (
         <CreativeSpaceModal
-          key={modalVersion}
+          key={`creative-space-modal-${modalVersion}`}
           open
           mode={spaceModalMode}
           space={editingSpace}
@@ -797,6 +871,21 @@ export default function CreativeSpacesPage() {
           }}
           onSubmit={handleSubmitSpace}
           submitting={saving}
+        />
+      )}
+      {deactivatingSpace && (
+        <ProviderSpaceDeactivateModal
+          key={`space-deactivate-${deactivatingSpace.spaceId}`}
+          space={deactivatingSpace}
+          submitting={deactivating}
+          error={error || undefined}
+          onClose={() => {
+            if (!deactivating) {
+              setDeactivatingSpace(null);
+              setError("");
+            }
+          }}
+          onConfirm={(data) => void handleDeactivateSpace(data)}
         />
       )}
       {pendingDeleteSpace && (

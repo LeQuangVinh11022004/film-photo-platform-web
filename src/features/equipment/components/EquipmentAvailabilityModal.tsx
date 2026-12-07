@@ -23,6 +23,7 @@ import {
 import { listMyProviderSpaceAvailability } from "@/features/provider-space/api";
 import {
   addDaysToDateString as addVietnamDays,
+  formatDisplayDate,
   getVietnamDateString,
 } from "@/shared/utils/scheduleTimezone";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
@@ -644,12 +645,12 @@ export function EquipmentAvailabilityModal({
                         }`}
                       >
                         <td className="px-4 py-2.5 text-sm font-medium text-[#20221f]">
-                          {slot.availableDate}
+                          {formatDisplayDate(slot.availableDate)}
                         </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-sm text-[#454741]">
                           <span className="inline-flex items-center gap-1 font-mono text-xs">
                             <Clock size={12} className="text-[#777973]" />
-                            {displayTime(slot.startTime)} –{" "}
+                            {displayTime(slot.startTime)} -{" "}
                             {displayTime(slot.endTime)}
                           </span>
                         </td>

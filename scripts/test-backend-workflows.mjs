@@ -28,7 +28,7 @@ function harness() {
   const react = {
     useState(initial) {
       const current = index++;
-      if (!(current in slots)) slots[current] = initial;
+      if (!(current in slots)) slots[current] = typeof initial === "function" ? initial() : initial;
       return [slots[current], (value) => {
         const next = typeof value === "function" ? value(slots[current]) : value;
         if (!Object.is(next, slots[current])) { slots[current] = next; dirty = true; }
@@ -145,12 +145,15 @@ test("booking actions follow backend flags and target the selected segment", asy
   let allocations = [allocation("old", "COMPLETED", false, false), allocation("current", "IN_PROGRESS", false, true)];
   let version = 0;
   let checkOut;
-  const page = { items: [booking], totalItems: 1 };
+  const page = { items: [booking], totalItems: 1, totalPages: 1 };
+  let dynamicIndex = 0;
   const { default: Page } = await load("../src/app/(provider)/provider/reservations/page.tsx", {
     react: ui.react, "react/jsx-runtime": jsx, axios: { default: { isAxiosError: () => false } },
+    "next/dynamic": { default: () => dynamicIndex++ === 0 ? "details-modal" : "no-show-modal" },
+    "lucide-react": icons,
     "@/shared/components/PageHeader": { PageHeader: "header" },
     "@/shared/components/Pagination": { Pagination: "pagination" },
-    "@/features/reservation/api": {
+    "@/features/provider-reservation/api": {
       listProviderBookings: async () => page,
       getProviderBooking: async () => booking,
       listProviderBookingAllocations: async () => allocations,
@@ -162,30 +165,42 @@ test("booking actions follow backend flags and target the selected segment", asy
     } }) },
     "@/shared/hooks/useSmartApiRevalidation": { useApiRevalidationVersion: () => version },
     "@/shared/utils/scheduleTimezone": {
-      formatVietnamDateTime: (value) => value, formatUtcIsoWindowLocal: () => "window",
-      utcIsoToLocalParts: () => null,
+      formatDisplayDateTime: (value) => value, formatDisplayDateTimeRange: () => "window",
+      parseUtcIsoDate: (value) => new Date(value),
     },
-  }, { window: { confirm: () => true } });
+  }, { window: { confirm: () => true, setInterval: () => 1, clearInterval() {} } });
   await ui.render(Page);
-  ui.find((node) => node.type === "button" && node.props.children === "View").props.onClick();
+  ui.find((node) => node.type === "button" && node.props.title === "Check out").props.onClick();
   await ui.render(Page);
-  assert.equal(ui.find((node) => node.type === "button" && node.props.children === "Check in"), undefined);
-  ui.find((node) => node.type === "button" && node.props.children === "Check out").props.onClick();
+  assert.equal(checkOut.id, "booking");
+  assert.equal(checkOut.schedule, "current");
+  checkOut = undefined;
+  ui.find((node) => node.type === "button" && node.props.title === "View details").props.onClick();
+  await ui.render(Page);
+  const modal = ui.find((node) => node.type === "details-modal");
+  assert.equal(modal.props.allocations[1].canCheckOut, true);
+  modal.props.onSegmentAction("check-out", "current");
   await ui.render(Page);
   assert.equal(checkOut.id, "booking");
   assert.equal(checkOut.schedule, "current");
   allocations = [allocation("next", "CONFIRMED", true, false)];
   version++;
   await ui.render(Page);
-  assert.ok(ui.find((node) => node.type === "button" && node.props.children === "Check in"));
-  assert.equal(ui.find((node) => node.type === "button" && node.props.children === "Check out"), undefined);
+  const updated = ui.find((node) => node.type === "details-modal");
+  assert.equal(updated.props.allocations[0].canCheckIn, true);
+  assert.equal(updated.props.allocations[0].canCheckOut, false);
 });
 
 test("provider can submit a space condition and clear its note", async () => {
   const ui = harness();
   const validation = await load("../src/shared/utils/validation.ts", {});
+  const operatingHours = await load("../src/features/provider-space/operatingHours.ts", {});
   const { CreativeSpaceModal } = await load("../src/features/provider-space/components/CreativeSpaceModal.tsx", {
     react: ui.react, "react/jsx-runtime": jsx, "lucide-react": icons,
+    "@/features/provider-space/addressGeocoding": { normalizeAddressKey: (value) => value, verifyRealAddress: async () => ({ valid: true }) },
+    "@/features/provider-space/components/SpaceAddressMapModal": { SpaceAddressMapModal: "map-modal" },
+    "@/features/provider-space/operatingHours": operatingHours,
+    "@/shared/components/ConfirmDeleteDialog": { ConfirmDeleteDialog: "confirm" },
     "@/shared/components/ResolvedImage": { ResolvedImage: "image" },
     "@/shared/utils/imageUpload": {},
     "@/shared/utils/validation": validation,
@@ -195,7 +210,7 @@ test("provider can submit a space condition and clear its note", async () => {
     open: true, mode: "edit", onClose() {}, onSubmit: (data) => { submitted = data; },
     space: {
       name: "Studio", type: "STUDIO", address: "Address 123", capacity: 2,
-      hourlyRate: 500, description: "", status: "INACTIVE", conditionStatus: "DAMAGED", statusNote: "Old note",
+      hourlyRate: 1000, description: "", status: "INACTIVE", conditionStatus: "DAMAGED", statusNote: "Old note",
       details: { lengthM: 2, widthM: 3, heightM: 4, artisticStyle: "", supportedProcesses: "", amenities: [], operatingHours: "" },
     },
   };
@@ -203,8 +218,39 @@ test("provider can submit a space condition and clear its note", async () => {
   ui.find((node) => node.type === "select" && node.props.id === "space-condition").props.onChange({ target: { value: "GOOD" } });
   ui.find((node) => node.type === "input" && node.props.value === "Old note").props.onChange({ target: { value: "" } });
   await ui.render(CreativeSpaceModal, props);
-  ui.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  await ui.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(submitted.conditionStatus, "GOOD");
   assert.equal(submitted.statusNote, "");
   assert.equal(submitted.status, "INACTIVE");
+});
+
+test("reservation details show only backend-authorized segment actions", async () => {
+  const { ReservationDetailsModal } = await load("../src/features/provider-reservation/components/ReservationDetailsModal.tsx", {
+    "react/jsx-runtime": jsx,
+    "@/shared/providers/ProviderLanguageProvider": { useProviderLanguage: () => ({ messages: {
+      reservations: { checkIn: "Check in", checkOut: "Check out" },
+    } }) },
+    "@/shared/utils/scheduleTimezone": {
+      formatDisplayDate: (value) => value, formatDisplayDateTime: (value) => value,
+      formatUtcIsoWindowLocal: () => "window", utcIsoToLocalParts: () => null,
+    },
+  });
+  let action;
+  const tree = ReservationDetailsModal({
+    reservation: { bookingId: "booking", photographerName: "Photographer", spaceName: "Studio", bookingDate: "2026-12-07", startTime: "08:00", endTime: "09:00", totalAmount: 0, status: "IN_PROGRESS", sessionStatus: "IN_PROGRESS", createdAt: "2026-12-07", equipment: [] },
+    allocations: [
+      { scheduleId: "old", resourceType: "STUDIO", resourceName: "Old", status: "COMPLETED", quantity: 1, startAt: "", endAt: "", canCheckIn: false, canCheckOut: false },
+      { scheduleId: "current", resourceType: "STUDIO", resourceName: "Current", status: "IN_PROGRESS", quantity: 1, startAt: "", endAt: "", canCheckIn: false, canCheckOut: true },
+    ],
+    spaceSlots: [], selectedSlotBySchedule: {}, onSegmentAction: (...args) => { action = args; },
+  });
+  function buttons(node) {
+    if (!node || typeof node !== "object") return [];
+    if (Array.isArray(node)) return node.flatMap(buttons);
+    return [...(node.type === "button" ? [node] : []), ...buttons(node.props?.children)];
+  }
+  const allButtons = buttons(tree);
+  assert.equal(allButtons.some((button) => button.props.children === "Check in"), false);
+  allButtons.find((button) => button.props.children === "Check out").props.onClick();
+  assert.deepEqual(action, ["check-out", "current"]);
 });

@@ -811,8 +811,10 @@ export default function PackagesPage() {
                                 {item.name}
                               </p>
                               <p className="mt-0.5 text-xs text-[#777973]">
-                                {item.packageId.slice(0, 8)} · {item.itemCount}{" "}
-                                items
+                                <span className="font-mono" title={item.packageId}>
+                                  #{item.packageId.slice(0, 8)}
+                                </span>{" "}
+                                · {item.itemCount} items
                               </p>
                             </div>
                           </div>
@@ -1016,8 +1018,10 @@ export default function PackagesPage() {
                           <p className="text-sm font-semibold text-[#292b27]">
                             {item.name}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#777973]">
-                            {item.serviceId.slice(0, 8)}
+                          <p
+                            className="mt-0.5 font-mono text-xs text-[#777973]"
+                            title={item.serviceId}>
+                            #{item.serviceId.slice(0, 8)}
                           </p>
                         </td>
                         <td className="max-w-md px-4 py-3.5 text-sm text-[#686a64]">
