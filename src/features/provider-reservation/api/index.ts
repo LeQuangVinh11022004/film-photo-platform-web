@@ -46,9 +46,10 @@ export async function markProviderBookingNoShow(bookingId: string, staffNote?: s
 	});
 }
 
-export async function listProviderBookingAllocations(bookingId: string) {
+export async function listProviderBookingAllocations(bookingId: string, fresh = false) {
 	const response = await httpClient.get<ProviderBookingAllocation[]>(
 		`${endpoints.provider.bookings}/${encodeURIComponent(bookingId)}/allocations`,
+		fresh ? { headers: { "X-Bypass-Cache": "true" } } : undefined,
 	);
 	return response.data;
 }

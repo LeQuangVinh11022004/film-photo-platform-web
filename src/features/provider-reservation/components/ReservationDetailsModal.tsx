@@ -33,6 +33,7 @@ type ReservationDetailsModalProps = {
   cancellation: ProviderBookingCancellation | null;
   onSelectSlot: (scheduleId: string, availabilityId: string) => void;
   onReallocate: (scheduleId: string) => void;
+  onSegmentAction: (action: "check-in" | "check-out", scheduleId: string) => void;
   onCancelBooking: () => void;
   onClose: () => void;
 };
@@ -91,6 +92,7 @@ export function ReservationDetailsModal({
   cancellation,
   onSelectSlot,
   onReallocate,
+  onSegmentAction,
   onCancelBooking,
   onClose,
 }: ReservationDetailsModalProps) {
@@ -292,6 +294,12 @@ export function ReservationDetailsModal({
                           </button>
                         </div>
                       )}
+                    {(alloc.canCheckIn || alloc.canCheckOut) && (
+                      <div className="mt-2 flex gap-2">
+                        {alloc.canCheckIn && <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => onSegmentAction("check-in", alloc.scheduleId)} className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">{res.checkIn}</button>}
+                        {alloc.canCheckOut && <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => onSegmentAction("check-out", alloc.scheduleId)} className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">{res.checkOut}</button>}
+                      </div>
+                    )}
                   </li>
                 );
               })}

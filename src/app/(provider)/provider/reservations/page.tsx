@@ -8,8 +8,8 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import {
   cancelProviderBooking,
-  checkInProviderBooking,
-  checkOutProviderBooking,
+  checkInProviderBookingSegment,
+  checkOutProviderBookingSegment,
   getProviderBooking,
   listProviderBookingAllocations,
   listProviderBookings,
@@ -264,6 +264,7 @@ export default function ReservationsPage() {
   const [noShowTarget, setNoShowTarget] = useState<ProviderBooking | null>(null);
   const [noShowError, setNoShowError] = useState("");
   const [markingNoShow, setMarkingNoShow] = useState(false);
+  const selectedBookingId = selectedReservation?.bookingId;
 
   useEffect(() => {
     let cancelled = false;
@@ -296,6 +297,15 @@ export default function ReservationsPage() {
     }, 60_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!selectedBookingId || savingAction || reallocatingId !== null) return;
+    let cancelled = false;
+    listProviderBookingAllocations(selectedBookingId)
+      .then((items) => { if (!cancelled) setAllocations(items); })
+      .catch((requestError: unknown) => { if (!cancelled) setDecisionError(errorMessage(requestError)); });
+    return () => { cancelled = true; };
+  }, [selectedBookingId, revalidationVersion, savingAction, reallocatingId]);
 
   async function loadReallocationOptions(bookingDate: string): Promise<ReallocationSlotOption[]> {
     const spacesResult = await listMyProviderSpaces({ status: "ACTIVE", page: 1, pageSize: 100 });
@@ -422,16 +432,52 @@ export default function ReservationsPage() {
     setRowActionBookingId(reservation.bookingId);
     setError("");
     try {
+      const allocations = await listProviderBookingAllocations(reservation.bookingId, true);
+      const eligible = allocations.filter((allocation) => action === "check-in" ? allocation.canCheckIn : allocation.canCheckOut);
+      if (eligible.length !== 1) {
+        throw new Error("No unique eligible schedule was found. Open booking details to review the available actions.");
+      }
       if (action === "check-in") {
-        await checkInProviderBooking(reservation.bookingId);
+        await checkInProviderBookingSegment(reservation.bookingId, eligible[0].scheduleId);
       } else {
-        await checkOutProviderBooking(reservation.bookingId);
+        await checkOutProviderBookingSegment(reservation.bookingId, eligible[0].scheduleId);
       }
       setReloadKey((key) => key + 1);
     } catch (requestError) {
       setError(errorMessage(requestError));
     } finally {
       setRowActionBookingId(null);
+    }
+  }
+
+  async function handleSegmentAction(action: "check-in" | "check-out", scheduleId: string) {
+    if (!selectedReservation) return;
+    if (!window.confirm(action === "check-in" ? res.confirmCheckIn : res.confirmCheckOut)) return;
+    const bookingId = selectedReservation.bookingId;
+    setSavingAction(true);
+    setDecisionError("");
+    setActionMessage("");
+    try {
+      if (action === "check-in") await checkInProviderBookingSegment(bookingId, scheduleId);
+      else await checkOutProviderBookingSegment(bookingId, scheduleId);
+      setActionMessage(res.actionSucceeded);
+      setActionNeedsRefresh(true);
+      setReloadKey((key) => key + 1);
+      try {
+        const [booking, refreshedAllocs] = await Promise.all([
+          getProviderBooking(bookingId),
+          listProviderBookingAllocations(bookingId),
+        ]);
+        setSelectedReservation(booking);
+        setAllocations(refreshedAllocs);
+        setActionNeedsRefresh(false);
+      } catch {
+        setDecisionError(res.refreshFailed);
+      }
+    } catch (requestError) {
+      setDecisionError(errorMessage(requestError));
+    } finally {
+      setSavingAction(false);
     }
   }
 
@@ -789,6 +835,7 @@ export default function ReservationsPage() {
             }))
           }
           onReallocate={(scheduleId) => void handleReallocate(scheduleId)}
+          onSegmentAction={(action, scheduleId) => void handleSegmentAction(action, scheduleId)}
           onCancelBooking={() => void handleCancelSelectedBooking()}
           onClose={() => {
             setSelectedReservation(null);

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, MapPin, Plus, Trash2, X } from "lucide-react";
 import type {
   ProviderSpace,
-  ProviderSpaceConditionStatus,
   ProviderSpaceDetails,
   ProviderSpaceRequest,
 } from "@/features/provider-space";
@@ -130,6 +129,9 @@ export function CreativeSpaceModal({
         space?.hourlyRate == null ? "" : String(Math.round(space.hourlyRate)),
     );
     const [description, setDescription] = useState(space?.description ?? "");
+    const [status, setStatus] = useState<ProviderSpaceRequest["status"]>(space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE");
+    const [conditionStatus, setConditionStatus] = useState(space?.conditionStatus ?? "GOOD");
+    const [statusNote, setStatusNote] = useState(space?.statusNote ?? "");
     const [customAmenityInput, setCustomAmenityInput] = useState("");
     const [operatingRules, setOperatingRules] = useState<OperatingHoursRule[]>(() =>
         parseOperatingHoursToRules(space?.details?.operatingHours),
@@ -177,6 +179,8 @@ export function CreativeSpaceModal({
             capacity !== initialCapacity ||
             hourlyRate !== initialHourlyRate ||
             description !== initialDescription ||
+            status !== (space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE") ||
+            (mode === "edit" && (conditionStatus !== (space?.conditionStatus ?? "GOOD") || statusNote !== (space?.statusNote ?? ""))) ||
             customAmenityInput.trim() !== "" ||
             imagePreviews.length > 0
         ) {
@@ -213,7 +217,7 @@ export function CreativeSpaceModal({
         }
 
         return false;
-    }, [name, type, address, capacity, hourlyRate, description, customAmenityInput, operatingRules, imagePreviews.length, details, space]);
+    }, [name, type, address, capacity, hourlyRate, description, status, conditionStatus, statusNote, mode, customAmenityInput, operatingRules, imagePreviews.length, details, space]);
 
     const handleBackdropClose = () => {
         if (submitting) return;
@@ -356,6 +360,11 @@ export function CreativeSpaceModal({
         }
         addError(errors, "type", ["STUDIO", "DARKROOM"].includes(type) ? "" : "Select a valid space type.");
         addError(errors, "description", optionalText(description, "Description", 4000));
+        const validCondition = conditionStatus === "GOOD" || conditionStatus === "NEEDS_REPAIR" || conditionStatus === "DAMAGED" || conditionStatus === "UNDER_MAINTENANCE";
+        if (isEditMode) {
+            addError(errors, "conditionStatus", validCondition ? "" : "Select a valid condition.");
+            addError(errors, "statusNote", optionalText(statusNote, "Condition note", 1000));
+        }
         for (const field of ["lengthM", "widthM", "heightM"] as const) {
             addError(errors, field, numberError(details[field] ?? "", field.replace("M", " (m)"), { required: true, min: 0.01, max: 999999.99 }));
         }
@@ -401,8 +410,6 @@ export function CreativeSpaceModal({
             setVerifiedAddressKey(currentAddressKey);
         }
 
-        const preservedCondition = (space?.conditionStatus?.toUpperCase() ||
-            "GOOD") as ProviderSpaceConditionStatus;
         const serializedOperatingHours = serializeOperatingHoursRules(operatingRules);
 
         onSubmit({
@@ -412,15 +419,8 @@ export function CreativeSpaceModal({
             address: address.trim(),
             capacity: capacity === "" ? null : Number(capacity),
             hourlyRate: hourlyRate === "" ? null : Number(hourlyRate),
-            status: isEditMode
-                ? (space?.status.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE")
-                : "ACTIVE",
-            ...(isEditMode
-                ? {
-                      conditionStatus: preservedCondition,
-                      statusNote: space?.statusNote ?? null,
-                  }
-                : {}),
+            status,
+            ...(isEditMode && validCondition ? { conditionStatus, statusNote: statusNote.trim() } : {}),
             details: {
                 ...details,
                 operatingHours: serializedOperatingHours,
@@ -804,6 +804,28 @@ export function CreativeSpaceModal({
                             />
                         </div>
 
+                        <div className="sm:col-span-4">
+                            <label htmlFor="space-status" className="mb-1.5 block text-sm font-medium text-[#343630]">Status</label>
+                            <select id="space-status" value={status} onChange={(event) => setStatus(event.target.value as ProviderSpaceRequest["status"])} className={inputClassName}>
+                                <option value="INACTIVE">Inactive</option>
+                                <option value="ACTIVE">Active</option>
+                            </select>
+                        </div>
+                        {isEditMode && <>
+                            <div className="sm:col-span-4">
+                                <label htmlFor="space-condition" className="mb-1.5 block text-sm font-medium text-[#343630]">Condition</label>
+                                <select id="space-condition" value={conditionStatus} onChange={(event) => setConditionStatus(event.target.value)} className={inputClassName}>
+                                    <option value="GOOD">Good</option>
+                                    <option value="NEEDS_REPAIR">Needs repair</option>
+                                    <option value="DAMAGED">Damaged</option>
+                                    <option value="UNDER_MAINTENANCE">Under maintenance</option>
+                                </select>
+                                {conditionStatus !== "GOOD" && <p className="mt-1 text-xs text-[#777973]">The backend will set this space to inactive until its condition is good.</p>}
+                            </div>
+                            <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-4">Condition note
+                                <input maxLength={1000} value={statusNote} onChange={(event) => setStatusNote(event.target.value)} className={inputClassName} />
+                            </label>
+                        </>}
                         {/* Row 8: Additional space details */}
                         <details open={isEditMode} className="rounded-md border border-[#e0e0da] px-4 py-3 sm:col-span-12">
                             <summary className="cursor-pointer text-sm font-medium text-[#343630]">Additional space details</summary>

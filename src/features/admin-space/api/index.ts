@@ -13,8 +13,8 @@ export async function listAdminSpaces(params: ListAdminSpacesParams = {}) {
 	return response.data;
 }
 
-export async function getAdminSpaceById(spaceId: string) {
-	const response = await httpClient.get<AdminSpaceDetail>(`${endpoints.admin.spaces}/${encodeURIComponent(spaceId)}`);
+export async function getAdminSpaceById(spaceId: string, fresh = false) {
+	const response = await httpClient.get<AdminSpaceDetail>(`${endpoints.admin.spaces}/${encodeURIComponent(spaceId)}`, fresh ? { headers: { "X-Bypass-Cache": "true" } } : undefined);
 	return response.data;
 }
 

@@ -13,6 +13,7 @@
     "test:admin-navigation": "node --test scripts/test-admin-navigation.mjs",
     "test:pagination": "node --test scripts/test-pagination.mjs",
     "test:notifications": "node --test scripts/test-notifications.mjs",
+    "test:backend-workflows": "node --test scripts/test-backend-workflows.mjs",
     "test:revalidation": "node --test scripts/test-auto-revalidation.mjs",
     "test:timezone": "node --test scripts/test-schedule-timezone.mjs",
     "test:api-log": "node scripts/generate-api-test-log.mjs",
