@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Film Photo Web",
-  description: "Platform for creative spaces, equipment and service reservations.",
+  title: "Film Photo — Film Photography Community, Darkrooms & Studios",
+  description:
+    "Platform connecting the film photography community with darkroom and studio services, analog equipment, chemicals, workshops, and AI photography assistance.",
   icons: {
     icon: [{ url: "/images/auth/logo.jpg", type: "image/jpeg" }],
   },

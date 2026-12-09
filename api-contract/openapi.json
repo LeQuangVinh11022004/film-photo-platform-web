@@ -10760,6 +10760,10 @@
             "type": "string",
             "nullable": true
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "quantity": {
             "type": "number",
             "format": "double"
@@ -10828,6 +10832,10 @@
             "format": "uuid"
           },
           "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
             "type": "string",
             "nullable": true
           },
@@ -10937,6 +10945,10 @@
             "nullable": true
           },
           "spaceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "equipmentName": {
             "type": "string",
             "nullable": true
           },
@@ -11476,6 +11488,10 @@
             "nullable": true
           },
           "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatarUrl": {
             "type": "string",
             "nullable": true
           },
@@ -12168,6 +12184,10 @@
             "type": "string",
             "nullable": true
           },
+          "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "email": {
             "type": "string",
             "nullable": true
@@ -12229,6 +12249,12 @@
             "nullable": true
           },
           "canCheckInOut": {
+            "type": "boolean"
+          },
+          "canCheckIn": {
+            "type": "boolean"
+          },
+          "canCheckOut": {
             "type": "boolean"
           },
           "checkInAt": {
@@ -12516,6 +12542,10 @@
           "unitSellingPrice": {
             "type": "number",
             "format": "double",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string",
             "nullable": true
           },
           "expiresOn": {
@@ -12857,6 +12887,10 @@
             "nullable": true
           },
           "specificationsJson": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
             "type": "string",
             "nullable": true
           },
@@ -13897,6 +13931,16 @@
             "type": "string",
             "nullable": true
           },
+          "conditionStatus": {
+            "maxLength": 30,
+            "type": "string",
+            "nullable": true
+          },
+          "statusNote": {
+            "maxLength": 1000,
+            "type": "string",
+            "nullable": true
+          },
           "details": {
             "$ref": "#/components/schemas/ProviderSpaceDetailRequestDTO"
           }
@@ -14076,6 +14120,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "spaceName": {
+            "type": "string",
+            "nullable": true
+          },
           "rating": {
             "type": "integer",
             "format": "int32"
@@ -14087,6 +14135,15 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "providerReply": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerRepliedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
