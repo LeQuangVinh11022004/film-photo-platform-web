@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Aperture, BadgeDollarSign, Bot, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, Film, FlaskConical, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
+import { Aperture, BadgeDollarSign, Bot, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, Film, FlaskConical, Layers, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
@@ -37,6 +37,7 @@ const iconByPath: Record<string, LucideIcon> = {
   "/provider/maintenance": Wrench,
   "/provider/reservations": CalendarDays,
   "/provider/packages": Package,
+  "/provider/addon-services": Layers,
   "/provider/community": MessageCircle,
   "/provider/review": Star,
   "/provider/transaction": CreditCard,
@@ -71,37 +72,73 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
   const adminInitials = adminDisplayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "AD";
   const providerInitials = providerDisplayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "PV";
 
-  const links = role === "admin"
+  type NavSection = {
+    title: string;
+    items: { label: string; href: string }[];
+  };
+
+  const sections: NavSection[] = role === "admin"
     ? [
-        { label: adminMessages.nav.dashboard, href: "/admin/dashboard" },
-        { label: adminMessages.nav.users, href: "/users" },
-        { label: adminMessages.nav.providers, href: "/providers" },
-        { label: adminMessages.nav.spaces, href: "/spaces" },
-        { label: adminMessages.nav.categories, href: "/categories" },
-        { label: adminMessages.nav.contents, href: "/contents" },
-        { label: adminMessages.nav.transactions, href: "/transactions" },
-        { label: adminMessages.nav.disputes, href: "/disputes" },
-        { label: adminMessages.nav.aiManagement, href: "/ai-management" },
-        { label: adminMessages.nav.reports, href: "/reports" },
-        { label: adminMessages.nav.settings, href: "/settings/profile" },
+        {
+          title: adminMessages.common.general,
+          items: [
+            { label: adminMessages.nav.dashboard, href: "/admin/dashboard" },
+            { label: adminMessages.nav.users, href: "/users" },
+            { label: adminMessages.nav.providers, href: "/providers" },
+            { label: adminMessages.nav.spaces, href: "/spaces" },
+            { label: adminMessages.nav.categories, href: "/categories" },
+            { label: adminMessages.nav.contents, href: "/contents" },
+            { label: adminMessages.nav.transactions, href: "/transactions" },
+            { label: adminMessages.nav.disputes, href: "/disputes" },
+            { label: adminMessages.nav.aiManagement, href: "/ai-management" },
+            { label: adminMessages.nav.reports, href: "/reports" },
+            { label: adminMessages.nav.settings, href: "/settings/profile" },
+          ],
+        },
       ]
     : role === "provider"
       ? [
-          { label: providerMessages.nav.dashboard, href: "/provider/dashboard" },
-          { label: providerMessages.nav.studios, href: "/provider/studios" },
-          { label: providerMessages.nav.darkrooms, href: "/provider/darkrooms" },
-          { label: providerMessages.nav.equipments, href: "/provider/equipments" },
-          { label: providerMessages.nav.chemicals, href: "/provider/chemicals" },
-          { label: providerMessages.nav.maintenance, href: "/provider/maintenance" },
-          { label: providerMessages.nav.reservations, href: "/provider/reservations" },
-          { label: providerMessages.nav.packages, href: "/provider/packages" },
-          { label: providerMessages.nav.transactions, href: "/provider/transactions" },
-          { label: providerMessages.nav.pricingPolicies, href: "/provider/pricing-policies" },
-          { label: providerMessages.nav.community, href: "/provider/community" },
-          { label: providerMessages.nav.ratingFeedback, href: "/provider/review" },
-          { label: providerMessages.nav.settings, href: "/provider/settings" },
+          {
+            title: providerMessages.nav.sections.operations,
+            items: [
+              { label: providerMessages.nav.dashboard, href: "/provider/dashboard" },
+              { label: providerMessages.nav.reservations, href: "/provider/reservations" },
+              { label: providerMessages.nav.maintenance, href: "/provider/maintenance" },
+            ],
+          },
+          {
+            title: providerMessages.nav.sections.spacesInventory,
+            items: [
+              { label: providerMessages.nav.studios, href: "/provider/studios" },
+              { label: providerMessages.nav.darkrooms, href: "/provider/darkrooms" },
+              { label: providerMessages.nav.equipment, href: "/provider/equipments" },
+              { label: providerMessages.nav.chemicals, href: "/provider/chemicals" },
+            ],
+          },
+          {
+            title: providerMessages.nav.sections.catalogPricing,
+            items: [
+              { label: providerMessages.nav.packages, href: "/provider/packages" },
+              { label: providerMessages.nav.addonServices, href: "/provider/addon-services" },
+              { label: providerMessages.nav.pricingPolicies, href: "/provider/pricing-policies" },
+            ],
+          },
+          {
+            title: providerMessages.nav.sections.financeCommunity,
+            items: [
+              { label: providerMessages.nav.transactions, href: "/provider/transactions" },
+              { label: providerMessages.nav.reviews, href: "/provider/review" },
+              { label: providerMessages.nav.community, href: "/provider/community" },
+              { label: providerMessages.nav.settings, href: "/provider/settings" },
+            ],
+          },
         ]
-      : expertLinks.map(([label, href]) => ({ label, href }));
+      : [
+          {
+            title: "Workplace",
+            items: expertLinks.map(([label, href]) => ({ label, href })),
+          },
+        ];
 
   const currentDisplayName = role === "admin" ? adminDisplayName : providerDisplayName;
   const currentRoleLabel = role === "admin" ? adminMessages.settings.adminRole : providerMessages.settings.providerRole;
@@ -115,30 +152,55 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
         <Image src="/images/auth/logo.jpg" alt="" width={500} height={500} className="h-11 w-11 shrink-0 rounded-md object-contain" />
         {!collapsed && <span className="text-sm font-semibold tracking-tight">Film Photo</span>}
       </Link>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {!collapsed && <p className="mb-2 mt-9 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">{role === "admin" ? adminMessages.common.general : role === "provider" ? providerMessages.common.general : "Workplace"}</p>}
-        <nav className="flex flex-col gap-1 overflow-x-auto">
-          {links.map(({ label, href }) => {
-            const isActive =
-              pathname === href ||
-              (href === "/settings/profile" && pathname.startsWith("/settings")) ||
-              (href === "/provider/settings" && pathname.startsWith("/provider/settings"));
-            const Icon = iconByPath[href] ?? LayoutDashboard;
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onNavigate}
-                aria-current={isActive ? "page" : undefined}
-                title={collapsed ? label : undefined}
-                className={`flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2.5 text-sm transition-colors ${collapsed ? "justify-center px-0" : ""} ${isActive ? "bg-slate-100 font-semibold text-slate-950" : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950"}`}
-              >
-                <Icon size={17} strokeWidth={1.8} className={isActive ? "text-slate-900" : "text-slate-500"} />
-                {!collapsed && label}
-              </Link>
-            );
-          })}
-        </nav>
+      <div className="mt-6 min-h-0 flex-1 space-y-5 overflow-y-auto pb-4">
+        {sections.map((section, sectionIndex) => (
+          <div
+            key={section.title}
+            className={collapsed && sectionIndex > 0 ? "border-t border-slate-200 pt-3" : ""}
+          >
+            {!collapsed && (
+              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                {section.title}
+              </p>
+            )}
+            <nav aria-label={section.title} className="flex flex-col gap-0.5">
+              {section.items.map(({ label, href }) => {
+                const isActive =
+                  pathname === href ||
+                  (href === "/settings/profile" && pathname.startsWith("/settings")) ||
+                  (href === "/provider/settings" && pathname.startsWith("/provider/settings"));
+                const Icon = iconByPath[href] ?? LayoutDashboard;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={onNavigate}
+                    aria-current={isActive ? "page" : undefined}
+                    title={collapsed ? label : undefined}
+                    className={`relative flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors ${collapsed ? "justify-center px-0" : ""} ${
+                      isActive
+                        ? "bg-[#e5f0e8] font-semibold text-[#39724b]"
+                        : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-1.5 left-0 top-1.5 w-1 rounded-r-full bg-[#39724b]"
+                      />
+                    )}
+                    <Icon
+                      size={17}
+                      strokeWidth={isActive ? 2.1 : 1.8}
+                      className={isActive ? "text-[#39724b]" : "text-slate-500"}
+                    />
+                    {!collapsed && label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
       </div>
       {(role === "admin" || role === "provider") && (
         <div className={`shrink-0 border-t border-slate-200 pt-4 ${collapsed ? "flex justify-center px-0" : "px-2"}`}>
