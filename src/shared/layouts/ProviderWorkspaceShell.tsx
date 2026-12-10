@@ -75,11 +75,15 @@ function ProviderToolbar({
 
   const pages = [
     { label: messages.nav.dashboard, href: "/provider/dashboard" },
-    { label: messages.nav.creativeSpaces, href: "/provider/creative-spaces" },
-    { label: messages.nav.equipment, href: "/provider/equipment" },
+    { label: messages.nav.studios, href: "/provider/studios" },
+    { label: messages.nav.darkrooms, href: "/provider/darkrooms" },
+    { label: messages.nav.equipments, href: "/provider/equipments" },
+    { label: messages.nav.chemicals, href: "/provider/chemicals" },
     { label: messages.nav.maintenance, href: "/provider/maintenance" },
     { label: messages.nav.reservations, href: "/provider/reservations" },
     { label: messages.nav.packages, href: "/provider/packages" },
+    { label: messages.nav.transactions, href: "/provider/transactions" },
+    { label: messages.nav.pricingPolicies, href: "/provider/pricing-policies" },
     { label: messages.nav.community, href: "/provider/community" },
     { label: messages.nav.ratingFeedback, href: "/provider/review" },
     { label: messages.nav.settings, href: "/provider/settings" },
