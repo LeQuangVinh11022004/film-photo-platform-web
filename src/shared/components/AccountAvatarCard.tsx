@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { Button } from "@/shared/components/Button";
 import {
   deleteMyAccountAvatar,
   getMyAccountProfile,
@@ -105,7 +106,7 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
         <p className="text-sm font-semibold text-[#20221f]">
           {isVi ? "Ảnh đại diện tài khoản" : "Account avatar"}
         </p>
-        <p className="mt-0.5 text-xs text-[#777973]">
+        <p className="mt-0.5 text-xs text-[#64665f]">
           {isVi ? "Hỗ trợ JPG, PNG, WebP (tối đa 10 MB)." : "JPG, PNG, or WebP up to 10 MB."}
         </p>
         {error && <p role="alert" className="mt-1.5 text-xs text-[#a34d42]">{error}</p>}
@@ -119,11 +120,12 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
           className="hidden"
           onChange={(event) => void handleFileChange(event.target.files?.[0])}
         />
-        <button
+        <Button
           type="button"
+          size="sm"
+          variant="secondary"
           disabled={busy}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
         >
           <ImagePlus size={14} />
           {busy
@@ -137,17 +139,18 @@ export function AccountAvatarCard({ locale = "en", fallbackInitials }: Props) {
               : isVi
                 ? "Tải ảnh lên"
                 : "Upload avatar"}
-        </button>
+        </Button>
         {avatarUrl && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="dangerOutline"
             disabled={busy}
             onClick={() => void handleDelete()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
           >
             <Trash2 size={14} />
             {isVi ? "Xóa ảnh" : "Remove"}
-          </button>
+          </Button>
         )}
       </div>
     </div>

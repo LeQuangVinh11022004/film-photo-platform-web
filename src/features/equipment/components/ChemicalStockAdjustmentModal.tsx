@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { Button, ModalActions } from "@/shared/components/Button";
 import type {
   ProviderChemical,
   ProviderChemicalMovementType,
@@ -98,11 +99,11 @@ export function ChemicalStockAdjustmentModal({
         <div className="flex items-center justify-between border-b border-[#eeeeea] px-6 py-4">
           <div>
             <h2 id="stock-adjust-title" className="text-lg font-semibold text-[#20221f]">Adjust stock</h2>
-            <p className="text-xs text-[#777973]">
+            <p className="text-xs text-[#64665f]">
               {chemical.name} (Current: {chemical.stockQuantity} {chemical.stockUnit})
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
             <X size={18} />
           </button>
         </div>
@@ -145,12 +146,12 @@ export function ChemicalStockAdjustmentModal({
             <input maxLength={1000} value={values.note} onChange={(e) => set("note", e.target.value)} placeholder="Reason for adjustment" className={fieldClassName} />
           </label>
 
-          <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
-            <button type="button" onClick={onClose} className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">Cancel</button>
-            <button type="submit" disabled={submitting} className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+          <ModalActions>
+            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
               {submitting ? "Saving…" : "Record movement"}
-            </button>
-          </div>
+            </Button>
+          </ModalActions>
         </form>
       </section>
     </div>

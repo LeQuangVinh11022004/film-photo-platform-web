@@ -3,9 +3,6 @@ export const endpoints = {
     login: "/auth/login",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
-    register: "/auth/register",
-    registerPhotographer: "/auth/register/photographer",
-    registerProvider: "/auth/register/provider",
   },
   account: {
     me: "/account/me",
@@ -28,6 +25,13 @@ export const endpoints = {
     providers: "/admin/providers",
     users: "/admin/users",
     spaces: "/admin/spaces",
+    categories: "/admin/categories",
+    content: "/admin/content",
+    transactions: "/admin/transactions",
+    disputes: "/admin/disputes",
+    configurations: "/admin/configurations",
+    ai: "/admin/ai",
+    reports: "/admin/reports",
   },
   provider: {
     account: "/provider/account",

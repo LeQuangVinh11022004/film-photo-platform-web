@@ -20,6 +20,7 @@ import {
   type DayKey,
   type OperatingHoursRule,
 } from "@/features/provider-space/operatingHours";
+import { Button, ModalFooter } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
@@ -48,7 +49,7 @@ type CreativeSpaceModalProps = {
 };
 
 const inputClassName =
-    "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15 disabled:bg-[#f5f5f1] disabled:text-[#777973] disabled:cursor-not-allowed";
+    "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15 disabled:bg-[#f5f5f1] disabled:text-[#64665f] disabled:cursor-not-allowed";
 
 const textareaClassName =
     "min-h-24 w-full resize-y rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
@@ -501,7 +502,7 @@ export function CreativeSpaceModal({
                 {/* Header */}
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
                             Creative space
                         </p>
 
@@ -511,7 +512,7 @@ export function CreativeSpaceModal({
                             {isEditMode ? "Edit creative space" : "Add new space"}
                         </h2>
 
-                        <p className="mt-1 text-sm text-[#777973]">
+                        <p className="mt-1 text-sm text-[#64665f]">
                             {isEditMode
                                 ? "Update the information of this creative space."
                                 : "Add a new space to your provider catalogue."}
@@ -522,7 +523,7 @@ export function CreativeSpaceModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]">
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]">
                         <X size={18} />
                     </button>
                 </div>
@@ -625,7 +626,7 @@ export function CreativeSpaceModal({
                                     <span>{addressError}</span>
                                 </p>
                             ) : (
-                                <p className="mt-1.5 text-xs text-[#777973]">
+                                <p className="mt-1.5 text-xs text-[#64665f]">
                                     Pin your exact location on the map or enter a real street address (validated against OpenStreetMap before saving).
                                 </p>
                             )}
@@ -655,7 +656,7 @@ export function CreativeSpaceModal({
                             <label
                                 htmlFor="space-hourly-rate"
                                 className="mb-1.5 block text-sm font-medium text-[#343630]">
-                                Hourly rate <span className="font-normal text-[#777973]">(VND/h)</span>
+                                Hourly rate <span className="font-normal text-[#64665f]">(VND/h)</span>
                             </label>
 
                             <input
@@ -678,10 +679,10 @@ export function CreativeSpaceModal({
                         <div className="sm:col-span-12">
                             <div className="flex items-center justify-between gap-3">
                                 <label htmlFor="space-images" className="mb-1.5 block text-sm font-medium text-[#343630]">
-                                    Space images <span className="font-normal text-[#777973]">(optional)</span>
+                                    Space images <span className="font-normal text-[#64665f]">(optional)</span>
                                 </label>
                                 {imagePreviews.length > 0 && (
-                                    <span className="text-xs text-[#777973]">
+                                    <span className="text-xs text-[#64665f]">
                                         {imagePreviews.length} {imagePreviews.length === 1 ? "image" : "images"} selected
                                     </span>
                                 )}
@@ -695,7 +696,7 @@ export function CreativeSpaceModal({
                                 onChange={(event) => void handleImagesChange(event.target.files)}
                                 className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] file:mr-3 file:rounded file:border-0 file:bg-[#f0f0ec] file:px-3 file:py-1 file:text-sm file:font-medium"
                             />
-                            <p className="mt-1.5 text-xs text-[#777973]">
+                            <p className="mt-1.5 text-xs text-[#64665f]">
                                 JPG, PNG, or WebP. Maximum 10 MB per file. You can select multiple images.
                             </p>
                             {imageError && (
@@ -716,7 +717,7 @@ export function CreativeSpaceModal({
                                             <h3 className="text-sm font-semibold text-[#343630]">
                                                 Image preview
                                             </h3>
-                                            <span className="text-xs text-[#777973]">
+                                            <span className="text-xs text-[#64665f]">
                                                 {imagePreviews.length} {imagePreviews.length === 1 ? "image" : "images"} ready to upload
                                             </span>
                                         </div>
@@ -749,7 +750,7 @@ export function CreativeSpaceModal({
                                             <h3 className="text-sm font-semibold text-[#343630]">
                                                 Current images
                                             </h3>
-                                            <span className="text-xs text-[#777973]">
+                                            <span className="text-xs text-[#64665f]">
                                                 {space.images.length} {space.images.length === 1 ? "image" : "images"}
                                             </span>
                                         </div>
@@ -820,7 +821,7 @@ export function CreativeSpaceModal({
                                     <option value="DAMAGED">Damaged</option>
                                     <option value="UNDER_MAINTENANCE">Under maintenance</option>
                                 </select>
-                                {conditionStatus !== "GOOD" && <p className="mt-1 text-xs text-[#777973]">The backend will set this space to inactive until its condition is good.</p>}
+                                {conditionStatus !== "GOOD" && <p className="mt-1 text-xs text-[#64665f]">The backend will set this space to inactive until its condition is good.</p>}
                             </div>
                             <label className="grid gap-1.5 text-sm font-medium text-[#343630] sm:col-span-4">Condition note
                                 <input maxLength={1000} value={statusNote} onChange={(event) => setStatusNote(event.target.value)} className={inputClassName} />
@@ -859,7 +860,7 @@ export function CreativeSpaceModal({
                                 <div className="grid gap-2 text-sm text-[#454741] sm:col-span-2">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="font-medium text-[#343630]">
-                                            Operating hours <span className="font-normal text-[#777973]">(by day group)</span>
+                                            Operating hours <span className="font-normal text-[#64665f]">(by day group)</span>
                                         </span>
                                         <button
                                             type="button"
@@ -871,7 +872,7 @@ export function CreativeSpaceModal({
                                     </div>
 
                                     {operatingRules.length === 0 ? (
-                                        <p className="rounded-md border border-dashed border-[#d8d8d1] bg-[#fafaf8] px-3 py-2.5 text-xs text-[#777973]">
+                                        <p className="rounded-md border border-dashed border-[#d8d8d1] bg-[#fafaf8] px-3 py-2.5 text-xs text-[#64665f]">
                                             No operating hours configured yet. Add a rule (e.g. Mon, Wed, Fri: 09:00 – 18:00) so Bulk Generate can create slots per day automatically.
                                         </p>
                                     ) : (
@@ -1037,18 +1038,14 @@ export function CreativeSpaceModal({
                     </div>
 
                     {/* Footer */}
-                    <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] bg-white px-5 py-3 sm:px-6">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="h-9 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-medium text-[#555750] transition-colors hover:bg-[#f5f5f1]">
+                    <ModalFooter>
+                        <Button type="button" variant="secondary" onClick={onClose}>
                             Cancel
-                        </button>
-
-                        <button
+                        </Button>
+                        <Button
                             type="submit"
-                            disabled={submitting || verifyingAddress}
-                            className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:cursor-not-allowed disabled:opacity-60">
+                            variant="primary"
+                            disabled={submitting || verifyingAddress}>
                             {verifyingAddress
                                 ? "Verifying address…"
                                 : submitting
@@ -1056,8 +1053,8 @@ export function CreativeSpaceModal({
                                   : isEditMode
                                     ? "Save changes"
                                     : "Add space"}
-                        </button>
-                    </div>
+                        </Button>
+                    </ModalFooter>
                 </form>
             </section>
         </div>

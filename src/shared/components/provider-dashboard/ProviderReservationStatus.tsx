@@ -19,7 +19,7 @@ type ProviderReservationStatusProps = {
 	total: number;
 };
 
-const COLORS = ["#4d875d", "#c89b42", "#647c98", "#bf6a59", "#8b6f9c", "#777973"];
+const COLORS = ["#4d875d", "#c89b42", "#647c98", "#bf6a59", "#8b6f9c", "#64665f"];
 
 export function ProviderReservationStatus({
 	data,
@@ -46,7 +46,7 @@ export function ProviderReservationStatus({
 					{s.title}
 				</h2>
 
-				<p className="mt-1 text-sm text-[#777973]">
+				<p className="mt-1 text-sm text-[#64665f]">
 					{s.description}
 				</p>
 			</div>
@@ -102,7 +102,7 @@ export function ProviderReservationStatus({
 						<span className="text-2xl font-semibold text-[#20221f]">
 							{total}
 						</span>
-						<span className="mt-1 text-[10px] uppercase tracking-wider text-[#858880]">
+						<span className="mt-1 text-[10px] uppercase tracking-wider text-[#6e7069]">
 							{s.reservations}
 						</span>
 					</div>
@@ -138,7 +138,7 @@ export function ProviderReservationStatus({
 									<span className="font-semibold text-[#20221f]">
 										{item.value}
 									</span>
-									<span className="text-[11px] text-[#858880]">
+									<span className="text-[11px] text-[#6e7069]">
 										({percentage}%)
 									</span>
 								</div>

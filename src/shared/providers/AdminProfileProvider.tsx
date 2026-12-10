@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { useAuthStore } from "@/store/authStore";
 
 type AdminProfileValue = {
   displayName: string;
@@ -22,8 +23,8 @@ function subscribeToProfile(listener: () => void) {
 }
 
 function getProfileSnapshot() {
-  if (typeof window === "undefined") return "Administrator";
-  return window.localStorage.getItem(profileStorageKey) || "Administrator";
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(profileStorageKey) ?? "";
 }
 
 function setStoredDisplayName(name: string) {
@@ -33,7 +34,9 @@ function setStoredDisplayName(name: string) {
 }
 
 export function AdminProfileProvider({ children }: { children: ReactNode }) {
-  const displayName = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => "Administrator");
+  const storedName = useSyncExternalStore(subscribeToProfile, getProfileSnapshot, () => "");
+  const sessionName = useAuthStore((state) => state.user?.name ?? null);
+  const displayName = storedName || sessionName || "Administrator";
   return <AdminProfileContext.Provider value={{ displayName, setDisplayName: setStoredDisplayName }}>{children}</AdminProfileContext.Provider>;
 }
 

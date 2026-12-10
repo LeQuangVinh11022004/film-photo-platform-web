@@ -580,7 +580,7 @@ export default function ReservationsPage() {
             <p className="mt-2 text-2xl font-semibold text-[#20221f]">
               {metric.value}
             </p>
-            <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+            <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
           </article>
         ))}
       </section>
@@ -593,7 +593,7 @@ export default function ReservationsPage() {
             <h2 className="text-base font-semibold text-[#20221f]">
               Reservation queue
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               Showing {paginatedReservations.length} on this page of {totalReservations}{" "}
               reservations
             </p>
@@ -646,7 +646,7 @@ export default function ReservationsPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-275 border-collapse text-left">
-            <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+            <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
               <tr>
                 <th className="px-5 py-3">Booking</th>
                 <th className="px-4 py-3">Photographer</th>
@@ -659,7 +659,7 @@ export default function ReservationsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#eeeeea]">
-              {loading && <tr><td colSpan={8} className="px-5 py-12 text-center text-sm text-[#777973]">Loading reservations…</td></tr>}
+              {loading && <tr><td colSpan={8} className="px-5 py-12 text-center text-sm text-[#64665f]">Loading reservations…</td></tr>}
               {!loading && paginatedReservations.map((reservation) => {
                 const normalizedStatus = reservation.status.toUpperCase();
                 const startMs = bookingSlotToUtcMs(
@@ -708,7 +708,7 @@ export default function ReservationsPage() {
                       title={reservation.bookingId}>
                       #{reservation.bookingId.slice(0, 8)}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#777973]">
+                    <p className="mt-0.5 text-xs text-[#64665f]">
                       {formatCreatedAt(reservation.createdAt)}
                     </p>
                   </td>
@@ -716,7 +716,7 @@ export default function ReservationsPage() {
                     <p className="text-sm text-[#4c4e48]">
                       {reservation.photographerName}
                     </p>
-                    {/* <p className="mt-0.5 text-xs text-[#777973]">
+                    {/* <p className="mt-0.5 text-xs text-[#64665f]">
                       {reservation.photographerId}
                     </p> */}
                   </td>
@@ -804,7 +804,7 @@ export default function ReservationsPage() {
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-5 py-12 text-center text-sm text-[#777973]">
+                    className="px-5 py-12 text-center text-sm text-[#64665f]">
                     No reservations match your filters.
                   </td>
                 </tr>

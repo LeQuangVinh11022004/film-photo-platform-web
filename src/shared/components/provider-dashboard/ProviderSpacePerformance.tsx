@@ -32,7 +32,7 @@ export function ProviderSpacePerformance({
         <div>
           <h2 className="text-base font-semibold text-[#20221f]">{sp.title}</h2>
 
-          <p className="mt-1 text-sm text-[#777973]">{sp.description}</p>
+          <p className="mt-1 text-sm text-[#64665f]">{sp.description}</p>
         </div>
 
         <Link
@@ -62,7 +62,7 @@ export function ProviderSpacePerformance({
               tickLine={false}
               tick={{
                 fontSize: 11,
-                fill: "#858880",
+                fill: "#6e7069",
               }}
             />
 
@@ -112,7 +112,7 @@ export function ProviderSpacePerformance({
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-[#eceee8] pt-4 text-xs text-[#70736c]">
-        <span className="text-[11px] text-[#858880]">{sp.description}</span>
+        <span className="text-[11px] text-[#6e7069]">{sp.description}</span>
 
         <span className="font-medium text-[#4d875d]">
           {data.reduce((acc, curr) => acc + curr.bookings, 0)} {sp.bookings}

@@ -114,7 +114,7 @@ export function AdminSettingsPage({ section }: { section: SettingsSection }) {
             </label>
             <label className="grid gap-1.5 text-sm font-medium text-[#454741]">
               {t.email}
-              <input value={user?.email ?? t.emailUnavailable} readOnly className={`${inputClassName} bg-[#f8f8f5] text-[#777973]`} />
+              <input value={user?.email ?? t.emailUnavailable} readOnly className={`${inputClassName} bg-[#f8f8f5] text-[#64665f]`} />
             </label>
             <div className="flex justify-end border-t border-[#eeeeea] pt-4 sm:col-span-2">
               <button type="submit" className="h-10 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]">
@@ -194,7 +194,7 @@ function SettingsPanel({ title, description, children }: { title: string; descri
     <section className="overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
       <header className="border-b border-[#e8e8e2] px-5 py-4">
         <h2 className="text-base font-semibold text-[#20221f]">{title}</h2>
-        <p className="mt-1 text-sm text-[#777973]">{description}</p>
+        <p className="mt-1 text-sm text-[#64665f]">{description}</p>
       </header>
       <div className="p-5">{children}</div>
     </section>

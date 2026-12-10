@@ -7,6 +7,7 @@ import type {
   ProviderBookingCancellation,
 } from "@/features/provider-reservation";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
+import { Button, ModalActions } from "@/shared/components/Button";
 import {
   formatDisplayDate,
   formatDisplayDateTime,
@@ -113,7 +114,7 @@ export function ReservationDetailsModal({
         onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               {reservation.bookingId}
             </p>
             <h2
@@ -127,7 +128,7 @@ export function ReservationDetailsModal({
             disabled={savingAction}
             onClick={onClose}
             aria-label="Close reservation details"
-            className="rounded-md px-2 py-1 text-lg text-[#777973] hover:bg-[#f0f0ec] disabled:opacity-50">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-lg text-[#64665f] hover:bg-[#f0f0ec] disabled:opacity-50">
             ×
           </button>
         </div>
@@ -156,7 +157,7 @@ export function ReservationDetailsModal({
             ["Created at", formatDisplayDateTime(reservation.createdAt)],
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-3">
-              <dt className="text-[#777973]">{label}</dt>
+              <dt className="text-[#64665f]">{label}</dt>
               <dd className="max-w-[65%] text-right font-medium text-[#343630]">
                 {value}
               </dd>
@@ -195,9 +196,9 @@ export function ReservationDetailsModal({
             Resource Allocations ({allocations.length})
           </h3>
           {allocationsLoading ? (
-            <p className="mt-2 text-xs text-[#777973]">Loading allocations…</p>
+            <p className="mt-2 text-xs text-[#64665f]">Loading allocations…</p>
           ) : allocations.length === 0 ? (
-            <p className="mt-2 text-xs text-[#777973]">
+            <p className="mt-2 text-xs text-[#64665f]">
               No resource schedule allocations recorded for this booking yet.
             </p>
           ) : (
@@ -338,29 +339,29 @@ export function ReservationDetailsModal({
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-[#eeeeea] pt-4">
+        <ModalActions className="mt-6 flex-wrap">
           {["AWAITING_DEPOSIT", "CONFIRMED"].includes(
             reservation.status.toUpperCase(),
           ) &&
             reservation.sessionStatus.toUpperCase() === "NOT_STARTED" && (
-              <button
+              <Button
                 type="button"
+                variant="dangerOutline"
                 disabled={
                   savingAction || reallocatingId !== null || actionNeedsRefresh
                 }
-                onClick={onCancelBooking}
-                className="h-9 rounded-md border border-[#e6c3bd] px-3 text-sm font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50">
+                onClick={onCancelBooking}>
                 {res.cancelBooking}
-              </button>
+              </Button>
             )}
-          <button
+          <Button
             type="button"
+            variant="dark"
             disabled={savingAction}
-            onClick={onClose}
-            className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36] disabled:opacity-50">
+            onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </ModalActions>
       </section>
     </div>
   );

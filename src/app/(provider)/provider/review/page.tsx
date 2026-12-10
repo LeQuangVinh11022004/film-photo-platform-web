@@ -179,7 +179,7 @@ export default function ProviderReviewPage() {
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-[#e2e4dd] bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-[#777973]">{t.averageRating}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-[#64665f]">{t.averageRating}</p>
           <div className="mt-2 flex items-center gap-2.5">
             <span className="text-2xl font-bold tabular-nums text-[#292b27]">
               {averageRating.toFixed(1)}
@@ -189,17 +189,17 @@ export default function ProviderReviewPage() {
         </div>
 
         <div className="rounded-xl border border-[#e2e4dd] bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-[#777973]">{t.totalReviews}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-[#64665f]">{t.totalReviews}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#292b27]">{totalReviews}</p>
         </div>
 
         <div className="rounded-xl border border-[#e2e4dd] bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-[#777973]">{t.repliedCount}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-[#64665f]">{t.repliedCount}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#39724b]">{repliedOnPage}</p>
         </div>
 
         <div className="rounded-xl border border-[#e2e4dd] bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-[#777973]">{t.pendingCount}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-[#64665f]">{t.pendingCount}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#93651e]">{pendingOnPage}</p>
         </div>
       </section>
@@ -209,7 +209,7 @@ export default function ProviderReviewPage() {
           <div className="relative min-w-[220px] flex-1">
             <Search
               size={16}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#858680]"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#6e7069]"
             />
             <input
               value={searchQuery}
@@ -282,12 +282,12 @@ export default function ProviderReviewPage() {
         )}
 
         {loading ? (
-          <div className="px-5 py-14 text-center text-sm text-[#777973]">{messages.common.loading}</div>
+          <div className="px-5 py-14 text-center text-sm text-[#64665f]">{messages.common.loading}</div>
         ) : loadError ? null : visibleItems.length === 0 ? (
           <div className="px-5 py-14 text-center">
             <Star className="mx-auto mb-3 text-[#b5b7ae]" size={28} />
             <p className="text-sm font-semibold text-[#343630]">{t.emptyTitle}</p>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               {hasActiveFilters ? t.emptyFilteredDescription : t.emptyDescription}
             </p>
           </div>
@@ -315,7 +315,7 @@ export default function ProviderReviewPage() {
                           {review.customerName?.trim() || t.customerFallback}
                         </p>
                         <p
-                          className="mt-0.5 font-mono text-[11px] text-[#858680]"
+                          className="mt-0.5 font-mono text-[11px] text-[#6e7069]"
                           title={review.bookingId}
                         >
                           #{review.bookingId.slice(0, 8)}
@@ -348,7 +348,7 @@ export default function ProviderReviewPage() {
                             {review.comment}
                           </p>
                         ) : (
-                          <span className="text-xs italic text-[#858680]">{t.noComment}</span>
+                          <span className="text-xs italic text-[#6e7069]">{t.noComment}</span>
                         )}
                       </td>
 
@@ -365,7 +365,7 @@ export default function ProviderReviewPage() {
                             {review.providerRepliedAt && (
                               <time
                                 dateTime={review.providerRepliedAt}
-                                className="block text-[11px] text-[#858680]"
+                                className="block text-[11px] text-[#6e7069]"
                               >
                                 {formatDisplayDateTime(review.providerRepliedAt)}
                               </time>

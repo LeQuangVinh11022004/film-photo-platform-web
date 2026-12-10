@@ -16,7 +16,7 @@ export function AdminPagination({ page, pageSize, total, onPageChange, messages 
 
   return (
     <nav aria-label={messages.pagination} className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e8e2] px-4 py-3 sm:px-5">
-      <p aria-live="polite" className="text-xs text-[#777973]">
+      <p aria-live="polite" className="text-xs text-[#64665f]">
         {messages.paginationShowing.replace("{from}", start.toString()).replace("{to}", end.toString()).replace("{total}", total.toString())}
       </p>
       <div className="flex items-center gap-2">

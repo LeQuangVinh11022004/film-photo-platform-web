@@ -10,6 +10,7 @@ import type {
 } from "@/features/provider-chemical";
 import type { ProviderSpace } from "@/features/provider-space";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { Button, ModalFooter } from "@/shared/components/Button";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
   addError,
@@ -256,13 +257,13 @@ export function ChemicalModal({
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               Darkroom chemicals
             </p>
             <h2 id="chemical-modal-title" className="mt-1 text-xl font-semibold text-[#20221f]">
               {chemical ? "Edit chemical" : "Add darkroom chemical"}
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               {chemical
                 ? "Update stock thresholds, pricing, and image for this chemical."
                 : "Add a new chemical to your darkroom inventory."}
@@ -272,7 +273,7 @@ export function ChemicalModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
@@ -424,7 +425,7 @@ export function ChemicalModal({
                 </div>
               ) : null}
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-[#777973]">
+                <p className="text-xs text-[#64665f]">
                   {displayedImageUrl ? "Selected image ready to save." : "No image selected yet (JPG, PNG, WebP up to 10 MB)."}
                 </p>
                 {imageError && (
@@ -466,29 +467,29 @@ export function ChemicalModal({
           </div>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#eeeeea] bg-[#fafaf8] px-5 py-3.5 sm:px-6">
-            <button type="button" onClick={onClose} className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
+          <ModalFooter className="sm:px-6">
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
-            </button>
+            </Button>
             {!chemical && (
-              <button
+              <Button
                 type="submit"
+                variant="outlinePrimary"
                 disabled={submitting}
                 onClick={() => { keepOpenOnSubmitRef.current = true; }}
-                className="h-9 rounded-md border border-[#39724b] bg-white px-4 text-sm font-semibold text-[#39724b] hover:bg-[#eef5f0] disabled:opacity-60"
               >
                 {submitting ? "Saving…" : "Save & add another"}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="submit"
+              variant="primary"
               disabled={submitting}
               onClick={() => { keepOpenOnSubmitRef.current = false; }}
-              className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
             >
               {submitting ? "Saving…" : chemical ? "Save changes" : "Add chemical"}
-            </button>
-          </div>
+            </Button>
+          </ModalFooter>
         </form>
       </section>
     </div>

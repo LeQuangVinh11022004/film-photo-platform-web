@@ -2,12 +2,12 @@
 
 import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "react";
 import axios from "axios";
-import { Check, Eye, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, Download, Eye, Pencil, Trash2, X } from "lucide-react";
 import { AdminPagination } from "@/shared/components/AdminPagination";
+import { Button, ModalFooter } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { PageHeader } from "@/shared/components/PageHeader";
 import {
-	createAdminProvider,
 	deleteAdminProvider,
 	getAdminProviderById,
 	listAdminProviders,
@@ -17,19 +17,18 @@ import {
 import type {
 	AdminProvider,
 	AdminProviderApprovalStatus,
-	AdminProviderCreateRequest,
+	AdminProviderUpdateRequest,
 } from "@/features/admin-provider/types";
-import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
-import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import type { PagedResponse } from "@/types";
+import { showAdminToast } from "@/features/admin-notification/toast";
+import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
+import type { AdminMessages } from "@/shared/i18n/adminMessages";
+import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
 	addError,
-	emailError,
 	optionalText,
-	passwordError,
 	phoneError,
 	requiredText,
-	usernameError,
 	validationMessage,
 } from "@/shared/utils/validation";
 
@@ -37,31 +36,22 @@ const pageSize = 5;
 const fieldClassName =
 	"h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
-const blankForm: AdminProviderCreateRequest = {
-	fullName: "",
-	username: "",
-	email: "",
-	password: "",
+const blankForm: AdminProviderUpdateRequest = {
 	businessName: "",
 	description: "",
 	address: "",
 	phone: "",
 };
 
-function errorMessage(error: unknown) {
+function describeError(error: unknown, common: AdminMessages["common"]) {
 	if (axios.isAxiosError(error)) {
 		const data = error.response?.data as { message?: string } | undefined;
-		return (
-			data?.message ??
-			(error.response
-				? "The request failed. Please try again."
-				: "Cannot reach the backend. Check that the API is running.")
-		);
+		return data?.message ?? (error.response ? common.requestFailed : common.cannotReach);
 	}
-	return "Something went wrong. Please try again.";
+	return common.somethingWrong;
 }
 
-function approvalLabel(status: string) {
+function humanize(status: string) {
 	return status
 		.toLowerCase()
 		.replace(/(^|_)([a-z])/g, (_, separator: string, letter: string) => `${separator ? " " : ""}${letter.toUpperCase()}`);
@@ -69,14 +59,46 @@ function approvalLabel(status: string) {
 
 function statusTone(status: string) {
 	const normalized = status.toUpperCase();
-	if (normalized === "APPROVED") return "bg-[#e5f0e8] text-[#39724b]";
-	if (normalized === "REJECTED") return "bg-[#f5e4e1] text-[#a34d42]";
+	if (normalized === "APPROVED" || normalized === "ACTIVE") return "bg-[#e5f0e8] text-[#39724b]";
+	if (normalized === "REJECTED" || normalized === "INACTIVE") return "bg-[#f5e4e1] text-[#a34d42]";
 	return "bg-[#f8edd9] text-[#93651e]";
+}
+
+function initials(name: string) {
+	const parts = name.trim().split(/\s+/).filter(Boolean);
+	if (parts.length === 0) return "?";
+	return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
+}
+
+function exportProviders(rows: AdminProvider[]) {
+	const header = ["ID", "Business", "Contact email", "Phone", "Address", "Account status", "Approval", "Description"];
+	const csv = [
+		header,
+		...rows.map((provider) => [
+			provider.providerId,
+			provider.businessName,
+			provider.email,
+			provider.phone ?? "",
+			provider.address,
+			humanize(provider.accountStatus),
+			humanize(provider.approvalStatus),
+			provider.description ?? "",
+		]),
+	]
+		.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(","))
+		.join("\n");
+	const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = "film-photo-providers.csv";
+	link.click();
+	URL.revokeObjectURL(url);
 }
 
 export default function ProvidersPage() {
 	const revalidationVersion = useApiRevalidationVersion();
 	const { messages } = useAdminLanguage();
+	const t = messages.providers;
 	const [result, setResult] = useState<PagedResponse<AdminProvider> | null>(null);
 	const [page, setPage] = useState(1);
 	const [approvalStatus, setApprovalStatus] = useState("");
@@ -86,13 +108,21 @@ export default function ProvidersPage() {
 	const [updatingId, setUpdatingId] = useState<string | null>(null);
 
 	const [selectedProvider, setSelectedProvider] = useState<AdminProvider | null>(null);
-	const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
+	const [modalMode, setModalMode] = useState<"edit" | null>(null);
 	const [editingProvider, setEditingProvider] = useState<AdminProvider | null>(null);
-	const [form, setForm] = useState<AdminProviderCreateRequest>(blankForm);
+	const [form, setForm] = useState<AdminProviderUpdateRequest>(blankForm);
 	const [saving, setSaving] = useState(false);
 	const [formError, setFormError] = useState("");
 	const [pendingDeleteProvider, setPendingDeleteProvider] = useState<AdminProvider | null>(null);
 	const [deleting, setDeleting] = useState(false);
+	const [pendingRejectProvider, setPendingRejectProvider] = useState<AdminProvider | null>(null);
+	const [rejectionReason, setRejectionReason] = useState("");
+	const [rejectionError, setRejectionError] = useState("");
+
+	const approvalLabel = (status: string) =>
+		t.approvals[humanize(status).replaceAll(" ", "") as keyof typeof t.approvals] ?? humanize(status);
+	const accountStatusLabel = (status: string) =>
+		t.accountStatuses[humanize(status).replaceAll(" ", "") as keyof typeof t.accountStatuses] ?? humanize(status);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -104,7 +134,7 @@ export default function ProvidersPage() {
 				}
 			})
 			.catch((requestError: unknown) => {
-				if (!cancelled) setError(errorMessage(requestError));
+				if (!cancelled) setError(describeError(requestError, messages.common));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -112,7 +142,7 @@ export default function ProvidersPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [approvalStatus, page, revalidationVersion]);
+	}, [approvalStatus, page, revalidationVersion, messages]);
 
 	async function refresh() {
 		const data = await listAdminProviders({ approvalStatus: approvalStatus || undefined, page, pageSize });
@@ -125,15 +155,19 @@ export default function ProvidersPage() {
 		const q = deferredQuery.trim().toLowerCase();
 		if (!q) return list;
 		return list.filter((provider) =>
-			`${provider.businessName} ${provider.email} ${provider.address}`.toLowerCase().includes(q),
+			`${provider.businessName} ${provider.email} ${provider.phone ?? ""} ${provider.address}`.toLowerCase().includes(q),
 		);
 	}, [result, deferredQuery]);
 
-	async function changeApproval(provider: AdminProvider, status: AdminProviderApprovalStatus) {
+	async function changeApproval(
+		provider: AdminProvider,
+		status: AdminProviderApprovalStatus,
+		reason?: string | null,
+	) {
 		setUpdatingId(provider.providerId);
 		setError("");
 		try {
-			const updated = await updateAdminProviderApproval(provider.providerId, status);
+			const updated = await updateAdminProviderApproval(provider.providerId, status, reason);
 			setResult((current) =>
 				current
 					? {
@@ -145,10 +179,40 @@ export default function ProvidersPage() {
 			if (selectedProvider?.providerId === updated.providerId) {
 				setSelectedProvider(updated);
 			}
+			return true;
 		} catch (requestError) {
-			setError(errorMessage(requestError));
+			const message = describeError(requestError, messages.common);
+			if (status === "REJECTED") setRejectionError(message);
+			else setError(message);
+			return false;
 		} finally {
 			setUpdatingId(null);
+		}
+	}
+
+	function openRejectModal(provider: AdminProvider) {
+		setPendingRejectProvider(provider);
+		setRejectionReason(provider.rejectionReason ?? "");
+		setRejectionError("");
+	}
+
+	async function submitRejection(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (!pendingRejectProvider) return;
+		const trimmed = rejectionReason.trim();
+		if (!trimmed) {
+			setRejectionError(t.rejectionRequired);
+			return;
+		}
+		if (trimmed.length > 1000) {
+			setRejectionError(t.rejectionTooLong);
+			return;
+		}
+		setRejectionError("");
+		const ok = await changeApproval(pendingRejectProvider, "REJECTED", trimmed);
+		if (ok) {
+			setPendingRejectProvider(null);
+			setRejectionReason("");
 		}
 	}
 
@@ -159,24 +223,13 @@ export default function ProvidersPage() {
 			const latest = await getAdminProviderById(provider.providerId);
 			setSelectedProvider(latest);
 		} catch (requestError) {
-			setError(errorMessage(requestError));
+			setError(describeError(requestError, messages.common));
 		}
-	}
-
-	function openCreateModal() {
-		setEditingProvider(null);
-		setForm(blankForm);
-		setFormError("");
-		setModalMode("create");
 	}
 
 	function openEditModal(provider: AdminProvider) {
 		setEditingProvider(provider);
 		setForm({
-			fullName: provider.businessName,
-			username: "",
-			email: provider.email,
-			password: "",
 			businessName: provider.businessName,
 			description: provider.description ?? "",
 			address: provider.address,
@@ -189,18 +242,11 @@ export default function ProvidersPage() {
 	async function handleSaveProvider(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const errors: Record<string, string> = {};
-		const isCreate = modalMode === "create";
 
-		addError(errors, "businessName", requiredText(form.businessName, "Business name", { min: 2, max: 200 }));
-		addError(errors, "address", requiredText(form.address, "Address", { min: 5, max: 500 }));
-		addError(errors, "description", optionalText(form.description, "Description", 4000));
+		addError(errors, "businessName", requiredText(form.businessName, t.fields.businessName, { min: 2, max: 200 }));
+		addError(errors, "address", requiredText(form.address, t.fields.address, { min: 5, max: 500 }));
+		addError(errors, "description", optionalText(form.description, t.fields.description, 4000));
 		addError(errors, "phone", phoneError(form.phone, { required: false }));
-		if (isCreate) {
-			addError(errors, "fullName", requiredText(form.fullName, "Owner full name", { min: 2, max: 150 }));
-			addError(errors, "username", usernameError(form.username));
-			addError(errors, "email", emailError(form.email));
-			addError(errors, "password", passwordError(form.password));
-		}
 
 		const validationError = validationMessage(errors);
 		if (validationError) {
@@ -208,35 +254,24 @@ export default function ProvidersPage() {
 			return;
 		}
 
+		if (!editingProvider) return;
+
 		setSaving(true);
 		setFormError("");
 		try {
-			if (modalMode === "create") {
-				await createAdminProvider({
-					fullName: form.fullName.trim(),
-					username: form.username.trim(),
-					email: form.email.trim(),
-					password: form.password,
-					businessName: form.businessName.trim(),
-					description: form.description?.trim() || null,
-					address: form.address.trim(),
-					phone: form.phone?.trim() || null,
-				});
-			} else if (editingProvider) {
-				const updated = await updateAdminProvider(editingProvider.providerId, {
-					businessName: form.businessName.trim(),
-					description: form.description?.trim() || null,
-					address: form.address.trim(),
-					phone: form.phone?.trim() || null,
-				});
-				if (selectedProvider?.providerId === updated.providerId) {
-					setSelectedProvider(updated);
-				}
+			const updated = await updateAdminProvider(editingProvider.providerId, {
+				businessName: form.businessName.trim(),
+				description: form.description?.trim() || null,
+				address: form.address.trim(),
+				phone: form.phone?.trim() || null,
+			});
+			if (selectedProvider?.providerId === updated.providerId) {
+				setSelectedProvider(updated);
 			}
 			setModalMode(null);
 			await refresh();
 		} catch (requestError) {
-			setFormError(errorMessage(requestError));
+			setFormError(describeError(requestError, messages.common));
 		} finally {
 			setSaving(false);
 		}
@@ -258,11 +293,44 @@ export default function ProvidersPage() {
 				await refresh();
 			}
 		} catch (requestError) {
-			setError(errorMessage(requestError));
+			setError(describeError(requestError, messages.common));
 		} finally {
 			setDeleting(false);
 		}
 	}
+
+	const accountActions = (provider: AdminProvider) => (
+		<div className="flex flex-wrap items-center justify-end gap-2">
+			<Button type="button" size="sm" variant="secondary" onClick={() => void viewDetails(provider)}>
+				<Eye size={14} />
+				{t.actions.view}
+			</Button>
+			{provider.approvalStatus.toUpperCase() !== "APPROVED" && (
+				<Button
+					type="button"
+					size="sm"
+					variant="primary"
+					disabled={updatingId === provider.providerId}
+					onClick={() => void changeApproval(provider, "APPROVED")}
+				>
+					<Check size={14} />
+					{t.actions.approve}
+				</Button>
+			)}
+			{provider.approvalStatus.toUpperCase() !== "REJECTED" && (
+				<Button
+					type="button"
+					size="sm"
+					variant="dangerOutline"
+					disabled={updatingId === provider.providerId}
+					onClick={() => openRejectModal(provider)}
+				>
+					<X size={14} />
+					{t.actions.reject}
+				</Button>
+			)}
+		</div>
+	);
 
 	return (
 		<div className="mx-auto max-w-375">
@@ -270,18 +338,21 @@ export default function ProvidersPage() {
 				<div className="min-w-0 flex-1">
 					<PageHeader
 						eyebrow={messages.common.adminWorkspace}
-						title={messages.nav.providers}
-						description="Review provider accounts, create or edit business profiles, and update approval status."
+						title={t.title}
+						description={t.description}
 					/>
 				</div>
-				<div className="flex shrink-0 items-center gap-2 sm:pt-2">
+				<div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:pt-2">
 					<button
 						type="button"
-						onClick={openCreateModal}
-						className="inline-flex h-10 items-center gap-2 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]"
+						onClick={() => {
+							exportProviders(items);
+							showAdminToast({ title: messages.toast.exported, message: messages.toast.exportedDetail, tone: "info" });
+						}}
+						className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-semibold text-[#343630] transition-colors hover:bg-[#f4f4f0]"
 					>
-						<Plus size={16} />
-						Add provider
+						<Download size={16} />
+						{messages.common.exportCsv}
 					</button>
 				</div>
 			</div>
@@ -295,10 +366,12 @@ export default function ProvidersPage() {
 			<section className="mt-5 overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
 				<div className="flex flex-col gap-3 border-b border-[#e8e8e2] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
 					<div>
-						<h2 className="text-base font-semibold text-[#20221f]">{messages.nav.providers}</h2>
-						<p className="mt-1 text-sm text-[#777973]">{result?.totalItems ?? 0} providers</p>
+						<h2 className="text-base font-semibold text-[#20221f]">{t.directory}</h2>
+						<p className="mt-1 text-sm text-[#6b6d67]">
+							{t.total.replace("{count}", String(result?.totalItems ?? 0))}
+						</p>
 					</div>
-					<div className="grid gap-2 sm:grid-cols-2">
+					<div className="grid gap-2 sm:grid-cols-[minmax(180px,260px)_170px]">
 						<label className="sr-only" htmlFor="provider-search">
 							{messages.common.search}
 						</label>
@@ -306,11 +379,11 @@ export default function ProvidersPage() {
 							id="provider-search"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
-							placeholder="Search name, email, address"
+							placeholder={t.searchPlaceholder}
 							className={fieldClassName}
 						/>
 						<label className="sr-only" htmlFor="provider-status">
-							Approval status
+							{t.columns.status}
 						</label>
 						<select
 							id="provider-status"
@@ -323,113 +396,69 @@ export default function ProvidersPage() {
 							}}
 							className={fieldClassName}
 						>
-							<option value="">All approval statuses</option>
-							<option value="PENDING">Pending</option>
-							<option value="APPROVED">Approved</option>
-							<option value="REJECTED">Rejected</option>
+							<option value="">{t.allApprovals}</option>
+							<option value="PENDING">{t.approvals.Pending}</option>
+							<option value="APPROVED">{t.approvals.Approved}</option>
+							<option value="REJECTED">{t.approvals.Rejected}</option>
 						</select>
 					</div>
 				</div>
 				<div className="overflow-x-auto">
-					<table className="w-full min-w-220 border-collapse text-left">
-						<thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+					<table className="w-full min-w-175 border-collapse text-left">
+						<thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#6b6d67]">
 							<tr>
-								<th className="px-5 py-3">Business</th>
-								<th className="px-4 py-3">Contact</th>
-								<th className="px-4 py-3">Address</th>
-								<th className="px-4 py-3">Account</th>
-								<th className="px-4 py-3">Approval</th>
-								<th className="px-5 py-3 text-right">Actions</th>
+								<th className="px-5 py-3">{t.columns.provider}</th>
+								<th className="px-4 py-3">{t.columns.address}</th>
+								<th className="px-4 py-3">{t.columns.status}</th>
+								<th className="px-5 py-3 text-right">{t.columns.actions}</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-[#eeeeea]">
 							{items.map((provider) => (
-								<tr key={provider.providerId} className="hover:bg-[#fcfcfa]">
+								<tr key={provider.providerId} className="transition-colors hover:bg-[#fcfcfa]">
 									<td className="px-5 py-3.5">
-										<p className="text-sm font-semibold text-[#292b27]">{provider.businessName}</p>
-										<p className="mt-1 max-w-sm text-xs text-[#777973]">{provider.description}</p>
-									</td>
-									<td className="px-4 py-3.5 text-sm text-[#4c4e48]">
-										<a href={`mailto:${provider.email}`} className="hover:underline">
-											{provider.email}
-										</a>
-										<p className="mt-1 text-xs text-[#777973]">{provider.phone}</p>
-									</td>
-									<td className="px-4 py-3.5 text-sm text-[#4c4e48]">{provider.address}</td>
-									<td className="px-4 py-3.5 text-sm text-[#4c4e48]">{approvalLabel(provider.accountStatus)}</td>
-									<td className="px-4 py-3.5">
-										<span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(provider.approvalStatus)}`}>
-											{approvalLabel(provider.approvalStatus)}
-										</span>
-									</td>
-									<td className="px-5 py-3.5">
-										<div className="flex justify-end gap-1.5">
-											<button
-												type="button"
-												onClick={() => void viewDetails(provider)}
-												aria-label="View provider details"
-												title="View details"
-												className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]"
-											>
-												<Eye size={16} />
-											</button>
-											<button
-												type="button"
-												onClick={() => openEditModal(provider)}
-												aria-label="Edit provider"
-												title="Edit provider"
-												className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]"
-											>
-												<Pencil size={16} />
-											</button>
-											{provider.approvalStatus.toUpperCase() !== "APPROVED" && (
-												<button
-													type="button"
-													disabled={updatingId === provider.providerId}
-													onClick={() => void changeApproval(provider, "APPROVED")}
-													aria-label="Approve provider"
-													title="Approve provider"
-													className="flex h-8 w-8 items-center justify-center rounded-md bg-[#e5f0e8] text-[#39724b] disabled:opacity-50"
-												>
-													<Check size={16} />
-												</button>
-											)}
-											{provider.approvalStatus.toUpperCase() !== "REJECTED" && (
-												<button
-													type="button"
-													disabled={updatingId === provider.providerId}
-													onClick={() => void changeApproval(provider, "REJECTED")}
-													aria-label="Reject provider"
-													title="Reject provider"
-													className="flex h-8 w-8 items-center justify-center rounded-md bg-[#f5e4e1] text-[#a34d42] disabled:opacity-50"
-												>
-													<X size={16} />
-												</button>
-											)}
-											<button
-												type="button"
-												onClick={() => setPendingDeleteProvider(provider)}
-												aria-label="Delete provider"
-												title="Delete provider"
-												className="flex h-8 w-8 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]"
-											>
-												<Trash2 size={16} />
-											</button>
+										<div className="flex items-center gap-3">
+											<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e9eee7] text-xs font-semibold text-[#45644a]">
+												{initials(provider.businessName)}
+											</span>
+											<div className="min-w-0">
+												<p className="truncate text-sm font-semibold text-[#292b27]">{provider.businessName}</p>
+												<p className="mt-0.5 truncate text-xs text-[#6b6d67]">
+													{provider.email}
+													{provider.phone ? ` · ${provider.phone}` : ""}
+												</p>
+											</div>
 										</div>
 									</td>
+									<td className="max-w-64 px-4 py-3.5">
+										<p className="line-clamp-2 text-sm text-[#4c4e48]" title={provider.address}>
+											{provider.address}
+										</p>
+									</td>
+									<td className="px-4 py-3.5">
+										<div className="flex flex-col items-start gap-1.5">
+											<span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(provider.approvalStatus)}`}>
+												{approvalLabel(provider.approvalStatus)}
+											</span>
+											<span className="text-xs text-[#6b6d67]">
+												{t.accountLabel.replace("{status}", accountStatusLabel(provider.accountStatus))}
+											</span>
+										</div>
+									</td>
+									<td className="px-5 py-3.5">{accountActions(provider)}</td>
 								</tr>
 							))}
 							{loading && (
 								<tr>
-									<td colSpan={6} className="px-5 py-12 text-center text-sm text-[#777973]">
+									<td colSpan={4} className="px-5 py-12 text-center text-sm text-[#6b6d67]">
 										{messages.common.loading}
 									</td>
 								</tr>
 							)}
 							{!loading && items.length === 0 && (
 								<tr>
-									<td colSpan={6} className="px-5 py-12 text-center text-sm text-[#777973]">
-										No providers found.
+									<td colSpan={4} className="px-5 py-12 text-center text-sm text-[#6b6d67]">
+										{t.noMatches}
 									</td>
 								</tr>
 							)}
@@ -458,65 +487,92 @@ export default function ProvidersPage() {
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="provider-detail-title"
-						className="w-full max-w-lg rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
+						className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
 						onClick={(event) => event.stopPropagation()}
 					>
-						<div className="flex items-start justify-between gap-4">
-							<div>
-								<p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
-									{selectedProvider.providerId}
-								</p>
-								<h2 id="provider-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
+						<header className="flex items-start justify-between gap-4 border-b border-[#e8e8e2] px-5 py-4">
+							<div className="min-w-0">
+								<div className="flex flex-wrap items-center gap-2">
+									<span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusTone(selectedProvider.approvalStatus)}`}>
+										{approvalLabel(selectedProvider.approvalStatus)}
+									</span>
+									<span className="text-xs text-[#6b6d67]">
+										{accountStatusLabel(selectedProvider.accountStatus)}
+									</span>
+								</div>
+								<h2 id="provider-detail-title" className="mt-2 text-xl font-semibold text-[#20221f]">
 									{selectedProvider.businessName}
 								</h2>
+								<p className="mt-1 text-sm text-[#6b6d67]">{selectedProvider.email}</p>
 							</div>
 							<button
 								type="button"
 								onClick={() => setSelectedProvider(null)}
-								aria-label="Close provider details"
-								className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"
+								aria-label={messages.common.close}
+								className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#6b6d67] hover:bg-[#f0f0ec]"
 							>
 								<X size={18} />
 							</button>
+						</header>
+						<div className="flex-1 overflow-y-auto px-5 py-4">
+							<dl className="divide-y divide-[#eeeeea] text-sm">
+								{[
+									[t.details.phone, selectedProvider.phone || "—"],
+									[t.details.address, selectedProvider.address],
+									[t.details.description, selectedProvider.description || "—"],
+									[t.details.joined, selectedProvider.createdAt ? new Date(selectedProvider.createdAt).toLocaleDateString() : "—"],
+									...(selectedProvider.approvedAt ? [[t.details.approvedAt, new Date(selectedProvider.approvedAt).toLocaleString()]] : []),
+									...(selectedProvider.rejectionReason ? [[t.details.rejectionReason, selectedProvider.rejectionReason]] : []),
+								].map(([label, value]) => (
+									<div key={label} className="flex justify-between gap-4 py-2.5">
+										<dt className="shrink-0 text-[#6b6d67]">{label}</dt>
+										<dd className="text-right font-medium text-[#343630]">{value}</dd>
+									</div>
+								))}
+							</dl>
 						</div>
-						<dl className="mt-5 divide-y divide-[#eeeeea] text-sm">
-							{[
-								["Email", selectedProvider.email],
-								["Phone", selectedProvider.phone || "—"],
-								["Address", selectedProvider.address],
-								["Description", selectedProvider.description || "—"],
-								["Account Status", approvalLabel(selectedProvider.accountStatus)],
-								["Approval Status", approvalLabel(selectedProvider.approvalStatus)],
-							].map(([label, value]) => (
-								<div key={label} className="flex justify-between gap-4 py-2.5">
-									<dt className="text-[#777973]">{label}</dt>
-									<dd className="text-right font-medium text-[#343630]">{value}</dd>
-								</div>
-							))}
-						</dl>
-						<div className="mt-5 flex justify-end gap-2">
-							<button
+						<ModalFooter className="flex-wrap">
+							<Button
 								type="button"
-								onClick={() => openEditModal(selectedProvider)}
-								className="inline-flex h-9 items-center gap-2 rounded-md border border-[#d8d8d1] px-3 text-sm font-semibold text-[#343630] hover:bg-[#f7f7f3]"
-							>
-								<Pencil size={15} />
-								Edit provider
-							</button>
-							<button
-								type="button"
+								variant="dangerOutline"
+								className="sm:mr-auto"
 								onClick={() => setPendingDeleteProvider(selectedProvider)}
-								className="inline-flex h-9 items-center gap-2 rounded-md border border-[#f0d3cf] px-3 text-sm font-semibold text-[#a34d42] hover:bg-[#fdf1ef]"
 							>
 								<Trash2 size={15} />
-								Delete
-							</button>
-						</div>
+								{t.actions.delete}
+							</Button>
+							<Button type="button" variant="secondary" onClick={() => openEditModal(selectedProvider)}>
+								<Pencil size={15} />
+								{t.actions.edit}
+							</Button>
+							{selectedProvider.approvalStatus.toUpperCase() !== "REJECTED" && (
+								<Button
+									type="button"
+									variant="dangerOutline"
+									disabled={updatingId === selectedProvider.providerId}
+									onClick={() => openRejectModal(selectedProvider)}
+								>
+									<X size={15} />
+									{t.actions.reject}
+								</Button>
+							)}
+							{selectedProvider.approvalStatus.toUpperCase() !== "APPROVED" && (
+								<Button
+									type="button"
+									variant="primary"
+									disabled={updatingId === selectedProvider.providerId}
+									onClick={() => void changeApproval(selectedProvider, "APPROVED")}
+								>
+									<Check size={15} />
+									{t.actions.approve}
+								</Button>
+							)}
+						</ModalFooter>
 					</section>
 				</div>
 			)}
 
-			{modalMode && (
+			{modalMode && editingProvider && (
 				<div
 					className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/40 p-4"
 					onMouseDown={(event) => {
@@ -527,131 +583,149 @@ export default function ProvidersPage() {
 						role="dialog"
 						aria-modal="true"
 						aria-labelledby="provider-form-title"
-						className="my-auto flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+						className="my-auto flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
 					>
 						<div className="flex items-center justify-between border-b border-[#e8e8e2] px-5 py-4">
-							<h2 id="provider-form-title" className="text-lg font-semibold text-[#20221f]">
-								{modalMode === "create" ? "Add provider" : "Edit provider"}
-							</h2>
+							<div>
+								<h2 id="provider-form-title" className="text-lg font-semibold text-[#20221f]">
+									{t.editTitle}
+								</h2>
+								<p className="mt-1 text-sm text-[#6b6d67]">
+									{t.editDescription.replace("{name}", editingProvider.businessName)}
+								</p>
+							</div>
 							<button
 								type="button"
 								onClick={() => setModalMode(null)}
-								aria-label="Close form"
-								className="flex h-8 w-8 items-center justify-center rounded-md text-[#686a64] hover:bg-[#f0f0ec]"
+								aria-label={messages.common.close}
+								className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#686a64] hover:bg-[#f0f0ec]"
 							>
 								<X size={18} />
 							</button>
 						</div>
-						<form onSubmit={handleSaveProvider} className="grid gap-4 p-5 sm:grid-cols-2">
-							{modalMode === "create" && (
-								<>
-									<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-										Owner Full Name
-										<input
-											required
-											maxLength={150}
-											value={form.fullName}
-											onChange={(event) => setForm((current) => ({ ...current, fullName: event.target.value }))}
-											className={fieldClassName}
-										/>
-									</label>
-									<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-										{messages.users.username}
-										<input
-											required
-											autoComplete="username"
-											minLength={3}
-											maxLength={50}
-											pattern="(?:[A-Za-z0-9._]|-)+"
-											value={form.username}
-											onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
-											className={fieldClassName}
-										/>
-									</label>
-									<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-										Email
-										<input
-											required
-											type="email"
-											maxLength={255}
-											value={form.email}
-											onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
-											className={fieldClassName}
-										/>
-									</label>
-									<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-										Password
-										<input
-											required
-											type="password"
-											minLength={8}
-											maxLength={72}
-											value={form.password}
-											onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-											className={fieldClassName}
-										/>
-									</label>
-								</>
-							)}
-							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-								Business Name
-								<input
-									required
-									maxLength={200}
-									value={form.businessName}
-									onChange={(event) => setForm((current) => ({ ...current, businessName: event.target.value }))}
-									className={fieldClassName}
-								/>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
-								Phone
-								<input
-									maxLength={30}
-									value={form.phone ?? ""}
-									onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
-									className={fieldClassName}
-								/>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
-								Address
-								<input
-									required
-									maxLength={500}
-									value={form.address}
-									onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
-									className={fieldClassName}
-								/>
-							</label>
-							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
-								Description
-								<textarea
-									rows={2}
-									maxLength={4000}
-									value={form.description ?? ""}
-									onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-									className="rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"
-								/>
-							</label>
-							{formError && (
-								<p role="alert" className="text-sm text-[#a34d42] sm:col-span-2">
-									{formError}
+						<form onSubmit={handleSaveProvider} className="flex min-h-0 flex-1 flex-col">
+							<div className="grid gap-4 overflow-y-auto p-5 sm:grid-cols-2">
+								<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
+									{t.fields.businessName}
+									<input
+										required
+										maxLength={200}
+										value={form.businessName}
+										onChange={(event) => setForm((current) => ({ ...current, businessName: event.target.value }))}
+										className={fieldClassName}
+									/>
+								</label>
+								<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
+									{t.fields.phone}
+									<input
+										maxLength={30}
+										value={form.phone ?? ""}
+										onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))}
+										className={fieldClassName}
+									/>
+								</label>
+								<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
+									{t.fields.address}
+									<input
+										required
+										maxLength={500}
+										value={form.address}
+										onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))}
+										className={fieldClassName}
+									/>
+								</label>
+								<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
+									{t.fields.description}
+									<textarea
+										rows={3}
+										maxLength={4000}
+										value={form.description ?? ""}
+										onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+										className="rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"
+									/>
+								</label>
+								{formError && (
+									<p role="alert" className="text-sm text-[#a34d42] sm:col-span-2">
+										{formError}
+									</p>
+								)}
+							</div>
+							<ModalFooter>
+								<Button type="button" variant="secondary" onClick={() => setModalMode(null)}>
+									{t.cancel}
+								</Button>
+								<Button type="submit" variant="primary" disabled={saving}>
+									{saving ? t.saving : t.save}
+								</Button>
+							</ModalFooter>
+						</form>
+					</section>
+				</div>
+			)}
+
+			{pendingRejectProvider && (
+				<div
+					className="fixed inset-0 z-50 flex items-center justify-center bg-[#171815]/40 p-4"
+					onClick={() => {
+						if (!updatingId) setPendingRejectProvider(null);
+					}}
+				>
+					<section
+						role="dialog"
+						aria-modal="true"
+						aria-labelledby="reject-provider-title"
+						className="w-full max-w-md rounded-lg border border-[#e0e0da] bg-white p-6 shadow-xl"
+						onClick={(event) => event.stopPropagation()}
+					>
+						<h2 id="reject-provider-title" className="text-lg font-semibold text-[#20221f]">
+							{t.rejectTitle}
+						</h2>
+						<p className="mt-1 text-sm text-[#6b6d67]">
+							{t.rejectHelp.replace("{name}", pendingRejectProvider.businessName)}
+						</p>
+						<form onSubmit={submitRejection} className="mt-4 space-y-3">
+							<div className="flex flex-wrap gap-1.5">
+								{t.rejectPresets.map((preset) => (
+									<button
+										key={preset}
+										type="button"
+										onClick={() => setRejectionReason(preset)}
+										className="rounded-full border border-[#d8d8d1] bg-[#f8f8f5] px-2.5 py-1 text-[11px] font-medium text-[#454741] hover:border-[#a34d42] hover:text-[#a34d42]"
+									>
+										{preset}
+									</button>
+								))}
+							</div>
+							<textarea
+								required
+								rows={4}
+								maxLength={1000}
+								value={rejectionReason}
+								onChange={(event) => setRejectionReason(event.target.value)}
+								placeholder={t.rejectPlaceholder}
+								className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none focus:border-[#a34d42] focus:ring-2 focus:ring-[#a34d42]/15"
+							/>
+							{rejectionError && (
+								<p role="alert" className="rounded-md border border-[#f0d3cf] bg-[#fdf1ef] px-3 py-2 text-xs text-[#7d372f]">
+									{rejectionError}
 								</p>
 							)}
-							<div className="flex items-center justify-end gap-2.5 border-t border-[#eeeeea] pt-4 sm:col-span-2">
-								<button
+							<div className="flex flex-col-reverse gap-2 border-t border-[#eeeeea] pt-4 sm:flex-row sm:justify-end">
+								<Button
 									type="button"
-									onClick={() => setModalMode(null)}
-									className="h-10 rounded-md border border-[#d8d8d1] px-4 text-sm font-semibold text-[#454741] hover:bg-[#f7f7f3]"
+									variant="secondary"
+									disabled={updatingId === pendingRejectProvider.providerId}
+									onClick={() => setPendingRejectProvider(null)}
 								>
-									Cancel
-								</button>
-								<button
+									{t.cancel}
+								</Button>
+								<Button
 									type="submit"
-									disabled={saving}
-									className="h-10 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
+									variant="danger"
+									disabled={updatingId === pendingRejectProvider.providerId}
 								>
-									{saving ? "Saving…" : modalMode === "create" ? "Create provider" : "Save changes"}
-								</button>
+									{updatingId === pendingRejectProvider.providerId ? t.rejecting : t.rejectConfirm}
+								</Button>
 							</div>
 						</form>
 					</section>
@@ -660,8 +734,8 @@ export default function ProvidersPage() {
 
 			{pendingDeleteProvider && (
 				<ConfirmDeleteDialog
-					title="Delete this provider?"
-					description={`“${pendingDeleteProvider.businessName}” will be permanently deleted if it has no linked spaces, equipment, packages, or bookings.`}
+					title={t.deleteTitle}
+					description={t.deleteDescription.replace("{name}", pendingDeleteProvider.businessName)}
 					confirming={deleting}
 					error={error || undefined}
 					onCancel={() => {

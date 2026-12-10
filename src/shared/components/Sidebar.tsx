@@ -68,7 +68,10 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
         { label: adminMessages.nav.users, href: "/users" },
         { label: adminMessages.nav.providers, href: "/providers" },
         { label: adminMessages.nav.spaces, href: "/spaces" },
+        { label: adminMessages.nav.content, href: "/content" },
         { label: adminMessages.nav.transactions, href: "/transactions" },
+        { label: adminMessages.nav.disputes, href: "/disputes" },
+        { label: adminMessages.nav.reports, href: "/reports" },
         { label: adminMessages.nav.settings, href: "/settings/profile" },
       ]
     : role === "provider"

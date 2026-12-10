@@ -77,7 +77,7 @@ export function Pagination({
 
   if (totalItems === 0) {
     return (
-      <span className="text-sm text-[#777973]">
+      <span className="text-sm text-[#64665f]">
         Showing 0 of 0
       </span>
     );
@@ -106,7 +106,7 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       {/* Result information */}
-      <p className="text-sm text-[#777973]">
+      <p className="text-sm text-[#64665f]">
         Showing{" "}
         <span className="font-medium text-[#343630]">
           {startItem}-{endItem}
@@ -135,7 +135,7 @@ export function Pagination({
             return (
               <span
                 key={`ellipsis-${index}`}
-                className="flex h-8 w-8 items-center justify-center text-sm text-[#858680]"
+                className="flex h-8 w-8 items-center justify-center text-sm text-[#6e7069]"
               >
                 …
               </span>

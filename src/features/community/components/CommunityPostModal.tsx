@@ -9,6 +9,7 @@ import {
   uploadCommunityPostImage,
 } from "@/features/community/api";
 import type { CommunityPost, CommunityPostWriteRequest } from "@/features/community/types";
+import { Button } from "@/shared/components/Button";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 
@@ -197,7 +198,7 @@ function CommunityPostModalContent({
             onClick={onClose}
             disabled={isBusy}
             aria-label={t.closeModal}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec] disabled:opacity-50"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec] disabled:opacity-50"
           >
             <X size={18} />
           </button>
@@ -244,7 +245,7 @@ function CommunityPostModalContent({
                       ? "text-red-600"
                       : MAX_POST_CONTENT_LENGTH - content.length <= 200
                         ? "text-amber-600"
-                        : "text-[#858680]"
+                        : "text-[#6e7069]"
                   }`}
                 >
                   {Math.max(0, MAX_POST_CONTENT_LENGTH - content.length)} {t.remainingChars}
@@ -267,7 +268,7 @@ function CommunityPostModalContent({
                   <span className="text-sm font-medium text-[#555750]">
                     {t.imagesLabel} ({images.length}/{MAX_POST_IMAGES})
                   </span>
-                  <p className="text-xs text-[#858680]">{t.imageHint}</p>
+                  <p className="text-xs text-[#6e7069]">{t.imageHint}</p>
                 </div>
                 <input
                   ref={fileInputRef}
@@ -349,20 +350,11 @@ function CommunityPostModalContent({
             </div>
           </div>
 
-          <footer className="flex items-center justify-end gap-2 border-t border-[#eeeeea] bg-[#fbfbf9] px-5 py-3.5">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isBusy}
-              className="rounded-md border border-[#d8d8d1] bg-white px-4 py-2 text-sm font-semibold text-[#454741] transition-colors hover:bg-[#f5f5f1] disabled:cursor-not-allowed disabled:opacity-50"
-            >
+          <footer className="flex flex-col-reverse gap-2 border-t border-[#eeeeea] bg-[#fbfbf9] px-5 py-4 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={onClose} disabled={isBusy}>
               {t.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={isBusy || !title.trim() || !content.trim()}
-              className="inline-flex items-center gap-2 rounded-md bg-[#39724b] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" variant="primary" disabled={isBusy || !title.trim() || !content.trim()}>
               {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               {submitting
                 ? isEdit
@@ -371,7 +363,7 @@ function CommunityPostModalContent({
                 : isEdit
                   ? t.saveChanges
                   : t.publish}
-            </button>
+            </Button>
           </footer>
         </form>
       </section>

@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type * as LeafletNamespace from "leaflet";
 import { Loader2, LocateFixed, MapPin, Search, X } from "lucide-react";
+import { Button, ModalActions } from "@/shared/components/Button";
 import {
   reverseGeocode,
   searchAddresses,
@@ -293,7 +294,7 @@ export function SpaceAddressMapModal({
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-3.5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               OpenStreetMap location picker
             </p>
             <h3
@@ -301,7 +302,7 @@ export function SpaceAddressMapModal({
               className="mt-0.5 text-lg font-semibold text-[#20221f]">
               Pin space location on map
             </h3>
-            <p className="mt-0.5 text-xs text-[#777973]">
+            <p className="mt-0.5 text-xs text-[#64665f]">
               Search a street or click anywhere on the map (you can also drag the pin) to auto-fill the address.
             </p>
           </div>
@@ -309,7 +310,7 @@ export function SpaceAddressMapModal({
             type="button"
             onClick={onClose}
             aria-label="Close map picker"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]">
             <X size={18} />
           </button>
         </div>
@@ -320,7 +321,7 @@ export function SpaceAddressMapModal({
             <div className="relative flex-1">
               <Search
                 size={15}
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#777973]"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#64665f]"
               />
               <input
                 type="text"
@@ -360,7 +361,7 @@ export function SpaceAddressMapModal({
                     <span className="min-w-0">
                       <span className="block font-medium text-[#20221f]">{item.address}</span>
                       {item.displayName !== item.address && (
-                        <span className="block truncate text-xs text-[#777973]">
+                        <span className="block truncate text-xs text-[#64665f]">
                           {item.displayName}
                         </span>
                       )}
@@ -389,11 +390,11 @@ export function SpaceAddressMapModal({
 
           <div className="rounded-md border border-[#e2e4dd] bg-[#fafaf8] px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#777973]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[#64665f]">
                 Pinned address
               </span>
               {selected && (
-                <span className="font-mono text-[11px] text-[#777973]">
+                <span className="font-mono text-[11px] text-[#64665f]">
                   {selected.lat.toFixed(5)}, {selected.lon.toFixed(5)}
                 </span>
               )}
@@ -408,28 +409,25 @@ export function SpaceAddressMapModal({
                 {selected.address}
               </p>
             ) : (
-              <p className="mt-1 text-sm text-[#777973]">
+              <p className="mt-1 text-sm text-[#64665f]">
                 Click on the map to drop a pin and detect the street address.
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-9 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-medium text-[#4b4e47] transition-colors hover:bg-[#f7f7f3]">
+          <ModalActions>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="primary"
               onClick={handleConfirm}
-              disabled={!selected || resolvingPin}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#39724b] px-4 text-sm font-medium text-white transition-colors hover:bg-[#2d5a3b] disabled:cursor-not-allowed disabled:opacity-55">
+              disabled={!selected || resolvingPin}>
               <MapPin size={15} />
               Use this address
-            </button>
-          </div>
+            </Button>
+          </ModalActions>
         </div>
       </section>
     </div>

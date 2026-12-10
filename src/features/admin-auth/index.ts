@@ -1,9 +1,2 @@
-export type {
-	AdminLoginRequest,
-	AdminLoginResponse,
-	AdminRegisterProviderRequest,
-	AdminRegisterProviderResponse,
-	AdminSessionUser,
-	RegisterPhotographerRequest,
-} from "./types";
-export { loginUser, loginAdmin, logoutAdmin, registerPhotographer, registerProvider } from "./api";
+export type { AdminLoginRequest, AdminLoginResponse, AdminSessionUser } from "./types";
+export { loginUser, loginAdmin, logoutAdmin, forgotPassword, resetPassword } from "./api";

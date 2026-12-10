@@ -16,24 +16,6 @@ export type AuthMessageResponse = {
 	message: string;
 };
 
-export type RegisterPhotographerRequest = {
-	fullName: string;
-	username: string;
-	email: string;
-	password: string;
-};
-
-export type AdminRegisterProviderRequest = {
-	fullName: string;
-	username: string;
-	email: string;
-	password: string;
-	businessName: string;
-	description: string;
-	address: string;
-	phone: string;
-};
-
 /** Matches backend LoginUserResponseDTO. */
 export type AdminSessionUser = {
 	userId: string;
@@ -55,15 +37,3 @@ export type AdminLoginResponse = {
 	user: AdminSessionUser | null;
 };
 
-export type AdminRegisterProviderResponse = {
-	userId?: string;
-	fullName?: string;
-	email?: string;
-	role?: string;
-	status?: string;
-	providerApprovalStatus?: string;
-	createdAt?: string;
-	success?: boolean;
-	message?: string;
-	providerId?: string | null;
-};

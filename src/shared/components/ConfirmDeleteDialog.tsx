@@ -1,11 +1,13 @@
 "use client";
 
 import { AlertTriangle, X } from "lucide-react";
+import { Button, ModalFooter } from "@/shared/components/Button";
 
 type ConfirmDeleteDialogProps = {
 	title: string;
 	description: string;
 	confirmLabel?: string;
+	confirmingLabel?: string;
 	cancelLabel?: string;
 	error?: string;
 	confirming?: boolean;
@@ -17,6 +19,7 @@ export function ConfirmDeleteDialog({
 	title,
 	description,
 	confirmLabel = "Delete",
+	confirmingLabel = "Deleting…",
 	cancelLabel = "Cancel",
 	error,
 	confirming = false,
@@ -35,7 +38,7 @@ export function ConfirmDeleteDialog({
 				aria-modal="true"
 				aria-labelledby="confirm-delete-title"
 				aria-describedby="confirm-delete-description"
-				className="w-full max-w-md rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+				className="w-full max-w-md overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
 				onMouseDown={(event) => event.stopPropagation()}
 			>
 				<header className="flex items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4">
@@ -48,17 +51,15 @@ export function ConfirmDeleteDialog({
 							<p id="confirm-delete-description" className="mt-1 text-sm leading-5 text-[#686a64]">{description}</p>
 						</div>
 					</div>
-					<button type="button" onClick={onCancel} disabled={confirming} aria-label="Close confirmation" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec] disabled:opacity-50">
+					<button type="button" onClick={onCancel} disabled={confirming} aria-label="Close confirmation" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec] disabled:opacity-50">
 						<X size={17} />
 					</button>
 				</header>
-				<div className="px-5 py-4">
-					{error && <p role="alert" className="mb-3 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{error}</p>}
-					<div className="flex justify-end gap-2">
-						<button type="button" onClick={onCancel} disabled={confirming} className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-semibold text-[#454741] hover:bg-[#f7f7f3] disabled:opacity-50">{cancelLabel}</button>
-						<button type="button" onClick={onConfirm} disabled={confirming} className="h-9 rounded-md bg-[#a34d42] px-4 text-sm font-semibold text-white hover:bg-[#883c33] disabled:cursor-wait disabled:opacity-60">{confirming ? "Deleting…" : confirmLabel}</button>
-					</div>
-				</div>
+				{error && <div className="px-5 py-4"><p role="alert" className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]">{error}</p></div>}
+				<ModalFooter>
+					<Button variant="secondary" onClick={onCancel} disabled={confirming}>{cancelLabel}</Button>
+					<Button variant="danger" onClick={onConfirm} disabled={confirming}>{confirming ? confirmingLabel : confirmLabel}</Button>
+				</ModalFooter>
 			</section>
 		</div>
 	);

@@ -9,24 +9,15 @@ export type AdminProvider = {
 	email: string;
 	accountStatus: string;
 	approvalStatus: string;
+	approvedByUserId?: string | null;
+	approvedAt?: string | null;
+	rejectionReason?: string | null;
 	createdAt: string | null;
 	updatedAt: string | null;
 };
 
 /** Approval status values accepted by the backend (PATCH .../approval). */
 export type AdminProviderApprovalStatus = "APPROVED" | "REJECTED";
-
-/** Matches backend AdminProviderCreateRequestDTO. */
-export type AdminProviderCreateRequest = {
-	fullName: string;
-	username: string;
-	email: string;
-	password: string;
-	businessName: string;
-	description?: string | null;
-	address: string;
-	phone?: string | null;
-};
 
 /** Matches backend AdminProviderUpdateRequestDTO. */
 export type AdminProviderUpdateRequest = {

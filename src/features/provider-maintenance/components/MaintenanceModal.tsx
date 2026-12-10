@@ -8,6 +8,7 @@ import type {
   ProviderMaintenanceStatus,
 } from "@/features/provider-maintenance";
 import type { ProviderSpace } from "@/features/provider-space";
+import { Button } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 
 export type MaintenanceFormValues = {
@@ -130,7 +131,7 @@ export function MaintenanceModal({
               type="button"
               onClick={onClose}
               aria-label="Close form"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-[#686a64] hover:bg-[#f0f0ec]">
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#686a64] hover:bg-[#f0f0ec]">
               <X size={18} />
             </button>
           </div>
@@ -272,23 +273,20 @@ export function MaintenanceModal({
                 {error}
               </p>
             )}
-            <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-10 rounded-md border border-[#d8d8d1] px-4 text-sm font-semibold text-[#454741] hover:bg-[#f7f7f3]">
+            <div className="flex flex-col-reverse gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                disabled={submitting || (!isEditMode && !values.resourceId)}
-                className="h-10 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+                variant="primary"
+                disabled={submitting || (!isEditMode && !values.resourceId)}>
                 {submitting
                   ? "Saving…"
                   : isEditMode
                     ? "Save changes"
                     : "Schedule maintenance"}
-              </button>
+              </Button>
             </div>
           </form>
         </section>

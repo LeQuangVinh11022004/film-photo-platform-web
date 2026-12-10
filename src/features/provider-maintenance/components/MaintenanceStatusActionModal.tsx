@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Play, X, XCircle } from "lucide-react";
 import type { ProviderMaintenance } from "@/features/provider-maintenance";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { Button, ModalActions } from "@/shared/components/Button";
 import { addError, optionalText, validationMessage } from "@/shared/utils/validation";
 
 export type MaintenanceStatusAction = "start" | "complete" | "cancel";
@@ -89,11 +90,7 @@ export function MaintenanceStatusActionModal({
       ? "bg-[#e5f0e8] text-[#39724b]"
       : "bg-[#fbefed] text-[#a34d42]";
 
-  const confirmButtonTone = isStart
-    ? "bg-[#93651e] hover:bg-[#7b5318]"
-    : isComplete
-      ? "bg-[#39724b] hover:bg-[#2f603e]"
-      : "bg-[#a34d42] hover:bg-[#883c33]";
+  const confirmButtonVariant = isStart ? "warning" : isComplete ? "primary" : "danger";
 
   return (
     <>
@@ -130,7 +127,7 @@ export function MaintenanceStatusActionModal({
                 </h2>
                 <p className="mt-0.5 text-sm text-[#686a64]">
                   {maintenance.resourceName}{" "}
-                  <span className="font-mono text-xs text-[#858680]">
+                  <span className="font-mono text-xs text-[#6e7069]">
                     #{maintenance.maintenanceId.slice(0, 8)}
                   </span>
                 </p>
@@ -141,7 +138,7 @@ export function MaintenanceStatusActionModal({
               disabled={submitting}
               onClick={onClose}
               aria-label="Close modal"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec] disabled:opacity-50">
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec] disabled:opacity-50">
               <X size={17} />
             </button>
           </header>
@@ -175,21 +172,21 @@ export function MaintenanceStatusActionModal({
               </label>
             )}
 
-            <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
-              <button
+            <ModalActions>
+              <Button
                 type="button"
+                variant="secondary"
                 disabled={submitting}
-                onClick={onClose}
-                className="h-9 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1] disabled:opacity-50">
+                onClick={onClose}>
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                disabled={submitting}
-                className={`h-9 rounded-md px-4 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60 ${confirmButtonTone}`}>
+                variant={confirmButtonVariant}
+                disabled={submitting}>
                 {submitting ? "Updating…" : confirmLabel}
-              </button>
-            </div>
+              </Button>
+            </ModalActions>
           </form>
         </section>
       </div>

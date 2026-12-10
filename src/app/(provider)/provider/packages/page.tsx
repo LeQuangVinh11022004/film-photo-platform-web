@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useState, type FormEvent } from "
 import axios from "axios";
 import { Layers, Package, Pencil, Plus, Trash2, X } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { Button, ModalActions } from "@/shared/components/Button";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import {
@@ -716,7 +717,7 @@ export default function PackagesPage() {
                 <p className="mt-2 text-2xl font-semibold text-[#20221f]">
                   {metric.value}
                 </p>
-                <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+                <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
               </article>
             ))}
           </section>
@@ -736,7 +737,7 @@ export default function PackagesPage() {
                   <h2 className="text-base font-semibold text-[#20221f]">
                     All service packages
                   </h2>
-                  <p className="mt-1 text-sm text-[#777973]">
+                  <p className="mt-1 text-sm text-[#64665f]">
                     {result?.totalItems ?? 0} total packages
                   </p>
                 </div>
@@ -776,7 +777,7 @@ export default function PackagesPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-220 border-collapse text-left">
-                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   <tr>
                     <th className="px-5 py-3">Package</th>
                     <th className="px-4 py-3">Description</th>
@@ -792,7 +793,7 @@ export default function PackagesPage() {
                     <tr>
                       <td
                         colSpan={7}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         Loading service packages…
                       </td>
                     </tr>
@@ -810,7 +811,7 @@ export default function PackagesPage() {
                               <p className="text-sm font-semibold text-[#292b27]">
                                 {item.name}
                               </p>
-                              <p className="mt-0.5 text-xs text-[#777973]">
+                              <p className="mt-0.5 text-xs text-[#64665f]">
                                 <span className="font-mono" title={item.packageId}>
                                   #{item.packageId.slice(0, 8)}
                                 </span>{" "}
@@ -869,7 +870,7 @@ export default function PackagesPage() {
                     <tr>
                       <td
                         colSpan={7}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         No service packages found for these filters.
                       </td>
                     </tr>
@@ -933,7 +934,7 @@ export default function PackagesPage() {
                 <p className="mt-2 text-2xl font-semibold text-[#20221f]">
                   {metric.value}
                 </p>
-                <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+                <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
               </article>
             ))}
           </section>
@@ -953,7 +954,7 @@ export default function PackagesPage() {
                   <h2 className="text-base font-semibold text-[#20221f]">
                     Standalone services
                   </h2>
-                  <p className="mt-1 text-sm text-[#777973]">
+                  <p className="mt-1 text-sm text-[#64665f]">
                     Manage add-on services (e.g. film developing, scanning, lighting assistant) and attach them to packages.
                   </p>
                 </div>
@@ -991,7 +992,7 @@ export default function PackagesPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-220 border-collapse text-left">
-                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   <tr>
                     <th className="px-5 py-3">Service</th>
                     <th className="px-4 py-3">Description</th>
@@ -1005,7 +1006,7 @@ export default function PackagesPage() {
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         Loading standalone services…
                       </td>
                     </tr>
@@ -1019,7 +1020,7 @@ export default function PackagesPage() {
                             {item.name}
                           </p>
                           <p
-                            className="mt-0.5 font-mono text-xs text-[#777973]"
+                            className="mt-0.5 font-mono text-xs text-[#64665f]"
                             title={item.serviceId}>
                             #{item.serviceId.slice(0, 8)}
                           </p>
@@ -1069,7 +1070,7 @@ export default function PackagesPage() {
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         No standalone services found for these filters.
                       </td>
                     </tr>
@@ -1106,7 +1107,7 @@ export default function PackagesPage() {
             onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
                   {selectedPackage.packageId}
                 </p>
                 <h2
@@ -1119,7 +1120,7 @@ export default function PackagesPage() {
                 type="button"
                 onClick={() => setSelectedPackage(null)}
                 aria-label="Close package details"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
                 <X size={18} />
               </button>
             </div>
@@ -1136,7 +1137,7 @@ export default function PackagesPage() {
                 ["Status", selectedPackage.status],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-2">
-                  <dt className="text-[#777973]">{label}</dt>
+                  <dt className="text-[#64665f]">{label}</dt>
                   <dd className="max-w-[65%] text-right font-medium text-[#343630]">
                     {value}
                   </dd>
@@ -1149,16 +1150,16 @@ export default function PackagesPage() {
               <h3 className="text-sm font-semibold text-[#20221f]">
                 Package Items ({packageItems.length})
               </h3>
-              <p className="mt-0.5 text-xs text-[#777973]">
+              <p className="mt-0.5 text-xs text-[#64665f]">
                 Attach studios, darkrooms, equipment, chemicals, or standalone services included in this package.
               </p>
 
               {itemsLoading ? (
-                <p className="mt-3 text-xs text-[#777973]">
+                <p className="mt-3 text-xs text-[#64665f]">
                   Loading package items…
                 </p>
               ) : packageItems.length === 0 ? (
-                <p className="mt-3 rounded-md border border-dashed border-[#d8d8d1] p-3 text-center text-xs text-[#777973]">
+                <p className="mt-3 rounded-md border border-dashed border-[#d8d8d1] p-3 text-center text-xs text-[#64665f]">
                   No items attached to this package yet.
                 </p>
               ) : (
@@ -1179,7 +1180,7 @@ export default function PackagesPage() {
                             × {pItem.quantity}
                           </span>
                         </div>
-                        <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-[#777973]">
+                        <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-[#64665f]">
                           {pItem.includedDurationMinutes != null && (
                             <span>
                               Duration: {pItem.includedDurationMinutes} mins
@@ -1346,35 +1347,34 @@ export default function PackagesPage() {
                 )}
 
                 <div className="flex justify-end sm:col-span-2">
-                  <button
+                  <Button
                     type="submit"
+                    size="sm"
+                    variant="primary"
                     disabled={addingItem || !itemResourceId}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#39724b] px-3.5 text-xs font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">
+                  >
                     <Plus size={14} />
                     {addingItem ? "Attaching…" : "Attach item to package"}
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
-              <button
+            <ModalActions className="mt-5">
+              <Button
                 type="button"
+                variant="outlinePrimary"
                 onClick={() => {
                   const item = selectedPackage;
                   setSelectedPackage(null);
                   startEdit(item);
-                }}
-                className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]">
+                }}>
                 Edit package
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedPackage(null)}
-                className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36]">
+              </Button>
+              <Button type="button" variant="dark" onClick={() => setSelectedPackage(null)}>
                 Close
-              </button>
-            </div>
+              </Button>
+            </ModalActions>
           </section>
         </div>
       )}
@@ -1402,7 +1402,7 @@ export default function PackagesPage() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
                 <X size={18} />
               </button>
             </div>
@@ -1489,24 +1489,18 @@ export default function PackagesPage() {
                   className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"
                 />
               </label>
-              <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
+              <ModalActions className="sm:col-span-2">
+                <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+                </Button>
+                <Button type="submit" variant="primary" disabled={saving}>
                   {saving
                     ? "Saving…"
                     : editingPackage
                       ? "Save changes"
                       : "Create package"}
-                </button>
-              </div>
+                </Button>
+              </ModalActions>
             </form>
           </section>
         </div>
@@ -1525,7 +1519,7 @@ export default function PackagesPage() {
             onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
                   {selectedService.serviceId}
                 </p>
                 <h2
@@ -1538,7 +1532,7 @@ export default function PackagesPage() {
                 type="button"
                 onClick={() => setSelectedService(null)}
                 aria-label="Close service details"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
                 <X size={18} />
               </button>
             </div>
@@ -1549,31 +1543,28 @@ export default function PackagesPage() {
                 ["Status", selectedService.status],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 py-2.5">
-                  <dt className="text-[#777973]">{label}</dt>
+                  <dt className="text-[#64665f]">{label}</dt>
                   <dd className="max-w-[65%] text-right font-medium text-[#343630]">
                     {value}
                   </dd>
                 </div>
               ))}
             </dl>
-            <div className="mt-5 flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
-              <button
+            <ModalActions className="mt-5">
+              <Button
                 type="button"
+                variant="outlinePrimary"
                 onClick={() => {
                   const item = selectedService;
                   setSelectedService(null);
                   startEditService(item);
-                }}
-                className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]">
+                }}>
                 Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedService(null)}
-                className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36]">
+              </Button>
+              <Button type="button" variant="dark" onClick={() => setSelectedService(null)}>
                 Close
-              </button>
-            </div>
+              </Button>
+            </ModalActions>
           </section>
         </div>
       )}
@@ -1601,7 +1592,7 @@ export default function PackagesPage() {
                 type="button"
                 onClick={() => setServiceModalOpen(false)}
                 aria-label="Close"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
                 <X size={18} />
               </button>
             </div>
@@ -1665,24 +1656,18 @@ export default function PackagesPage() {
                   className="w-full rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"
                 />
               </label>
-              <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4 sm:col-span-2">
-                <button
-                  type="button"
-                  onClick={() => setServiceModalOpen(false)}
-                  className="h-9 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
+              <ModalActions className="sm:col-span-2">
+                <Button type="button" variant="secondary" onClick={() => setServiceModalOpen(false)}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingService}
-                  className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+                </Button>
+                <Button type="submit" variant="primary" disabled={savingService}>
                   {savingService
                     ? "Saving…"
                     : editingService
                       ? "Save changes"
                       : "Create service"}
-                </button>
-              </div>
+                </Button>
+              </ModalActions>
             </form>
           </section>
         </div>

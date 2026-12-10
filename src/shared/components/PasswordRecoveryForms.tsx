@@ -16,7 +16,7 @@ function extractError(error: unknown, fallback: string) {
 }
 
 const inputClassName =
-  "mt-2 h-13 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#b58a2b] focus:ring-2 focus:ring-[#d6a83f]/20 placeholder:text-[#70706b]";
+  "mt-2 h-13 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#2e6b46] focus:ring-2 focus:ring-[#2e6b46]/20 placeholder:text-[#70706b]";
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
@@ -157,7 +157,7 @@ function ResetPasswordFormInner() {
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
             placeholder="At least 8 characters"
-            className="h-13 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 pr-12 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#b58a2b] focus:ring-2 focus:ring-[#d6a83f]/20 placeholder:text-[#70706b]"
+            className="h-13 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 pr-12 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#2e6b46] focus:ring-2 focus:ring-[#2e6b46]/20 placeholder:text-[#70706b]"
           />
           <button
             type="button"
@@ -187,7 +187,7 @@ function ResetPasswordFormInner() {
       {message && (
         <div role="status" className="space-y-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
           <p>{message}</p>
-          <Link href="/login" className="inline-block font-semibold underline decoration-[#d6a83f] underline-offset-4">
+          <Link href="/login" className="inline-block font-semibold underline decoration-[#9dbba5] underline-offset-4">
             Go to sign in
           </Link>
         </div>
@@ -205,7 +205,7 @@ function ResetPasswordFormInner() {
         {submitting ? "Updating password..." : "Reset password"}
       </button>
       <p className="text-center text-sm text-[#696965]">
-        <Link href="/login" className="font-semibold text-[#171715] underline decoration-[#d6a83f] underline-offset-4 hover:text-[#8c6a20]">
+        <Link href="/login" className="font-semibold text-[#171715] underline decoration-[#9dbba5] underline-offset-4 hover:text-[#245738]">
           Return to sign in
         </Link>
       </p>

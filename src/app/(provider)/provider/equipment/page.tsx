@@ -156,7 +156,7 @@ function ResourceThumbnail({
     return (
       <div
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e0e0da] bg-[#f5f5f1] text-[#858680]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#e0e0da] bg-[#f5f5f1] text-[#6e7069]"
       >
         {kind === "chemical" ? (
           <FlaskConical size={16} />
@@ -811,7 +811,7 @@ export default function EquipmentPage() {
                 <p className="mt-2 text-2xl font-semibold text-[#20221f]">
                   {metric.value}
                 </p>
-                <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+                <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
               </article>
             ))}
           </section>
@@ -831,7 +831,7 @@ export default function EquipmentPage() {
                   <h2 className="text-base font-semibold text-[#20221f]">
                     Equipment catalogue
                   </h2>
-                  <p className="mt-1 text-sm text-[#777973]">
+                  <p className="mt-1 text-sm text-[#64665f]">
                     {equipmentResult?.totalItems ?? 0} total items
                   </p>
                 </div>
@@ -902,7 +902,7 @@ export default function EquipmentPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-220 border-collapse text-left">
-                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   <tr>
                     <th className="px-5 py-3">Equipment</th>
                     <th className="px-4 py-3">Space</th>
@@ -919,7 +919,7 @@ export default function EquipmentPage() {
                     <tr>
                       <td
                         colSpan={8}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         Loading equipment…
                       </td>
                     </tr>
@@ -939,12 +939,12 @@ export default function EquipmentPage() {
                                 {item.name}
                               </p>
                               <p
-                                className="mt-0.5 font-mono text-xs text-[#777973]"
+                                className="mt-0.5 font-mono text-xs text-[#64665f]"
                                 title={item.equipmentId}>
                                 #{item.equipmentId.slice(0, 8)}
                               </p>
                               {item.variant && (
-                                <p className="mt-0.5 text-xs text-[#777973]">
+                                <p className="mt-0.5 text-xs text-[#64665f]">
                                   {item.variant}
                                 </p>
                               )}
@@ -956,13 +956,13 @@ export default function EquipmentPage() {
                             {spaceNameById.get(item.spaceId) ??
                               item.spaceId.slice(0, 8)}
                           </p>
-                          <p className="text-xs text-[#858680]">
+                          <p className="text-xs text-[#6e7069]">
                             {item.spaceType}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           <p>{item.category}</p>
-                          <p className="text-xs text-[#858680]">
+                          <p className="text-xs text-[#6e7069]">
                             {item.equipmentType}
                           </p>
                         </td>
@@ -1042,7 +1042,7 @@ export default function EquipmentPage() {
                     <tr>
                       <td
                         colSpan={8}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         No equipment found for these filters.
                       </td>
                     </tr>
@@ -1096,7 +1096,7 @@ export default function EquipmentPage() {
                 <p className="mt-2 text-2xl font-semibold text-[#20221f]">
                   {metric.value}
                 </p>
-                <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+                <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
               </article>
             ))}
           </section>
@@ -1116,7 +1116,7 @@ export default function EquipmentPage() {
                   <h2 className="text-base font-semibold text-[#20221f]">
                     Darkroom chemicals & consumables
                   </h2>
-                  <p className="mt-1 text-sm text-[#777973]">
+                  <p className="mt-1 text-sm text-[#64665f]">
                     Track stock levels, low-stock warnings, and stock movement
                     adjustments.
                   </p>
@@ -1172,7 +1172,7 @@ export default function EquipmentPage() {
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-220 border-collapse text-left">
-                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   <tr>
                     <th className="px-5 py-3">Chemical</th>
                     <th className="px-4 py-3">Darkroom</th>
@@ -1189,7 +1189,7 @@ export default function EquipmentPage() {
                     <tr>
                       <td
                         colSpan={8}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         Loading chemicals…
                       </td>
                     </tr>
@@ -1219,12 +1219,12 @@ export default function EquipmentPage() {
                                 )}
                               </div>
                               <p
-                                className="mt-0.5 font-mono text-xs text-[#777973]"
+                                className="mt-0.5 font-mono text-xs text-[#64665f]"
                                 title={item.chemicalId}>
                                 #{item.chemicalId.slice(0, 8)}
                               </p>
                               {item.expiresOn && (
-                                <p className="mt-0.5 text-xs text-[#777973]">
+                                <p className="mt-0.5 text-xs text-[#64665f]">
                                   Exp: {formatDisplayDate(item.expiresOn)}
                                 </p>
                               )}
@@ -1237,7 +1237,7 @@ export default function EquipmentPage() {
                         </td>
                         <td className="px-4 py-3.5 text-sm text-[#686a64]">
                           <p>{item.chemicalType}</p>
-                          <p className="text-xs text-[#858680]">
+                          <p className="text-xs text-[#6e7069]">
                             {item.brand || "—"}
                           </p>
                         </td>
@@ -1297,7 +1297,7 @@ export default function EquipmentPage() {
                     <tr>
                       <td
                         colSpan={8}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         No darkroom chemicals found for these filters.
                       </td>
                     </tr>

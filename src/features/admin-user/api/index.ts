@@ -1,7 +1,7 @@
 import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
 import type { PagedResponse } from "@/types";
-import type { AdminUser, AdminUserStatus, CreateAdminUserInput, ListAdminUsersParams, UpdateAdminUserInput } from "../types";
+import type { AdminUser, AdminUserStatus, ListAdminUsersParams, UpdateAdminUserInput } from "../types";
 
 export async function listAdminUsers(params: ListAdminUsersParams = {}) {
 	const response = await httpClient.get<PagedResponse<AdminUser>>(endpoints.admin.users, { params });
@@ -10,11 +10,6 @@ export async function listAdminUsers(params: ListAdminUsersParams = {}) {
 
 export async function getAdminUserById(userId: string) {
 	const response = await httpClient.get<AdminUser>(`${endpoints.admin.users}/${encodeURIComponent(userId)}`);
-	return response.data;
-}
-
-export async function createAdminUser(input: CreateAdminUserInput) {
-	const response = await httpClient.post<AdminUser>(endpoints.admin.users, input);
 	return response.data;
 }
 

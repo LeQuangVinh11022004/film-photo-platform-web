@@ -44,7 +44,7 @@ export function RevenueChart({
           <h2 className="font-semibold text-[#20221f]">
             Revenue overview
           </h2>
-          <p className="mt-1 text-sm text-[#777973]">
+          <p className="mt-1 text-sm text-[#64665f]">
             Gross revenue vs. estimated net earnings
           </p>
         </div>
@@ -82,7 +82,7 @@ export function RevenueChart({
       </div>
 
       <div className="mt-6 grid grid-cols-[auto_1fr] gap-3">
-        <div className="flex h-48 flex-col justify-between pb-5 text-right text-[10px] text-[#858680]">
+        <div className="flex h-48 flex-col justify-between pb-5 text-right text-[10px] text-[#6e7069]">
           {[1, 0.75, 0.5, 0.25, 0].map((ratio) => (
             <span key={ratio}>{currency(maxValue * ratio)}</span>
           ))}
@@ -141,7 +141,7 @@ export function RevenueChart({
               return (
                 <div
                   key={`${point.label}-label`}
-                  className="min-w-0 flex-1 truncate text-center text-[10px] text-[#858680]"
+                  className="min-w-0 flex-1 truncate text-center text-[10px] text-[#6e7069]"
                 >
                   {showLabel ? point.label : ""}
                 </div>

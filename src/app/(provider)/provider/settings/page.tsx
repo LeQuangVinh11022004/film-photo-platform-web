@@ -163,7 +163,7 @@ function ProviderProfileContent() {
 					<div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8e8e2] px-5 py-4">
 						<div>
 							<h2 className="text-base font-semibold text-[#20221f]">{t.businessProfile}</h2>
-							<p className="mt-1 text-sm text-[#777973]">{t.businessProfileDesc}</p>
+							<p className="mt-1 text-sm text-[#64665f]">{t.businessProfileDesc}</p>
 						</div>
 						{approvalStatus && (
 							<span className="rounded-full bg-[#f0f0ec] px-3 py-1 text-xs font-semibold text-[#555750]">
@@ -172,7 +172,7 @@ function ProviderProfileContent() {
 						)}
 					</div>
 					{loading ? (
-						<p className="px-5 py-12 text-center text-sm text-[#777973]">{messages.common.loading}</p>
+						<p className="px-5 py-12 text-center text-sm text-[#64665f]">{messages.common.loading}</p>
 					) : (
 						<>
 						<div className="p-5 pb-0">
@@ -190,7 +190,7 @@ function ProviderProfileContent() {
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741]">
 								{t.email}
-								<input value={email || accountEmail} readOnly className={`${fieldClassName} bg-[#f8f8f5] text-[#777973]`} />
+								<input value={email || accountEmail} readOnly className={`${fieldClassName} bg-[#f8f8f5] text-[#64665f]`} />
 							</label>
 							<label className="grid gap-1.5 text-sm font-medium text-[#454741] sm:col-span-2">
 								Address
@@ -220,7 +220,7 @@ function ProviderProfileContent() {
 				<section className="overflow-hidden rounded-lg border border-[#e0e0da] bg-white p-6">
 					<div>
 						<h2 className="text-base font-semibold text-[#20221f]">{t.sections.appearance}</h2>
-						<p className="mt-1 text-sm text-[#777973]">{t.appearanceDescription}</p>
+						<p className="mt-1 text-sm text-[#64665f]">{t.appearanceDescription}</p>
 					</div>
 
 					<div className="mt-6 max-w-xl">
@@ -280,7 +280,7 @@ function ProviderProfileContent() {
 				<section className="overflow-hidden rounded-lg border border-[#e0e0da] bg-white p-6">
 					<div>
 						<h2 className="text-base font-semibold text-[#20221f]">{t.sections.account}</h2>
-						<p className="mt-1 text-sm text-[#777973]">{t.accountDescription}</p>
+						<p className="mt-1 text-sm text-[#64665f]">{t.accountDescription}</p>
 					</div>
 
 					<dl className="mt-6 max-w-xl divide-y divide-slate-100 text-sm">

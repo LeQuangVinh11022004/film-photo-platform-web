@@ -422,7 +422,7 @@ export default function CreativeSpacesPage() {
             <p className="mt-2 text-2xl font-semibold text-[#20221f]">
               {metric.value}
             </p>
-            <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+            <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
           </article>
         ))}
       </section>
@@ -435,12 +435,12 @@ export default function CreativeSpacesPage() {
         </p>
       )}
       {detailLoading && (
-        <p role="status" className="mt-4 text-sm text-[#777973]">
+        <p role="status" className="mt-4 text-sm text-[#64665f]">
           Loading space details…
         </p>
       )}
       {loading && !result ? (
-        <section className="mt-4 rounded-lg border border-[#e0e0da] bg-white px-5 py-16 text-center text-sm text-[#777973]">
+        <section className="mt-4 rounded-lg border border-[#e0e0da] bg-white px-5 py-16 text-center text-sm text-[#64665f]">
           Loading spaces…
         </section>
       ) : !result ? (
@@ -448,7 +448,7 @@ export default function CreativeSpacesPage() {
           <h2 className="text-base font-semibold text-[#20221f]">
             Could not load spaces
           </h2>
-          <p className="mt-2 text-sm text-[#777973]">
+          <p className="mt-2 text-sm text-[#64665f]">
             Check your connection and provider access, then try again.
           </p>
           <button
@@ -471,7 +471,7 @@ export default function CreativeSpacesPage() {
             <h2 className="mt-5 text-lg font-semibold text-[#20221f]">
               No creative spaces yet
             </h2>
-            <p className="mt-2 max-w-md text-sm leading-6 text-[#777973]">
+            <p className="mt-2 max-w-md text-sm leading-6 text-[#64665f]">
               Add your first space to make it available for customers to
               reserve.
             </p>
@@ -493,7 +493,7 @@ export default function CreativeSpacesPage() {
                 <h2 className="text-base font-semibold text-[#20221f]">
                   All creative spaces
                 </h2>
-                <p className="mt-1 text-sm text-[#777973]">
+                <p className="mt-1 text-sm text-[#64665f]">
                   {result?.totalItems ?? 0} spaces in your catalogue
                 </p>
               </div>
@@ -603,7 +603,7 @@ export default function CreativeSpacesPage() {
           {viewMode === "table" ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-220 border-collapse text-left">
-                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase text-[#777973]">
+                <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase text-[#64665f]">
                   <tr>
                     <th className="px-5 py-3">Space</th>
                     <th className="px-4 py-3">Type</th>
@@ -642,7 +642,7 @@ export default function CreativeSpacesPage() {
                                 {space.name}
                               </p>
                               <p
-                                className="mt-0.5 max-w-44 truncate font-mono text-xs text-[#777973]"
+                                className="mt-0.5 max-w-44 truncate font-mono text-xs text-[#64665f]"
                                 title={space.spaceId}>
                                 #{space.spaceId.slice(0, 8)}
                               </p>
@@ -731,7 +731,7 @@ export default function CreativeSpacesPage() {
                     <tr>
                       <td
                         colSpan={8}
-                        className="px-5 py-12 text-center text-sm text-[#777973]">
+                        className="px-5 py-12 text-center text-sm text-[#64665f]">
                         <p>No spaces match your filter or search on this page.</p>
                         {hasActiveFilter && (
                           <button
@@ -748,7 +748,7 @@ export default function CreativeSpacesPage() {
               </table>
             </div>
           ) : filteredSpaces.length === 0 ? (
-            <div className="bg-[#fafaf8] px-5 py-12 text-center text-sm text-[#777973]">
+            <div className="bg-[#fafaf8] px-5 py-12 text-center text-sm text-[#64665f]">
               <p>No spaces match your filter or search on this page.</p>
               {hasActiveFilter && (
                 <button
@@ -786,7 +786,7 @@ export default function CreativeSpacesPage() {
                       </span>
                     </div>
                     <div className="p-4">
-                      <p className="text-xs font-medium text-[#858680]">
+                      <p className="text-xs font-medium text-[#6e7069]">
                         {space.type}
                       </p>
                       <h3 className="mt-1 truncate text-base font-semibold text-[#20221f]">

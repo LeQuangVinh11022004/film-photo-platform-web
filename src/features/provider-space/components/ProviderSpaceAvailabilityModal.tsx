@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import axios from "axios";
 import { Calendar, Clock, Layers, Pencil, RefreshCw, Trash2, X } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { Button } from "@/shared/components/Button";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
     addError,
@@ -612,12 +613,12 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                 <Calendar size={12} />
                                 Availability
                             </span>
-                            <span className="text-xs text-[#777973]">{currentSpace.type}</span>
+                            <span className="text-xs text-[#64665f]">{currentSpace.type}</span>
                         </div>
                         <h2 id="space-availability-title" className="mt-1 text-xl font-bold text-[#20221f]">
                             {currentSpace.name}
                         </h2>
-                        <p className="mt-0.5 text-xs text-[#777973]">
+                        <p className="mt-0.5 text-xs text-[#64665f]">
                             ID: {currentSpace.spaceId} · Default Rate:{" "}
                             <span className="font-semibold text-[#343630]">{formattedHourlyRate}</span>
                             {currentSpace.capacity != null ? ` · Capacity: ${currentSpace.capacity} people` : ""}
@@ -627,7 +628,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                         type="button"
                         onClick={onClose}
                         aria-label="Close space availability"
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
                     >
                         <X size={18} />
                     </button>
@@ -661,7 +662,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                 title="From date"
                                 className="h-8 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
                             />
-                            <span className="text-xs text-[#777973]">to</span>
+                            <span className="text-xs text-[#64665f]">to</span>
                             <input
                                 type="date"
                                 value={toDate}
@@ -677,14 +678,14 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                         setFromDate("");
                                         setToDate("");
                                     }}
-                                    className="text-xs font-medium text-[#777973] underline hover:text-[#20221f]"
+                                    className="text-xs font-medium text-[#64665f] underline hover:text-[#20221f]"
                                 >
                                     Clear filter
                                 </button>
                             )}
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs text-[#777973]">
+                            <span className="text-xs text-[#64665f]">
                                 {displayedAvailability.length} slot{displayedAvailability.length === 1 ? "" : "s"}
                             </span>
                             <button
@@ -703,7 +704,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                     {/* Slots Table */}
                     <div className="max-h-60 overflow-y-auto rounded-lg border border-[#e0e0da]">
                         <table className="w-full min-w-[500px] border-collapse text-left">
-                            <thead className="sticky top-0 z-10 bg-[#f8f8f5] text-xs font-semibold uppercase tracking-wider text-[#777973]">
+                            <thead className="sticky top-0 z-10 bg-[#f8f8f5] text-xs font-semibold uppercase tracking-wider text-[#64665f]">
                                 <tr>
                                     <th className="px-4 py-2.5">Date</th>
                                     <th className="px-4 py-2.5">Time Range</th>
@@ -715,13 +716,13 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                             <tbody className="divide-y divide-[#eeeeea]">
                                 {loading ? (
                                     <tr>
-                                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#777973]">
+                                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#64665f]">
                                             Loading availability slots…
                                         </td>
                                     </tr>
                                 ) : displayedAvailability.length === 0 ? (
                                     <tr>
-                                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#777973]">
+                                        <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#64665f]">
                                             No availability slots defined for this space. Add a single slot or use Bulk
                                             generate below.
                                         </td>
@@ -739,7 +740,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                             </td>
                                             <td className="whitespace-nowrap px-4 py-2.5 text-sm text-[#454741]">
                                                 <span className="inline-flex items-center gap-1 font-mono text-xs">
-                                                    <Clock size={12} className="text-[#777973]" />
+                                                    <Clock size={12} className="text-[#64665f]" />
                                                     {displayTime(item.startTime)} - {displayTime(item.endTime)}
                                                 </span>
                                             </td>
@@ -913,25 +914,27 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                     />
                                 </label>
                                 <div className="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-6">
-                                    <button
+                                    <Button
                                         type="submit"
+                                        size="sm"
+                                        variant="primary"
                                         disabled={saving}
-                                        className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
                                     >
                                         {saving
                                             ? "Saving…"
                                             : editingAvailabilityId
                                               ? "Update slot"
                                               : "Add availability"}
-                                    </button>
+                                    </Button>
                                     {editingAvailabilityId && (
-                                        <button
+                                        <Button
                                             type="button"
+                                            size="sm"
+                                            variant="secondary"
                                             onClick={resetAvailabilityForm}
-                                            className="h-9 rounded-md border border-[#d8d8d1] px-3 text-sm font-medium text-[#555750] hover:bg-white"
                                         >
                                             Cancel edit
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                             </form>
@@ -1202,7 +1205,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                                 ))}
                                             </div>
                                             {bulkPreview.skippedDuplicatesCount > 0 && (
-                                                <p className="text-[#777973]">
+                                                <p className="text-[#64665f]">
                                                     ({bulkPreview.skippedDuplicatesCount} duplicate slot
                                                     {bulkPreview.skippedDuplicatesCount === 1 ? "" : "s"} skipped)
                                                 </p>
@@ -1212,19 +1215,20 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                                 </div>
 
                                 <div className="flex items-center justify-end gap-2 sm:col-span-2 lg:col-span-6">
-                                    <button
+                                    <Button
                                         type="submit"
+                                        size="sm"
+                                        variant="primary"
                                         disabled={
                                             saving ||
                                             Boolean(bulkPreview.error) ||
                                             bulkPreview.slots.length === 0
                                         }
-                                        className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
                                     >
                                         {saving && bulkProgress
                                             ? `Generating ${bulkProgress.current}/${bulkProgress.total}…`
                                             : `Generate ${bulkPreview.slots.length} slot${bulkPreview.slots.length === 1 ? "" : "s"}`}
-                                    </button>
+                                    </Button>
                                 </div>
                             </form>
                         )}
