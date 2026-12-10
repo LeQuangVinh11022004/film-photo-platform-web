@@ -30,7 +30,7 @@ const englishMessages = {
     periods: { d7: "7 days", d30: "30 days", d90: "90 days" },
     languages: { en: "English", vi: "Vietnamese" },
   },
-  nav: { dashboard: "Dashboard", users: "Users", providers: "Providers", spaces: "Creative spaces", content: "Content review", transactions: "Transactions", disputes: "Disputes", reports: "Reports", errors: "Errors", settings: "Settings" },
+  nav: { dashboard: "Dashboard", users: "Users", providers: "Providers", spaces: "Creative spaces", categories: "Categories", contents: "Community contents", content: "Content review", transactions: "Transactions", disputes: "Disputes & Reports", aiManagement: "AI Management", reports: "Reports", errors: "Errors", settings: "Settings" },
   toast: {
     signedOut: "Signed out",
     signedOutDetail: "Your admin session has been closed.",
@@ -410,7 +410,7 @@ const vietnameseMessages: AdminMessages = {
     periods: { d7: "7 ngày", d30: "30 ngày", d90: "90 ngày" },
     languages: { en: "Tiếng Anh", vi: "Tiếng Việt" },
   },
-  nav: { dashboard: "Tổng quan", users: "Người dùng", providers: "Nhà cung cấp", spaces: "Không gian sáng tạo", content: "Duyệt nội dung", transactions: "Giao dịch", disputes: "Khiếu nại", reports: "Báo cáo", errors: "Lỗi", settings: "Cài đặt" },
+  nav: { dashboard: "Tổng quan", users: "Người dùng", providers: "Nhà cung cấp", spaces: "Không gian sáng tạo", categories: "Danh mục", contents: "Nội dung cộng đồng", content: "Duyệt nội dung", transactions: "Giao dịch", disputes: "Khiếu nại & Báo cáo", aiManagement: "Quản lý AI", reports: "Báo cáo", errors: "Lỗi", settings: "Cài đặt" },
   toast: {
     signedOut: "Đã đăng xuất",
     signedOutDetail: "Phiên quản trị của bạn đã được đóng.",
