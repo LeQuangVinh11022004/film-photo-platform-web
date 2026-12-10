@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Aperture, BadgeDollarSign, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, UsersRound, Wrench, type LucideIcon } from "lucide-react";
+import { Aperture, BadgeDollarSign, Bot, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, Film, FlaskConical, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
@@ -17,24 +17,33 @@ const iconByPath: Record<string, LucideIcon> = {
   "/users": UsersRound,
   "/providers": Building2,
   "/spaces": Aperture,
+  "/categories": Tags,
+  "/contents": ClipboardCheck,
   "/content": ClipboardCheck,
   "/transactions": CreditCard,
   "/disputes": MessageSquareWarning,
+  "/ai-management": Bot,
   "/reports": ChartNoAxesCombined,
   "/errors": Bug,
   "/settings/profile": Settings2,
 
   "/provider/dashboard": LayoutDashboard,
   "/provider/creative-spaces": Aperture,
+  "/provider/studios": Aperture,
+  "/provider/darkrooms": Film,
   "/provider/equipment": Camera,
+  "/provider/equipments": Camera,
+  "/provider/chemicals": FlaskConical,
   "/provider/maintenance": Wrench,
   "/provider/reservations": CalendarDays,
   "/provider/packages": Package,
   "/provider/community": MessageCircle,
   "/provider/review": Star,
   "/provider/transaction": CreditCard,
+  "/provider/transactions": CreditCard,
   "/provider/rating-feedback": MessageSquareWarning,
   "/provider/pricing-policy": BadgeDollarSign,
+  "/provider/pricing-policies": BadgeDollarSign,
   "/provider/settings": Settings2,
 
   "/expert/creative-spaces": Aperture,
@@ -68,20 +77,26 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
         { label: adminMessages.nav.users, href: "/users" },
         { label: adminMessages.nav.providers, href: "/providers" },
         { label: adminMessages.nav.spaces, href: "/spaces" },
-        { label: adminMessages.nav.content, href: "/content" },
+        { label: adminMessages.nav.categories, href: "/categories" },
+        { label: adminMessages.nav.contents, href: "/contents" },
         { label: adminMessages.nav.transactions, href: "/transactions" },
         { label: adminMessages.nav.disputes, href: "/disputes" },
+        { label: adminMessages.nav.aiManagement, href: "/ai-management" },
         { label: adminMessages.nav.reports, href: "/reports" },
         { label: adminMessages.nav.settings, href: "/settings/profile" },
       ]
     : role === "provider"
       ? [
           { label: providerMessages.nav.dashboard, href: "/provider/dashboard" },
-          { label: providerMessages.nav.creativeSpaces, href: "/provider/creative-spaces" },
-          { label: providerMessages.nav.equipment, href: "/provider/equipment" },
+          { label: providerMessages.nav.studios, href: "/provider/studios" },
+          { label: providerMessages.nav.darkrooms, href: "/provider/darkrooms" },
+          { label: providerMessages.nav.equipments, href: "/provider/equipments" },
+          { label: providerMessages.nav.chemicals, href: "/provider/chemicals" },
           { label: providerMessages.nav.maintenance, href: "/provider/maintenance" },
           { label: providerMessages.nav.reservations, href: "/provider/reservations" },
           { label: providerMessages.nav.packages, href: "/provider/packages" },
+          { label: providerMessages.nav.transactions, href: "/provider/transactions" },
+          { label: providerMessages.nav.pricingPolicies, href: "/provider/pricing-policies" },
           { label: providerMessages.nav.community, href: "/provider/community" },
           { label: providerMessages.nav.ratingFeedback, href: "/provider/review" },
           { label: providerMessages.nav.settings, href: "/provider/settings" },

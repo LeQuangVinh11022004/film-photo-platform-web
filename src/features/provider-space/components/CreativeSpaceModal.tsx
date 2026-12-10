@@ -42,6 +42,8 @@ type CreativeSpaceModalProps = {
     open: boolean;
     mode: "create" | "edit";
     space?: ProviderSpace | null;
+    defaultType?: "STUDIO" | "DARKROOM";
+    lockType?: boolean;
     error?: string;
     onClose: () => void;
     onSubmit: (data: ProviderSpaceRequest, imageFiles?: File[]) => void;
@@ -115,6 +117,8 @@ export function CreativeSpaceModal({
     open,
     mode,
     space,
+    defaultType = "STUDIO",
+    lockType = false,
     error,
     onClose,
     onSubmit,
@@ -122,7 +126,9 @@ export function CreativeSpaceModal({
 }: CreativeSpaceModalProps) {
     const [name, setName] = useState(space?.name ?? "");
     const [type, setType] = useState<string>(
-        space?.type?.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO",
+        space?.type
+            ? (space.type.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO")
+            : defaultType,
     );
     const [address, setAddress] = useState(space?.address ?? "");
     const [capacity, setCapacity] = useState(space?.capacity == null ? "" : String(space.capacity));
@@ -166,7 +172,9 @@ export function CreativeSpaceModal({
 
     const hasUnsavedChanges = useMemo(() => {
         const initialName = space?.name ?? "";
-        const initialType = space?.type?.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO";
+        const initialType = space?.type
+            ? (space.type.toUpperCase() === "DARKROOM" ? "DARKROOM" : "STUDIO")
+            : defaultType;
         const initialAddress = space?.address ?? "";
         const initialCapacity = space?.capacity == null ? "" : String(space.capacity);
         const initialHourlyRate =
@@ -218,7 +226,7 @@ export function CreativeSpaceModal({
         }
 
         return false;
-    }, [name, type, address, capacity, hourlyRate, description, status, conditionStatus, statusNote, mode, customAmenityInput, operatingRules, imagePreviews.length, details, space]);
+    }, [name, type, defaultType, address, capacity, hourlyRate, description, status, conditionStatus, statusNote, mode, customAmenityInput, operatingRules, imagePreviews.length, details, space]);
 
     const handleBackdropClose = () => {
         if (submitting) return;
@@ -559,7 +567,7 @@ export function CreativeSpaceModal({
                             <select
                                 id="space-type"
                                 value={type}
-                                disabled={isEditMode}
+                                disabled={isEditMode || lockType}
                                 onChange={(event) => setType(event.target.value)}
                                 required
                                 className={inputClassName}>

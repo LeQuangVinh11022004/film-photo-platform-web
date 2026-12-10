@@ -28,7 +28,11 @@ const englishMessages = {
   nav: {
     dashboard: "Dashboard",
     creativeSpaces: "Creative spaces",
+    studios: "Studios",
+    darkrooms: "Darkrooms",
     equipment: "Equipment",
+    equipments: "Equipments",
+    chemicals: "Chemicals",
     maintenance: "Maintenance",
     reservations: "Reservations",
     packages: "Packages",
@@ -36,6 +40,7 @@ const englishMessages = {
     transactions: "Transactions",
     ratingFeedback: "Rating & Feedback",
     pricingPolicy: "Pricing Policy",
+    pricingPolicies: "Pricing Policies",
     settings: "Settings",
   },
   settings: {
@@ -425,7 +430,11 @@ const vietnameseMessages: ProviderMessages = {
   nav: {
     dashboard: "Tổng quan",
     creativeSpaces: "Không gian sáng tạo",
+    studios: "Studio",
+    darkrooms: "Phòng tối",
     equipment: "Thiết bị",
+    equipments: "Thiết bị",
+    chemicals: "Hóa chất",
     maintenance: "Bảo trì",
     reservations: "Đặt chỗ",
     packages: "Gói dịch vụ",
@@ -433,6 +442,7 @@ const vietnameseMessages: ProviderMessages = {
     transactions: "Giao dịch",
     ratingFeedback: "Đánh giá & Phản hồi",
     pricingPolicy: "Chính sách giá",
+    pricingPolicies: "Chính sách giá",
     settings: "Cài đặt",
   },
   settings: {

@@ -258,9 +258,9 @@ async function validateLoginContract(contract) {
 }
 
 async function validateRequestFields(contract) {
+  // Registration request types were removed with the account-creation flows:
+  // accounts are provisioned elsewhere, so this app no longer posts registration payloads.
   const cases = [
-    ["src/features/admin-auth/types.ts", "RegisterPhotographerRequest", "UserRegistrationRequestDTO", "username", "string"],
-    ["src/features/admin-auth/types.ts", "AdminRegisterProviderRequest", "ProviderRegistrationRequestDTO", "username", "string"],
     ["src/features/provider-chemical/types.ts", "ProviderChemicalRequest", "ProviderChemicalRequestDTO", "unitSellingPrice", "number"],
     ["src/features/service-package/types.ts", "ProviderServicePackageItemRequest", "ProviderServicePackageItemRequestDTO", "stepOrder", "number"],
   ];

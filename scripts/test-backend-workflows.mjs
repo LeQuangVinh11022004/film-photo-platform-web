@@ -77,46 +77,49 @@ const element = (type, props) => ({ type, props });
 const jsx = { jsx: element, jsxs: element };
 const icons = new Proxy({}, { get: (_, name) => String(name) });
 
-test("admin edits from fresh detail and preserves fields omitted by the form", async () => {
+// The shared Button helper renders as "button"; modal wrappers render as "div".
+const sharedComponents = {
+  Button: "button",
+  ModalActions: "div",
+  ModalFooter: "div",
+};
+
+test("admin space details load fresh data and status actions update the listing", async () => {
   const ui = harness();
+  const { adminMessages } = await load("../src/shared/i18n/adminMessages.ts", {});
   const listed = { spaceId: "s1", providerId: "p1", providerBusinessName: "Provider", name: "Old", type: "STUDIO", address: "Old address", capacity: 2, status: "ACTIVE" };
-  const latest = { ...listed, name: "Latest", address: "Latest address", description: "Existing details", hourlyRate: 300, conditionStatus: "DAMAGED", details: { artisticStyle: "Original" } };
+  const latest = { ...listed, name: "Latest", address: "Latest address", description: "Existing details" };
   let fresh;
-  let update;
-  const validation = await load("../src/shared/utils/validation.ts", {});
+  let toggled;
   const { default: Page } = await load("../src/app/(admin)/spaces/page.tsx", {
     react: ui.react, "react/jsx-runtime": jsx, axios: { default: { isAxiosError: () => false } },
     "lucide-react": icons,
     "@/features/admin-space/api": {
       listAdminSpaces: async () => ({ items: [listed], totalItems: 1 }),
       getAdminSpaceById: async (_id, bypass) => { fresh = bypass; return latest; },
-      updateAdminSpace: async (id, body) => { update = { id, body }; },
+      updateAdminSpaceStatus: async (id, status) => {
+        toggled = { id, status };
+        return { ...latest, status };
+      },
     },
     "@/features/admin-provider/api": { listAdminProviders: async () => ({ items: [{ providerId: "p1", businessName: "Provider" }] }) },
     "@/shared/components/AdminPagination": { AdminPagination: "pagination" },
+    "@/shared/components/Button": sharedComponents,
     "@/shared/components/PageHeader": { PageHeader: "header" },
-    "@/shared/providers/AdminLanguageProvider": { useAdminLanguage: () => ({ messages: { common: {} } }) },
+    "@/shared/providers/AdminLanguageProvider": { useAdminLanguage: () => ({ messages: adminMessages.en }) },
     "@/shared/hooks/useSmartApiRevalidation": { useApiRevalidationVersion: () => 0 },
-    "@/shared/components/ConfirmDeleteDialog": { ConfirmDeleteDialog: "confirm" },
-    "@/shared/utils/validation": validation,
   });
   await ui.render(Page);
-  ui.find((node) => node.type === "button" && node.props.title === "Edit space").props.onClick();
+  const view = ui.find((node) => node.type === "button" && Array.isArray(node.props.children) && node.props.children.includes(adminMessages.en.spaces.actions.view));
+  view.props.onClick();
   await ui.render(Page);
   assert.equal(fresh, true);
-  assert.ok(ui.find((node) => node.type === "input" && node.props.value === "Latest"));
-  const nameInput = ui.find((node) => node.type === "input" && node.props.value === "Latest");
-  nameInput.props.onChange({ target: { value: "Updated" } });
+  assert.equal(ui.find((node) => node.type === "h2" && node.props.children === "Latest")?.props.children, "Latest");
+  assert.equal(ui.find((node) => node.type === "dd" && node.props.children === "Latest address")?.props.children, "Latest address");
+  const suspend = ui.find((node) => node.type === "button" && Array.isArray(node.props.children) && node.props.children.includes(adminMessages.en.spaces.actions.suspend));
+  await suspend.props.onClick();
   await ui.render(Page);
-  ui.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
-  await ui.render(Page);
-  assert.equal(update.id, "s1");
-  assert.equal(update.body.name, "Updated");
-  assert.equal(update.body.description, "Existing details");
-  assert.equal(update.body.providerId, "p1");
-  assert.equal("hourlyRate" in update.body, false);
-  assert.equal("details" in update.body, false);
-  assert.equal("conditionStatus" in update.body, false);
+  assert.deepEqual(toggled, { id: "s1", status: "INACTIVE" });
 });
 
 test("admin detail fetch bypasses cache for edits", async () => {
@@ -153,6 +156,7 @@ test("booking actions follow backend flags and target the selected segment", asy
     "lucide-react": icons,
     "@/shared/components/PageHeader": { PageHeader: "header" },
     "@/shared/components/Pagination": { Pagination: "pagination" },
+    "@/shared/components/Button": sharedComponents,
     "@/features/provider-reservation/api": {
       listProviderBookings: async () => page,
       getProviderBooking: async () => booking,
@@ -202,6 +206,7 @@ test("provider can submit a space condition and clear its note", async () => {
     "@/features/provider-space/operatingHours": operatingHours,
     "@/shared/components/ConfirmDeleteDialog": { ConfirmDeleteDialog: "confirm" },
     "@/shared/components/ResolvedImage": { ResolvedImage: "image" },
+    "@/shared/components/Button": sharedComponents,
     "@/shared/utils/imageUpload": {},
     "@/shared/utils/validation": validation,
   });
@@ -227,6 +232,7 @@ test("provider can submit a space condition and clear its note", async () => {
 test("reservation details show only backend-authorized segment actions", async () => {
   const { ReservationDetailsModal } = await load("../src/features/provider-reservation/components/ReservationDetailsModal.tsx", {
     "react/jsx-runtime": jsx,
+    "@/shared/components/Button": sharedComponents,
     "@/shared/providers/ProviderLanguageProvider": { useProviderLanguage: () => ({ messages: {
       reservations: { checkIn: "Check in", checkOut: "Check out" },
     } }) },
