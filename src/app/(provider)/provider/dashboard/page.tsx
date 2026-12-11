@@ -372,7 +372,7 @@ export default function DashboardPage() {
 									: `${liveTotals.activeSpaces} ${t.metrics.activeSpaces}`
 							}
 							delay={160}
-							href="/provider/creative-spaces"
+							href="/provider/studios"
 						/>
 
 						<ProviderMetricCard
@@ -562,7 +562,7 @@ export default function DashboardPage() {
 			{/* Quick links */}
 			<section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
 				<Link
-					href="/provider/creative-spaces"
+					href="/provider/studios"
 					className="rounded-xl border border-[#e2e4dd] bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#cdd2c5] hover:shadow-md"
 				>
 					<p className="text-sm font-semibold text-[#20221f]">

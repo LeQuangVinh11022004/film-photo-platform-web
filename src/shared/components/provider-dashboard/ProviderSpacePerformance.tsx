@@ -36,7 +36,7 @@ export function ProviderSpacePerformance({
         </div>
 
         <Link
-          href="/provider/creative-spaces"
+          href="/provider/studios"
           className="shrink-0 text-xs font-semibold text-[#4d875d] transition-colors hover:text-[#376844]">
           {sp.viewSpaces}
         </Link>

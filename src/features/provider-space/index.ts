@@ -9,7 +9,8 @@ export type {
 	ProviderSpaceRequest,
 } from "./types";
 
-export { CreativeSpaceModal } from "./components/CreativeSpaceModal";
+export { DarkroomModal } from "./components/DarkroomModal";
+export { StudioModal } from "./components/StudioModal";
 export { ProviderSpaceAvailabilityModal } from "./components/ProviderSpaceAvailabilityModal";
 export { ProviderSpaceDeactivateModal } from "./components/ProviderSpaceDeactivateModal";
 export type { DeactivateSpaceCondition } from "./components/ProviderSpaceDeactivateModal";

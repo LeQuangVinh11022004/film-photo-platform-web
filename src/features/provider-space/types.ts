@@ -23,6 +23,7 @@ export type ProviderSpaceDetails = {
 	supportedProcesses: string | null;
 	lightingConditions: string | null;
 	ventilationDetails: string | null;
+	waterSupplyDetails?: string | null;
 	acousticDetails: string | null;
 	usagePolicies: string | null;
 	amenities: string[] | Record<string, unknown> | string | null;
@@ -70,6 +71,7 @@ export type ProviderSpace = {
 	updatedAt: string | null;
 	details: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
+	minBookingHours?: number | null;
 	images: ProviderSpaceImage[];
 };
 
@@ -84,6 +86,7 @@ export type ProviderSpaceRequest = {
 	statusNote?: string | null;
 	details?: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
+	minBookingHours?: number | null;
 };
 
 export type ListProviderSpacesParams = {
