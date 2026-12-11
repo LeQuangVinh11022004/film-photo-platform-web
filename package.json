@@ -11,6 +11,7 @@
     "test:api-contract": "node scripts/check-api-contract.mjs",
     "test:dashboard": "node --test scripts/test-dashboard-aggregates.mjs",
     "test:admin-navigation": "node --test scripts/test-admin-navigation.mjs",
+    "test:provider-registration": "node --test scripts/test-provider-registration.mjs",
     "test:pagination": "node --test scripts/test-pagination.mjs",
     "test:notifications": "node --test scripts/test-notifications.mjs",
     "test:backend-workflows": "node --test scripts/test-backend-workflows.mjs",

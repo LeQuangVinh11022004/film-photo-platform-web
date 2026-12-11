@@ -16,6 +16,22 @@ export type AuthMessageResponse = {
 	message: string;
 };
 
+export type AdminRegisterProviderRequest = {
+	fullName: string;
+	username: string;
+	email: string;
+	password: string;
+	businessName: string;
+	description: string;
+	address: string;
+	phone: string;
+};
+
+export type AdminRegisterProviderResponse = {
+	userId?: string;
+	message?: string;
+};
+
 /** Matches backend LoginUserResponseDTO. */
 export type AdminSessionUser = {
 	userId: string;
