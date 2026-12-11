@@ -4,6 +4,8 @@ import { clearAuthToken } from "@/services/authToken";
 import type {
 	AdminLoginRequest,
 	AdminLoginResponse,
+	AdminRegisterProviderRequest,
+	AdminRegisterProviderResponse,
 	AuthMessageResponse,
 	ForgotPasswordRequest,
 	ResetPasswordRequest,
@@ -24,6 +26,10 @@ export async function resetPassword(input: ResetPasswordRequest) {
 	return response.data;
 }
 
+export async function registerProvider(input: AdminRegisterProviderRequest) {
+	const response = await httpClient.post<AdminRegisterProviderResponse>(endpoints.auth.registerProvider, input);
+	return response.data;
+}
 
 export const loginAdmin = loginUser;
 

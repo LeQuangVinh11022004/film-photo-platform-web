@@ -67,7 +67,7 @@ export default function LoginPage() {
   return (
     <AuthPageLayout
       title="Film Photo Workspace"
-      description="Provider and administrator access. Accounts are created through a separate process."
+      description="Provider and administrator access."
       backgroundImage="/images/auth/login-background.jpg"
     >
       <form className="space-y-6" onSubmit={handleSubmit}>

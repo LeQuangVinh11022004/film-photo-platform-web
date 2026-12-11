@@ -367,14 +367,14 @@ export default function Home() {
 
             <div className="mt-8 space-y-3 border-t border-white/15 pt-6">
               <Link
-                href="/login"
+                href="/register-provider"
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[#1f4d31] shadow-sm transition hover:bg-[#f2f7f3]"
               >
-                Sign in to provider workspace
+                Register as Provider
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <p className="text-center text-xs leading-5 text-white/80">
-                Provider and user accounts are created through a separate process. Sign in here after your account is ready.
-                <br />
+                Already hosting on Film Photo?{" "}
                 <Link
                   href="/login"
                   className="font-semibold text-white underline underline-offset-4 hover:text-[#d8eadc]"

@@ -39,7 +39,7 @@ Admin and provider toolbars include a personal notification inbox, with unread c
 | **Home** | `/` | Landing page + dynamic QR code & direct download button fetching the latest Android `.apk` release from GitHub Releases |
 | **Authentication** | `/login` | Sign in for Admin and Provider accounts (`POST /api/auth/login`) |
 | | `/register` | Photographer account registration (`POST /api/auth/register/photographer`) |
-| | `/register-provider` | Provider business registration (`POST /api/auth/register/provider`) |
+| | `/register-provider` | Provider business registration from the landing page; applications await approval (`POST /api/auth/register/provider`) |
 | | `/forgot-password`, `/reset-password` | Explain that password recovery is not available in the current backend |
 | **Provider Workspace** | `/provider/dashboard` | Backend metrics and booking analytics (booking charts use at most the first 100 records) |
 | | `/provider/creative-spaces` | Studio & darkroom CRUD and condition updates, URL & device image uploads, and single/bulk availability slot management (`AVAILABLE`, `BLOCKED`, `CLOSED`) (`/api/provider/spaces`, `/images`, `/images/upload`, `/availability`) |
@@ -182,6 +182,7 @@ The Next.js app supports either **proxying requests** through `/api/*` and `/upl
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint across the project |
 | `npm run typecheck` | Run the TypeScript compiler (`tsc --noEmit`) |
+| `npm run test:provider-registration` | Check the landing-page registration link, provider API and registration form |
 | `npm run test:api-contract` | Compare frontend routes, manual requests and selected request fields against `api-contract/openapi.json` |
 | `npm run test:dashboard` | Check admin booking-value and trend aggregation |
 | `npm run test:api-log` | Run the live API integration test suite and generate `api-test.log` |

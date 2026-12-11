@@ -3,6 +3,7 @@ export const endpoints = {
     login: "/auth/login",
     forgotPassword: "/auth/forgot-password",
     resetPassword: "/auth/reset-password",
+    registerProvider: "/auth/register/provider",
   },
   account: {
     me: "/account/me",
