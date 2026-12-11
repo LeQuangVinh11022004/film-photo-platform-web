@@ -34,7 +34,7 @@ export function AuthPageLayout({
       style={mainStyle}
     >
       <div className="absolute inset-0 bg-black/10" aria-hidden="true" />
-      <section className={`relative z-10 w-full ${maxWidthClass} rounded-[18px] border border-white/35 bg-white/70 px-6 py-8 shadow-[0_18px_40px_rgba(12,12,10,0.18)] backdrop-blur-[4px] sm:px-10 sm:py-10`}>
+      <section className={`relative z-10 w-full ${maxWidthClass} rounded-3xl border border-white/70 bg-[#fffdf9]/95 px-6 py-8 shadow-[0_24px_70px_rgba(12,12,10,0.24)] backdrop-blur-xl sm:px-10 sm:py-10`}>
         <Link href="/" className="mx-auto mb-8 flex w-fit items-center gap-3 text-sm font-bold tracking-[0.02em] text-[#171715]">
           <Image src="/images/auth/logo.jpg" alt="" width={500} height={500} className="h-14 w-14 rounded-md object-contain" />
           <span>FILM PHOTO</span>

@@ -11,6 +11,7 @@ import { uploadProviderSpaceImage } from "../api/uploadImage";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type { ProviderSpace } from "../types";
+import { Button, ModalActions } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 
 type ImagePreviewItem = {
@@ -309,7 +310,7 @@ export function ProviderSpaceDetailsDialog({
             >
                 <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
                             {space.type} · {space.spaceId.slice(0, 8)}
                         </p>
                         <h2 id="space-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
@@ -320,7 +321,7 @@ export function ProviderSpaceDetailsDialog({
                         type="button"
                         onClick={onClose}
                         aria-label="Close space details"
-                        className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]"
                     >
                         <X size={18} />
                     </button>
@@ -338,7 +339,7 @@ export function ProviderSpaceDetailsDialog({
                             ["Condition note", space.statusNote || "—"],
                         ].map(([label, value]) => (
                             <div key={label} className="border-b border-[#eeeeea] py-3">
-                                <dt className="text-xs text-[#777973]">{label}</dt>
+                                <dt className="text-xs text-[#64665f]">{label}</dt>
                                 <dd className="mt-1 wrap-break-word text-sm font-medium text-[#343630]">{value}</dd>
                             </div>
                         ))}
@@ -374,7 +375,7 @@ export function ProviderSpaceDetailsDialog({
                                 .filter(([, value]) => Boolean(value && String(value).trim() && String(value).trim() !== "m"))
                                 .map(([label, value]) => (
                                     <div key={label} className="border-b border-[#eeeeea] py-2">
-                                        <dt className="text-xs text-[#777973]">{label}</dt>
+                                        <dt className="text-xs text-[#64665f]">{label}</dt>
                                         <dd className="mt-1 whitespace-pre-wrap text-sm text-[#343630]">
                                             {String(value)}
                                         </dd>
@@ -386,7 +387,7 @@ export function ProviderSpaceDetailsDialog({
                     <section className="border-t border-[#eeeeea] pt-4">
                         <div className="flex items-center justify-between gap-3">
                             <h3 className="text-sm font-semibold text-[#343630]">Images</h3>
-                            <span className="text-xs text-[#777973]">{space.images.length} images</span>
+                            <span className="text-xs text-[#64665f]">{space.images.length} images</span>
                         </div>
                         {imageError && (
                             <p
@@ -424,7 +425,7 @@ export function ProviderSpaceDetailsDialog({
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-2 text-sm text-[#777973]">No images have been added.</p>
+                            <p className="mt-2 text-sm text-[#64665f]">No images have been added.</p>
                         )}
 
                         <form onSubmit={handleAddImageUrl} className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -503,47 +504,40 @@ export function ProviderSpaceDetailsDialog({
                                 </div>
                             )}
 
-                            <p className="text-xs text-[#777973]">
+                            <p className="text-xs text-[#64665f]">
                                 JPG, PNG, or WebP. Maximum 10 MB per file. You can select multiple images at once.
                             </p>
                         </form>
                     </section>
                 </div>
 
-                <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
-                    <button
+                <ModalActions className="flex-wrap px-5 py-4 sm:px-6">
+                    <Button
                         type="button"
+                        variant="dangerOutline"
+                        className="sm:mr-auto"
                         onClick={() => onDelete(space)}
-                        className="mr-auto inline-flex h-9 items-center gap-2 rounded-md border border-[#e6c3bd] px-3 text-sm font-semibold text-[#a34d42] hover:bg-[#fbefed]"
                     >
                         <Trash2 size={15} />
                         Delete space
-                    </button>
+                    </Button>
                     {onManageAvailability && (
-                        <button
+                        <Button
                             type="button"
+                            variant="outlinePrimary"
                             onClick={() => onManageAvailability(space)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#e5f0e8]"
                         >
                             <Calendar size={15} />
                             Availability
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        onClick={() => onEdit(space)}
-                        className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
-                    >
+                    <Button type="button" variant="outlinePrimary" onClick={() => onEdit(space)}>
                         Edit space
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36]"
-                    >
+                    </Button>
+                    <Button type="button" variant="dark" onClick={onClose}>
                         Close
-                    </button>
-                </div>
+                    </Button>
+                </ModalActions>
             </section>
 
             {pendingDeleteImageId && (

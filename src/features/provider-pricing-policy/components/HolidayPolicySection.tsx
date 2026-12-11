@@ -30,7 +30,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
         <h2 className="text-lg font-semibold text-[#20221f]">
           Holiday & special dates
         </h2>
-        <p className="mt-1 text-sm text-[#777973]">
+        <p className="mt-1 text-sm text-[#64665f]">
           Configure pricing for popular holidays and seasonal occasions.
         </p>
       </div>
@@ -58,7 +58,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
                     <h3 className="font-semibold text-[#292b27]">
                       {policy.name}
                     </h3>
-                    <p className="mt-1 text-xs leading-5 text-[#777973]">
+                    <p className="mt-1 text-xs leading-5 text-[#64665f]">
                       {policy.description}
                     </p>
                   </div>
@@ -85,7 +85,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
               </div>
 
               <div className="mt-4 rounded-lg bg-[#f8f8f5] px-3 py-2.5">
-                <p className="text-xs font-medium text-[#777973]">
+                <p className="text-xs font-medium text-[#64665f]">
                   Configured period
                 </p>
                 <p className="mt-1 text-sm font-medium text-[#343630]">
@@ -96,7 +96,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
               </div>
 
               <div className="mt-4">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#777973]">
+                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#64665f]">
                   Price adjustment
                 </p>
 
@@ -115,7 +115,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
                               ? type === "increase"
                                 ? "border-[#39724b] bg-[#e5f0e8] text-[#39724b]"
                                 : "border-[#a34d42] bg-[#f5e4e1] text-[#a34d42]"
-                              : "border-[#e0e0da] bg-white text-[#777973] hover:bg-[#f8f8f5]"
+                              : "border-[#e0e0da] bg-white text-[#64665f] hover:bg-[#f8f8f5]"
                           }`}
                         >
                           {selected && <Check size={13} />}
@@ -190,7 +190,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
                 <span
                   className={`text-sm font-semibold ${
                     !policy.enabled
-                      ? "text-[#858680]"
+                      ? "text-[#6e7069]"
                       : increase
                         ? "text-[#39724b]"
                         : "text-[#a34d42]"
@@ -200,7 +200,7 @@ export function HolidayPolicySection({ policies, onChange }: Props) {
                     ? "Disabled"
                     : `${increase ? "+" : "−"}${policy.percentage}%`}
                 </span>
-                <span className="text-xs text-[#858680]">
+                <span className="text-xs text-[#6e7069]">
                   {policy.enabled ? "Policy enabled" : "Policy disabled"}
                 </span>
               </div>

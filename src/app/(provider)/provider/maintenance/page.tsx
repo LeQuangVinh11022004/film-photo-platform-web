@@ -647,7 +647,7 @@ export default function MaintenancePage() {
             <p className="mt-2 text-2xl font-semibold text-[#20221f]">
               {metric.value}
             </p>
-            <p className="mt-1 text-xs text-[#858680]">{metric.helper}</p>
+            <p className="mt-1 text-xs text-[#6e7069]">{metric.helper}</p>
           </article>
         ))}
       </section>
@@ -667,7 +667,7 @@ export default function MaintenancePage() {
               <h2 className="text-base font-semibold text-[#20221f]">
                 Maintenance Schedule
               </h2>
-              <p className="mt-1 text-sm text-[#777973]">
+              <p className="mt-1 text-sm text-[#64665f]">
                 {maintenanceResult?.totalItems ?? 0} total logs
               </p>
             </div>
@@ -708,7 +708,7 @@ export default function MaintenancePage() {
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-220 border-collapse text-left">
-            <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+            <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
               <tr>
                 <th className="px-5 py-3">Resource</th>
                 <th className="px-4 py-3">Type</th>
@@ -724,7 +724,7 @@ export default function MaintenancePage() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-5 py-12 text-center text-sm text-[#777973]">
+                    className="px-5 py-12 text-center text-sm text-[#64665f]">
                     Loading maintenance logs…
                   </td>
                 </tr>
@@ -747,7 +747,7 @@ export default function MaintenancePage() {
                           {item.resourceName}
                         </p>
                         <p
-                          className="mt-0.5 font-mono text-xs text-[#777973]"
+                          className="mt-0.5 font-mono text-xs text-[#64665f]"
                           title={item.maintenanceId}>
                           #{item.maintenanceId.slice(0, 8)}
                         </p>
@@ -768,7 +768,7 @@ export default function MaintenancePage() {
                       <td className="max-w-xs px-4 py-3.5 text-sm text-[#686a64]">
                         <p className="truncate">{item.description}</p>
                         {item.repairNote && (
-                          <p className="truncate text-xs text-[#858680]">
+                          <p className="truncate text-xs text-[#6e7069]">
                             Note: {item.repairNote}
                           </p>
                         )}
@@ -889,7 +889,7 @@ export default function MaintenancePage() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-5 py-12 text-center text-sm text-[#777973]">
+                    className="px-5 py-12 text-center text-sm text-[#64665f]">
                     No maintenance logs found for these filters.
                   </td>
                 </tr>

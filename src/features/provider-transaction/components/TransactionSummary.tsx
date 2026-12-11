@@ -86,7 +86,7 @@ export function TransactionSummary({
               {card.value}
             </p>
 
-            <p className="mt-2 text-xs text-[#858680]">
+            <p className="mt-2 text-xs text-[#6e7069]">
               {card.description}
             </p>
           </article>

@@ -11,6 +11,7 @@ import type {
   ProviderEquipmentUpdateRequest,
 } from "@/features/equipment";
 import type { ProviderSpace } from "@/features/provider-space";
+import { Button, ModalFooter } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import {
@@ -333,7 +334,7 @@ export function EquipmentModal({
         onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               Equipment management
             </p>
             <h2
@@ -341,7 +342,7 @@ export function EquipmentModal({
               className="mt-1 text-xl font-semibold text-[#20221f]">
               {isEditMode ? "Edit equipment" : "Add new equipment"}
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               {isEditMode
                 ? "Update the details, condition, and image of this equipment."
                 : "Add a new equipment item to your studio or darkroom."}
@@ -351,7 +352,7 @@ export function EquipmentModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]">
             <X size={18} />
           </button>
         </div>
@@ -412,7 +413,7 @@ export function EquipmentModal({
                 type="text"
                 readOnly
                 value={derivedSpaceType}
-                className={`${inputClassName} bg-[#f8f8f5] text-[#777973]`}
+                className={`${inputClassName} bg-[#f8f8f5] text-[#64665f]`}
               />
             </label>
 
@@ -486,7 +487,7 @@ export function EquipmentModal({
 
             <div className="grid gap-2 text-sm font-medium text-[#343630] sm:col-span-2 lg:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>Specifications <span className="font-normal text-[#777973]">(optional)</span></span>
+                <span>Specifications <span className="font-normal text-[#64665f]">(optional)</span></span>
                 <button
                   type="button"
                   onClick={() =>
@@ -583,7 +584,7 @@ export function EquipmentModal({
                   </div>
                 ) : null}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-[#777973]">
+                  <p className="text-xs text-[#64665f]">
                     {displayedImageUrl ? "Selected image ready to save." : "No image selected yet (JPG, PNG, WebP up to 10 MB)."}
                   </p>
                   {imageError && (
@@ -625,24 +626,21 @@ export function EquipmentModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#eeeeea] bg-[#fafaf8] px-5 py-3.5 sm:px-6">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-9 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]">
+          <ModalFooter>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting || (!isEditMode && !spaceId)}
-              className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60">
+              variant="primary"
+              disabled={submitting || (!isEditMode && !spaceId)}>
               {submitting
                 ? "Saving…"
                 : isEditMode
                   ? "Save changes"
                   : "Add equipment"}
-            </button>
-          </div>
+            </Button>
+          </ModalFooter>
         </form>
       </section>
     </div>

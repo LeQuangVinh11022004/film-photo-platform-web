@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
+import { Button } from "@/shared/components/Button";
 import type {
   CustomPricingRule,
   PricingRuleFormData,
@@ -105,7 +106,7 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
             >
               {rule ? "Edit pricing rule" : "Create pricing rule"}
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               Set a date range and choose how prices should change.
             </p>
           </div>
@@ -114,7 +115,7 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-md p-2 text-[#777973] hover:bg-[#f0f0ec]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
@@ -206,7 +207,7 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
                 className={inputClass}
                 required
               />
-              <p className="mt-1.5 text-xs text-[#858680]">
+              <p className="mt-1.5 text-xs text-[#6e7069]">
                 {adjustmentType === "increase"
                   ? `Prices will increase by ${percentage || "0"}%.`
                   : `Prices will decrease by ${percentage || "0"}%.`}
@@ -236,7 +237,7 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
                 <span className="block text-sm font-medium text-[#343630]">
                   Enable this rule
                 </span>
-                <span className="mt-0.5 block text-xs text-[#858680]">
+                <span className="mt-0.5 block text-xs text-[#6e7069]">
                   The rule can apply within its configured dates.
                 </span>
               </span>
@@ -255,20 +256,13 @@ function PricingRuleModalForm({ rule, onClose, onSave }: Omit<Props, "open">) {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-[#eeeeea] px-6 py-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-10 rounded-md border border-[#d8d8d1] px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1]"
-            >
+          <div className="flex flex-col-reverse gap-2 border-t border-[#eeeeea] px-6 py-4 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="h-10 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e]"
-            >
+            </Button>
+            <Button type="submit" variant="primary">
               {rule ? "Save changes" : "Create rule"}
-            </button>
+            </Button>
           </div>
         </form>
       </section>

@@ -967,3 +967,161 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 ### Mark all notifications as read
 PATCH {{baseUrl}}/notifications/read-all
 Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+
+### List admin platform categories
+GET {{baseUrl}}/admin/categories?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin category detail
+GET {{baseUrl}}/admin/categories/{{categoryId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Create admin platform category
+POST {{baseUrl}}/admin/categories
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "categoryType": "EQUIPMENT",
+  "slug": "film-cameras",
+  "name": "Film Cameras",
+  "description": "35mm and medium format analog cameras",
+  "displayOrder": 1,
+  "status": "ACTIVE"
+}
+
+### Update admin platform category
+PUT {{baseUrl}}/admin/categories/{{categoryId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "categoryType": "EQUIPMENT",
+  "slug": "film-cameras",
+  "name": "Film Cameras Updated",
+  "description": "Updated description",
+  "displayOrder": 2,
+  "status": "ACTIVE"
+}
+
+### Update admin platform category status
+PATCH {{baseUrl}}/admin/categories/{{categoryId}}/status
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### Delete admin platform category
+DELETE {{baseUrl}}/admin/categories/{{categoryId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### List admin community posts for moderation
+GET {{baseUrl}}/admin/content/community-posts?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Update admin community post status
+PATCH {{baseUrl}}/admin/content/community-posts/{{communityPostId}}/status
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "HIDDEN"
+}
+
+### List admin expert articles for moderation
+GET {{baseUrl}}/admin/content/articles?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Update admin expert article status
+PATCH {{baseUrl}}/admin/content/articles/{{articleId}}/status
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "PUBLISHED"
+}
+
+### List admin reviews for moderation
+GET {{baseUrl}}/admin/content/reviews?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Delete admin review
+DELETE {{baseUrl}}/admin/content/reviews/{{reviewId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### List admin payment transactions
+GET {{baseUrl}}/admin/transactions?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin payment transactions summary
+GET {{baseUrl}}/admin/transactions/summary
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin payment transaction detail
+GET {{baseUrl}}/admin/transactions/{{transactionId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### List admin disputes
+GET {{baseUrl}}/admin/disputes?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin dispute detail
+GET {{baseUrl}}/admin/disputes/{{disputeId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Assign admin dispute
+PATCH {{baseUrl}}/admin/disputes/{{disputeId}}/assign
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "assignedAdminUserId": "{{adminUserId}}"
+}
+
+### Update admin dispute status
+PATCH {{baseUrl}}/admin/disputes/{{disputeId}}/status
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "RESOLVED",
+  "resolutionNote": "Refund processed and both parties notified."
+}
+
+### List admin system configurations
+GET {{baseUrl}}/admin/configurations
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin system configuration by key
+GET {{baseUrl}}/admin/configurations/{{configKey}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Upsert admin system configuration
+PUT {{baseUrl}}/admin/configurations/{{configKey}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "configGroup": "BOOKING",
+  "configValue": { "depositPercent": 30 },
+  "description": "Default booking deposit percentage"
+}
+
+### Delete admin system configuration
+DELETE {{baseUrl}}/admin/configurations/{{configKey}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin AI services overview
+GET {{baseUrl}}/admin/ai/overview
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### List admin AI photo restoration jobs
+GET {{baseUrl}}/admin/ai/restoration-jobs?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Get admin system-wide report overview
+GET {{baseUrl}}/admin/reports/overview
+Authorization: Bearer {{adminLogin.response.body.$.token}}

@@ -465,7 +465,7 @@ export default function ProviderCommunityPage() {
             onClick={() => changeView(tab)}
             aria-pressed={view === tab}
             className={`border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors ${
-              view === tab ? "border-[#39724b] text-[#315f40]" : "border-transparent text-[#777973] hover:text-[#343630]"
+              view === tab ? "border-[#39724b] text-[#315f40]" : "border-transparent text-[#64665f] hover:text-[#343630]"
             }`}
           >
             {tab === "feed" ? t.feedTab : t.myPostsTab}
@@ -477,13 +477,13 @@ export default function ProviderCommunityPage() {
       {actionError && <p role="alert" className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>}
 
       {loading ? (
-        <div className="rounded-xl border border-[#e2e4dd] bg-white px-5 py-12 text-center text-sm text-[#777973]">
+        <div className="rounded-xl border border-[#e2e4dd] bg-white px-5 py-12 text-center text-sm text-[#64665f]">
           {messages.common.loading}
         </div>
       ) : loadError && posts.length === 0 ? null : posts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#d8d8d1] bg-white px-5 py-12 text-center">
-          <Users className="mx-auto mb-3 text-[#858680]" size={28} />
-          <p className="text-sm text-[#777973]">{view === "mine" ? t.emptyMine : t.emptyFeed}</p>
+          <Users className="mx-auto mb-3 text-[#6e7069]" size={28} />
+          <p className="text-sm text-[#64665f]">{view === "mine" ? t.emptyMine : t.emptyFeed}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -521,7 +521,7 @@ export default function ProviderCommunityPage() {
                               {post.authorRole}
                             </span>
                           )}
-                          <time className="text-xs text-[#858680]" dateTime={post.createdAt}>
+                          <time className="text-xs text-[#6e7069]" dateTime={post.createdAt}>
                             {formatVietnamDateTime(post.createdAt, locale === "vi" ? "vi-VN" : "en-US", {
                               dateStyle: "medium",
                               timeStyle: "short",
@@ -635,7 +635,7 @@ export default function ProviderCommunityPage() {
                 {isCommentsOpen && (
                   <div className="border-t border-[#eeeeea] bg-[#fbfbf9] px-5 py-4">
                     {commentsLoading[post.postId] && !comments[post.postId] && (
-                      <p className="text-sm text-[#777973]">{t.loadingComments}</p>
+                      <p className="text-sm text-[#64665f]">{t.loadingComments}</p>
                     )}
                     {commentsError[post.postId] && (
                       <p role="alert" className="mb-3 text-sm text-red-700">{commentsError[post.postId]}</p>
@@ -668,7 +668,7 @@ export default function ProviderCommunityPage() {
                                         {comment.authorRole}
                                       </span>
                                     )}
-                                    <time className="text-[11px] text-[#858680]" dateTime={comment.createdAt}>
+                                    <time className="text-[11px] text-[#6e7069]" dateTime={comment.createdAt}>
                                       {formatVietnamDateTime(comment.createdAt, locale === "vi" ? "vi-VN" : "en-US", {
                                         dateStyle: "medium",
                                         timeStyle: "short",
@@ -723,7 +723,7 @@ export default function ProviderCommunityPage() {
                                             ? "text-red-600"
                                             : MAX_COMMENT_LENGTH - editingCommentDraft.length <= 100
                                               ? "text-amber-600"
-                                              : "text-[#858680]"
+                                              : "text-[#6e7069]"
                                         }`}
                                       >
                                         {Math.max(0, MAX_COMMENT_LENGTH - editingCommentDraft.length)} {t.remainingChars}
@@ -766,7 +766,7 @@ export default function ProviderCommunityPage() {
                         })}
                       </ul>
                     ) : !commentsLoading[post.postId] && !commentsError[post.postId] ? (
-                      <p className="text-sm text-[#858680]">{t.noComments}</p>
+                      <p className="text-sm text-[#6e7069]">{t.noComments}</p>
                     ) : null}
                     {hasMoreComments && (
                       <button
@@ -804,7 +804,7 @@ export default function ProviderCommunityPage() {
                             ? "text-red-600"
                             : MAX_COMMENT_LENGTH - (commentDrafts[post.postId]?.length ?? 0) <= 100
                               ? "text-amber-600"
-                              : "text-[#858680]"
+                              : "text-[#6e7069]"
                         }`}
                       >
                         {Math.max(0, MAX_COMMENT_LENGTH - (commentDrafts[post.postId]?.length ?? 0))} {t.remainingChars}

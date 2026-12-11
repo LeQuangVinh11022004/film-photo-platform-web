@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { Button } from "@/shared/components/Button";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   addError,
@@ -501,7 +502,7 @@ export function EquipmentAvailabilityModal({
                   <Calendar size={12} />
                   Availability
                 </span>
-                <span className="text-xs text-[#777973]">
+                <span className="text-xs text-[#64665f]">
                   {spaceName ? `${spaceName} · ` : ""}{equipment.category}
                 </span>
               </div>
@@ -511,7 +512,7 @@ export function EquipmentAvailabilityModal({
               >
                 {equipment.name}
               </h2>
-              <p className="mt-0.5 text-xs text-[#777973]">
+              <p className="mt-0.5 text-xs text-[#64665f]">
                 ID: {equipment.equipmentId} · Default Rental:{" "}
                 <span className="font-semibold text-[#343630]">
                   {formatPrice(equipment.rentalPrice)}
@@ -523,7 +524,7 @@ export function EquipmentAvailabilityModal({
               type="button"
               onClick={onClose}
               aria-label="Close availability dialog"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
             >
               <X size={18} />
             </button>
@@ -560,7 +561,7 @@ export function EquipmentAvailabilityModal({
                   title="From date"
                   className="h-8 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
                 />
-                <span className="text-xs text-[#777973]">to</span>
+                <span className="text-xs text-[#64665f]">to</span>
                 <input
                   type="date"
                   value={toDate}
@@ -576,14 +577,14 @@ export function EquipmentAvailabilityModal({
                       setFromDate("");
                       setToDate("");
                     }}
-                    className="text-xs font-medium text-[#777973] underline hover:text-[#20221f]"
+                    className="text-xs font-medium text-[#64665f] underline hover:text-[#20221f]"
                   >
                     Clear filter
                   </button>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#777973]">
+                <span className="text-xs text-[#64665f]">
                   {displayedAvailability.length} slot{displayedAvailability.length === 1 ? "" : "s"}
                 </span>
                 <button
@@ -605,7 +606,7 @@ export function EquipmentAvailabilityModal({
             {/* Slots Table */}
             <div className="max-h-60 overflow-y-auto rounded-lg border border-[#e0e0da]">
               <table className="w-full min-w-[500px] border-collapse text-left">
-                <thead className="sticky top-0 z-10 bg-[#f8f8f5] text-xs font-semibold uppercase tracking-wider text-[#777973]">
+                <thead className="sticky top-0 z-10 bg-[#f8f8f5] text-xs font-semibold uppercase tracking-wider text-[#64665f]">
                   <tr>
                     <th className="px-4 py-2.5">Date</th>
                     <th className="px-4 py-2.5">Time Range</th>
@@ -619,7 +620,7 @@ export function EquipmentAvailabilityModal({
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-4 py-8 text-center text-sm text-[#777973]"
+                        className="px-4 py-8 text-center text-sm text-[#64665f]"
                       >
                         Loading availability slots…
                       </td>
@@ -628,7 +629,7 @@ export function EquipmentAvailabilityModal({
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-4 py-8 text-center text-sm text-[#777973]"
+                        className="px-4 py-8 text-center text-sm text-[#64665f]"
                       >
                         No availability slots defined for this equipment. Add a
                         single slot or use Bulk generate below.
@@ -649,7 +650,7 @@ export function EquipmentAvailabilityModal({
                         </td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-sm text-[#454741]">
                           <span className="inline-flex items-center gap-1 font-mono text-xs">
-                            <Clock size={12} className="text-[#777973]" />
+                            <Clock size={12} className="text-[#64665f]" />
                             {displayTime(slot.startTime)} -{" "}
                             {displayTime(slot.endTime)}
                           </span>
@@ -731,7 +732,7 @@ export function EquipmentAvailabilityModal({
                   </button>
                 </div>
 
-                <span className="text-xs text-[#777973]">
+                <span className="text-xs text-[#64665f]">
                   {formMode === "single"
                     ? editingAvailabilityId
                       ? "Editing existing slot"
@@ -832,25 +833,17 @@ export function EquipmentAvailabilityModal({
 
                   <div className="flex items-center justify-end gap-2 sm:col-span-2 lg:col-span-5">
                     {editingAvailabilityId && (
-                      <button
-                        type="button"
-                        onClick={resetSingleForm}
-                        className="h-9 rounded-md border border-[#d8d8d1] px-3.5 text-sm font-medium text-[#555750] hover:bg-white"
-                      >
+                      <Button type="button" size="sm" variant="secondary" onClick={resetSingleForm}>
                         Cancel edit
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
-                    >
+                    <Button type="submit" size="sm" variant="primary" disabled={saving}>
                       {saving
                         ? "Saving…"
                         : editingAvailabilityId
                         ? "Update slot"
                         : "Add slot"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               ) : (
@@ -1004,7 +997,7 @@ export function EquipmentAvailabilityModal({
                           </strong>{" "}
                           slot{bulkPreview.slots.length === 1 ? "" : "s"}
                           {bulkPreview.skippedCount > 0 && (
-                            <span className="text-[#777973]">
+                            <span className="text-[#64665f]">
                               {" "}
                               ({bulkPreview.skippedCount} already exist)
                             </span>
@@ -1013,20 +1006,21 @@ export function EquipmentAvailabilityModal({
                       )}
                     </div>
 
-                    <button
+                    <Button
                       type="submit"
+                      size="sm"
+                      variant="primary"
                       disabled={
                         saving ||
                         loadingSpaceAvailability ||
                         Boolean(bulkPreview.error) ||
                         bulkPreview.slots.length === 0
                       }
-                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e] disabled:opacity-60"
                     >
                       {saving && bulkProgress
                         ? `Generating ${bulkProgress.current}/${bulkProgress.total}…`
                         : `Add ${bulkPreview.slots.length} slot${bulkPreview.slots.length === 1 ? "" : "s"}`}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}

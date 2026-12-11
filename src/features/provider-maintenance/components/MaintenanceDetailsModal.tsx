@@ -3,6 +3,7 @@
 import { Pencil, X } from "lucide-react";
 import type { ProviderMaintenance } from "@/features/provider-maintenance";
 import { formatDisplayDateTime } from "@/shared/utils/scheduleTimezone";
+import { Button, ModalActions } from "@/shared/components/Button";
 
 type MaintenanceDetailsModalProps = {
   maintenance: ProviderMaintenance;
@@ -34,7 +35,7 @@ export function MaintenanceDetailsModal({
         onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               {maintenance.maintenanceId}
             </p>
             <h2
@@ -47,7 +48,7 @@ export function MaintenanceDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close maintenance details"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec]">
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]">
             <X size={18} />
           </button>
         </div>
@@ -67,19 +68,19 @@ export function MaintenanceDetailsModal({
             ["Repair Note", maintenance.repairNote || "—"],
           ].map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-2.5">
-              <dt className="text-[#777973]">{label}</dt>
+              <dt className="text-[#64665f]">{label}</dt>
               <dd className="text-right font-medium text-[#343630]">{value}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => onEdit(maintenance)}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#39724b] px-3 text-sm font-semibold text-white hover:bg-[#2f603e]">
+        <ModalActions className="mt-5">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          <Button type="button" variant="primary" onClick={() => onEdit(maintenance)}>
             <Pencil size={15} /> Edit
-          </button>
-        </div>
+          </Button>
+        </ModalActions>
       </section>
     </div>
   );

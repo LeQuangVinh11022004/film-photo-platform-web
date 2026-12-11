@@ -91,6 +91,7 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
             { label: adminMessages.nav.transactions, href: "/transactions" },
             { label: adminMessages.nav.disputes, href: "/disputes" },
             { label: adminMessages.nav.aiManagement, href: "/ai-management" },
+            { label: adminMessages.nav.reports, href: "/reports" },
             { label: adminMessages.nav.settings, href: "/settings/profile" },
           ],
         },

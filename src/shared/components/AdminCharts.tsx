@@ -92,10 +92,10 @@ export function RadialRings({ items, centerLabel, centerValue, animationKey }: {
 						</g>;
 					})}
 				</svg>
-				<div aria-live="polite" className="pointer-events-none absolute inset-[22%] flex flex-col items-center justify-center text-center"><span className="max-w-full truncate text-[10px] font-medium text-[#777973]">{activeItem?.label ?? centerLabel}</span><span className="mt-1 text-lg font-semibold leading-none text-[#20221f]">{activeItem?.detail ?? centerValue}</span></div>
+				<div aria-live="polite" className="pointer-events-none absolute inset-[22%] flex flex-col items-center justify-center text-center"><span className="max-w-full truncate text-[10px] font-medium text-[#64665f]">{activeItem?.label ?? centerLabel}</span><span className="mt-1 text-lg font-semibold leading-none text-[#20221f]">{activeItem?.detail ?? centerValue}</span></div>
 			</div>
 			<ul className="grid w-full max-w-xs gap-3 sm:max-w-none">
-				{items.map((item) => <li key={item.label} className="flex min-w-0 items-center gap-2 text-sm"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} /><span className="min-w-0 flex-1 truncate text-[#4c4e48]">{item.label}<span className="ml-2 text-xs text-[#858680]">{item.detail}</span></span><span className="font-semibold text-[#292b27]">{item.percentage}%</span></li>)}
+				{items.map((item) => <li key={item.label} className="flex min-w-0 items-center gap-2 text-sm"><span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} /><span className="min-w-0 flex-1 truncate text-[#4c4e48]">{item.label}<span className="ml-2 text-xs text-[#6e7069]">{item.detail}</span></span><span className="font-semibold text-[#292b27]">{item.percentage}%</span></li>)}
 			</ul>
 		</div>
 	);
@@ -144,7 +144,7 @@ export function LollipopChart({ items, color }: { items: LollipopItem[]; color: 
 		<ul className="mt-5 space-y-4">
 			{items.map((item, index) => (
 				<li key={item.key}>
-					<div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm font-medium text-[#4c4e48]">{item.label}</span><span className="text-xs text-[#777973]">{item.note} · <strong className="text-[#292b27]">{item.display}</strong></span></div>
+					<div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3"><span className="text-sm font-medium text-[#4c4e48]">{item.label}</span><span className="text-xs text-[#64665f]">{item.note} · <strong className="text-[#292b27]">{item.display}</strong></span></div>
 					<div className="relative h-4"><span className="absolute inset-x-0 top-1/2 h-px bg-[#e8e8e2]" /><span className="admin-lollipop-stem absolute left-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ width: `${(item.value / max) * 100}%`, backgroundColor: color, animationDelay: `${index * 110}ms` }} /><span className="admin-lollipop-dot absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style={{ left: `${(item.value / max) * 100}%`, backgroundColor: color, animationDelay: `${index * 110 + 500}ms` }} /></div>
 				</li>
 			))}

@@ -180,13 +180,13 @@ export default function AdminDashboardPage() {
 			{/* Row 1: 30-Day Live Booking & Revenue BarChart + Booking Status Donut */}
 			<section className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,0.8fr)]">
 				{/* Live Booking & Revenue Trend BarChart */}
-				<article className="rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
+				<article className="min-w-0 rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
 					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div className="min-w-0 flex-1">
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.performanceTitle}
 							</h2>
-							<p className="mt-0.5 truncate text-xs text-[#777973] sm:text-sm">
+							<p className="mt-0.5 truncate text-xs text-[#64665f] sm:text-sm">
 								{isRevenue ? t.chartRevenueTrend : t.chartBookingTrend}
 							</p>
 						</div>
@@ -218,7 +218,7 @@ export default function AdminDashboardPage() {
 
 					<div className="mt-6 h-70 w-full min-w-0 sm:h-80">
 						{chartsLoading ? (
-							<div className="flex h-full items-center justify-center text-sm text-[#777973]">
+							<div className="flex h-full items-center justify-center text-sm text-[#64665f]">
 								{t.chartsLoading}
 							</div>
 						) : (
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
 										axisLine={false}
 										tickLine={false}
 										interval={3}
-										tick={{ fontSize: 11, fill: "#858880" }}
+										tick={{ fontSize: 11, fill: "#6e7069" }}
 										dy={8}
 									/>
 									<YAxis
@@ -245,7 +245,7 @@ export default function AdminDashboardPage() {
 										tickLine={false}
 										width={52}
 										allowDecimals={false}
-										tick={{ fontSize: 11, fill: "#858880" }}
+										tick={{ fontSize: 11, fill: "#6e7069" }}
 										tickFormatter={isRevenue ? formatCompactCurrency : formatNumber}
 										dx={-4}
 									/>
@@ -282,13 +282,13 @@ export default function AdminDashboardPage() {
 				</article>
 
 				{/* Live Booking Status Donut Chart */}
-				<article className="rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
+				<article className="min-w-0 rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
 					<div className="flex items-start justify-between gap-3">
 						<div>
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.statusTitle}
 							</h2>
-							<p className="mt-1 text-sm text-[#777973]">
+							<p className="mt-1 text-sm text-[#64665f]">
 								{t.statusDescription}
 							</p>
 						</div>
@@ -348,7 +348,7 @@ export default function AdminDashboardPage() {
 								<span className="text-2xl font-semibold text-[#20221f]">
 									{totalBookingsCount}
 								</span>
-								<span className="mt-1 text-[10px] uppercase tracking-wider text-[#858880]">
+								<span className="mt-1 text-[10px] uppercase tracking-wider text-[#6e7069]">
 									{t.metricReservations}
 								</span>
 							</div>
@@ -356,7 +356,7 @@ export default function AdminDashboardPage() {
 
 						<ul className="w-full max-w-xs space-y-3">
 							{bookingStatusData.length === 0 && !chartsLoading && (
-								<li className="text-xs text-[#777973]">{t.chartNoData}</li>
+								<li className="text-xs text-[#64665f]">{t.chartNoData}</li>
 							)}
 							{bookingStatusData.map((item, index) => {
 								const percentage =
@@ -384,7 +384,7 @@ export default function AdminDashboardPage() {
 											<span className="font-semibold text-[#20221f]">
 												{item.count}
 											</span>
-											<span className="text-[11px] text-[#858880]">
+											<span className="text-[11px] text-[#6e7069]">
 												({percentage}%)
 											</span>
 										</div>
@@ -399,13 +399,13 @@ export default function AdminDashboardPage() {
 			{/* Row 2: Users by Role Donut + Spaces by Status Donut + Top Providers BarChart */}
 			<section className="mt-4 grid gap-4 xl:grid-cols-3">
 				{/* Users by Role */}
-				<article className="rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
+				<article className="min-w-0 rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
 					<div className="flex items-start justify-between gap-3">
 						<div>
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.chartUsersByRole}
 							</h2>
-							<p className="mt-1 text-sm text-[#777973]">
+							<p className="mt-1 text-sm text-[#64665f]">
 								{t.liveTotalUsers}: {totalUsersCount}
 							</p>
 						</div>
@@ -448,7 +448,7 @@ export default function AdminDashboardPage() {
 								<span className="text-xl font-semibold text-[#20221f]">
 									{totalUsersCount}
 								</span>
-								<span className="text-[10px] uppercase tracking-wider text-[#858880]">
+								<span className="text-[10px] uppercase tracking-wider text-[#6e7069]">
 									{t.chartLegendUsers}
 								</span>
 							</div>
@@ -479,7 +479,7 @@ export default function AdminDashboardPage() {
 										</div>
 										<span className="font-semibold text-[#20221f]">
 											{item.count}{" "}
-											<span className="font-normal text-[#858880]">({pct}%)</span>
+											<span className="font-normal text-[#6e7069]">({pct}%)</span>
 										</span>
 									</li>
 								);
@@ -489,13 +489,13 @@ export default function AdminDashboardPage() {
 				</article>
 
 				{/* Spaces by Status */}
-				<article className="rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
+				<article className="min-w-0 rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
 					<div className="flex items-start justify-between gap-3">
 						<div>
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.chartSpacesByStatus}
 							</h2>
-							<p className="mt-1 text-sm text-[#777973]">
+							<p className="mt-1 text-sm text-[#64665f]">
 								{t.metricStudios}: {totalSpacesCount}
 							</p>
 						</div>
@@ -538,7 +538,7 @@ export default function AdminDashboardPage() {
 								<span className="text-xl font-semibold text-[#20221f]">
 									{totalSpacesCount}
 								</span>
-								<span className="text-[10px] uppercase tracking-wider text-[#858880]">
+								<span className="text-[10px] uppercase tracking-wider text-[#6e7069]">
 									Spaces
 								</span>
 							</div>
@@ -569,7 +569,7 @@ export default function AdminDashboardPage() {
 										</div>
 										<span className="font-semibold text-[#20221f]">
 											{item.count}{" "}
-											<span className="font-normal text-[#858880]">({pct}%)</span>
+											<span className="font-normal text-[#6e7069]">({pct}%)</span>
 										</span>
 									</li>
 								);
@@ -579,13 +579,13 @@ export default function AdminDashboardPage() {
 				</article>
 
 				{/* Top Providers / Studios by Bookings */}
-				<article className="rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
+				<article className="min-w-0 rounded-xl border border-[#e2e4dd] bg-white p-5 sm:p-6">
 					<div className="flex items-start justify-between gap-3">
 						<div>
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.chartTopProviders}
 							</h2>
-							<p className="mt-1 text-sm text-[#777973]">
+							<p className="mt-1 text-sm text-[#64665f]">
 								{t.serviceMixDescription}
 							</p>
 						</div>
@@ -599,7 +599,7 @@ export default function AdminDashboardPage() {
 
 					<div className="mt-5 h-44 w-full min-w-0">
 						{topProvidersData.length === 0 ? (
-							<div className="flex h-full items-center justify-center text-sm text-[#777973]">
+							<div className="flex h-full items-center justify-center text-sm text-[#64665f]">
 								{chartsLoading ? t.chartsLoading : t.chartNoData}
 							</div>
 						) : (
@@ -614,7 +614,7 @@ export default function AdminDashboardPage() {
 										allowDecimals={false}
 										axisLine={false}
 										tickLine={false}
-										tick={{ fontSize: 11, fill: "#858880" }}
+										tick={{ fontSize: 11, fill: "#6e7069" }}
 									/>
 									<YAxis
 										type="category"
@@ -668,7 +668,7 @@ export default function AdminDashboardPage() {
 							<h2 className="text-base font-semibold text-[#20221f]">
 								{t.recentTitle}
 							</h2>
-							<p className="mt-1 text-sm text-[#777973]">
+							<p className="mt-1 text-sm text-[#64665f]">
 								{t.recentDescription}
 							</p>
 						</div>
@@ -682,7 +682,7 @@ export default function AdminDashboardPage() {
 
 					<div className="divide-y divide-[#eeeeea]">
 						{recentBookings.length === 0 && (
-							<p className="px-5 py-8 text-center text-sm text-[#777973] sm:px-6">
+							<p className="px-5 py-8 text-center text-sm text-[#64665f] sm:px-6">
 								{chartsLoading ? t.chartsLoading : t.chartNoData}
 							</p>
 						)}
@@ -714,7 +714,7 @@ export default function AdminDashboardPage() {
 									<span className="text-xs font-semibold text-[#20221f]">
 										{formatFullCurrency(booking.totalAmount)}
 									</span>
-									<span className="text-[11px] text-[#858880]">
+									<span className="text-[11px] text-[#6e7069]">
 										{booking.bookingDate} · {booking.startTime.slice(0, 5)} –{" "}
 										{booking.endTime.slice(0, 5)}
 									</span>

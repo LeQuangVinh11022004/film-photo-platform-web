@@ -108,10 +108,10 @@ export default function Home() {
               Sign in
             </Link>
             <Link
-              href="/register-provider"
+              href="#for-studios"
               className="hidden rounded-full bg-[#2e6b46] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#245738] sm:inline-flex"
             >
-              List Your Space
+              For Space Owners
             </Link>
           </div>
         </div>
@@ -142,10 +142,10 @@ export default function Home() {
               Download the App
             </Link>
             <Link
-              href="/register-provider"
+              href="#for-studios"
               className="inline-flex items-center gap-2 rounded-full border border-[#d7dbd3] bg-white px-6 py-3.5 text-sm font-semibold text-[#1d211d] shadow-xs transition hover:border-[#b8c2b7] hover:bg-[#f4f6f2]"
             >
-              List Your Space
+              For Space Owners
               <ArrowRight className="h-4 w-4 text-[#2e6b46]" />
             </Link>
           </div>
@@ -367,14 +367,14 @@ export default function Home() {
 
             <div className="mt-8 space-y-3 border-t border-white/15 pt-6">
               <Link
-                href="/register-provider"
+                href="/login"
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-[#1f4d31] shadow-sm transition hover:bg-[#f2f7f3]"
               >
-                Register as Provider
-                <ArrowRight className="h-4 w-4" />
+                Sign in to provider workspace
               </Link>
-              <p className="text-center text-xs text-white/75">
-                Already hosting on Film Photo?{" "}
+              <p className="text-center text-xs leading-5 text-white/80">
+                Provider and user accounts are created through a separate process. Sign in here after your account is ready.
+                <br />
                 <Link
                   href="/login"
                   className="font-semibold text-white underline underline-offset-4 hover:text-[#d8eadc]"
@@ -418,8 +418,8 @@ export default function Home() {
             <Link href="#get-the-app" className="transition hover:text-[#171a17]">
               Download App
             </Link>
-            <Link href="/register-provider" className="transition hover:text-[#171a17]">
-              List Your Space
+            <Link href="#for-studios" className="transition hover:text-[#171a17]">
+              For Space Owners
             </Link>
             <Link href="/login" className="transition hover:text-[#171a17]">
               Sign in

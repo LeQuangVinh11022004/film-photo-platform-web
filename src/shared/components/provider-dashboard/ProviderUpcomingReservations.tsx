@@ -45,7 +45,7 @@ export function ProviderUpcomingReservations({
 						{u.title}
 					</h2>
 
-					<p className="mt-1 text-sm text-[#777973]">
+					<p className="mt-1 text-sm text-[#64665f]">
 						{u.description}
 					</p>
 				</div>
@@ -60,7 +60,7 @@ export function ProviderUpcomingReservations({
 
 			<div className="divide-y divide-[#eeeeea]">
 				{data.length === 0 && (
-					<p className="px-5 py-8 text-center text-sm text-[#777973] sm:px-6">
+					<p className="px-5 py-8 text-center text-sm text-[#64665f] sm:px-6">
 						{u.empty}
 					</p>
 				)}
@@ -92,7 +92,7 @@ export function ProviderUpcomingReservations({
 
 							<p className="mt-1 text-xs text-[#70736c]">
 								<span
-									className="font-mono text-[#858880]"
+									className="font-mono text-[#6e7069]"
 									title={reservation.id}
 								>
 									#{reservation.id.slice(0, 8)}

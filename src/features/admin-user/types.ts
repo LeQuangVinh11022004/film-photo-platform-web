@@ -12,16 +12,6 @@ export type AdminUser = {
 /** Status values accepted by the backend. */
 export type AdminUserStatus = "ACTIVE" | "INACTIVE";
 
-/** Matches backend AdminUserCreateRequestDTO. */
-export type CreateAdminUserInput = {
-	fullName: string;
-	username: string;
-	email: string;
-	password: string;
-	role: string;
-	status: AdminUserStatus;
-};
-
 /** Matches backend AdminUserUpdateRequestDTO (password optional = keep current). */
 export type UpdateAdminUserInput = {
 	fullName: string;

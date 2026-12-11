@@ -67,7 +67,7 @@ export default function LoginPage() {
   return (
     <AuthPageLayout
       title="Film Photo Workspace"
-      description="Sign in to manage your creative spaces."
+      description="Provider and administrator access. Accounts are created through a separate process."
       backgroundImage="/images/auth/login-background.jpg"
     >
       <form className="space-y-6" onSubmit={handleSubmit}>
@@ -88,19 +88,17 @@ export default function LoginPage() {
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             placeholder="Enter your username"
-            className="mt-2.5 h-15 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#b58a2b] focus:ring-2 focus:ring-[#d6a83f]/20 placeholder:text-[#70706b]"
+            className="mt-2.5 h-15 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#2e6b46] focus:ring-2 focus:ring-[#2e6b46]/20 placeholder:text-[#70706b]"
           />
         </label>
         <div>
-          <div className="mb-2.5 flex items-center justify-between gap-3">
-            <label
-              htmlFor="password"
-              className="text-sm font-semibold text-[#3b3b38]"
-            >
-              Password
-            </label>
-          </div>
-          <div className="relative mt-2.5">
+          <label
+            htmlFor="password"
+            className="mb-2.5 block text-sm font-semibold text-[#3b3b38]"
+          >
+            Password
+          </label>
+          <div className="relative">
             <input
               id="password"
               type={isPasswordVisible ? "text" : "password"}
@@ -109,22 +107,21 @@ export default function LoginPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
-              className="login-password-input h-15 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 pr-12 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#b58a2b] focus:ring-2 focus:ring-[#d6a83f]/20 placeholder:text-[#70706b]"
+              className="login-password-input h-15 w-full rounded-[10px] border border-white/35 bg-white/65 px-4 pr-12 text-base font-normal text-[#171715] outline-none transition backdrop-blur-sm focus:border-[#2e6b46] focus:ring-2 focus:ring-[#2e6b46]/20 placeholder:text-[#70706b]"
             />
             <button
               type="button"
               aria-label={isPasswordVisible ? "Hide password" : "Show password"}
               aria-pressed={isPasswordVisible}
               onClick={() => setIsPasswordVisible((visible) => !visible)}
-              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#696965] transition-colors hover:bg-black/5 hover:text-[#171715] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a2b]"
+              className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#696965] transition-colors hover:bg-black/5 hover:text-[#171715] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2e6b46]"
             >
               {isPasswordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
             </button>
           </div>
           <Link
             href="/forgot-password"
-            className="text-sm text-[#696965] transition-colors hover:text-[#8c6a20]
-            justify-end mt-2.5 block text-right font-semibold underline decoration-[#d6a83f] underline-offset-4"
+            className="mt-2.5 block text-right text-sm font-semibold text-[#4b6b52] underline decoration-[#9dbba5] underline-offset-4 transition-colors hover:text-[#245738]"
           >
             Forgot password?
           </Link>
@@ -137,7 +134,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="h-15 w-full rounded-[10px] bg-[#111110]/85 px-5 text-base font-semibold text-white transition-colors hover:bg-[#33332f]/90 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#b58a2b] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-15 w-full rounded-[10px] bg-[#2e6b46] px-5 text-base font-semibold text-white transition-colors hover:bg-[#245738] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#2e6b46] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Signing in..." : "Sign in"}
         </button>

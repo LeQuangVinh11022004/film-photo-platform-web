@@ -129,7 +129,7 @@ export function TransactionTable({ transactions }: Props) {
           <h2 className="font-semibold text-[#20221f]">
             Transaction history
           </h2>
-          <p className="mt-1 text-sm text-[#777973]">
+          <p className="mt-1 text-sm text-[#64665f]">
             Review payments, fees, refunds and payouts.
           </p>
         </div>
@@ -148,7 +148,7 @@ export function TransactionTable({ transactions }: Props) {
         <div className="relative">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#858680]"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6e7069]"
           />
           <input
             value={query}
@@ -194,7 +194,7 @@ export function TransactionTable({ transactions }: Props) {
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-250 border-collapse text-left">
-          <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.06em] text-[#777973]">
+          <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.06em] text-[#64665f]">
             <tr>
               <th className="px-5 py-3">Transaction</th>
               <th className="px-4 py-3">Type</th>
@@ -230,14 +230,14 @@ export function TransactionTable({ transactions }: Props) {
                     <p className="text-sm font-semibold text-[#343630]">
                       {transaction.description}
                     </p>
-                    <p className="mt-1 text-xs text-[#858680]">
+                    <p className="mt-1 text-xs text-[#6e7069]">
                       {transaction.id}
                       {transaction.bookingId
                         ? ` · ${transaction.bookingId}`
                         : ""}
                     </p>
                     {transaction.customerName && (
-                      <p className="mt-1 text-xs text-[#777973]">
+                      <p className="mt-1 text-xs text-[#64665f]">
                         {transaction.customerName}
                       </p>
                     )}
@@ -298,7 +298,7 @@ export function TransactionTable({ transactions }: Props) {
                       {money(amount)}
                     </div>
                     {transaction.fee > 0 && (
-                      <p className="mt-1 text-xs text-[#858680]">
+                      <p className="mt-1 text-xs text-[#6e7069]">
                         Fee: {money(transaction.fee)}
                       </p>
                     )}
@@ -313,7 +313,7 @@ export function TransactionTable({ transactions }: Props) {
                   <p className="font-medium text-[#343630]">
                     No transactions found
                   </p>
-                  <p className="mt-1 text-sm text-[#858680]">
+                  <p className="mt-1 text-sm text-[#6e7069]">
                     Try changing your search or filters.
                   </p>
                 </td>

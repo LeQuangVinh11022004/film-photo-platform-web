@@ -6,6 +6,7 @@ import type {
   ProviderEquipment,
   ProviderEquipmentConditionStatus,
 } from "@/features/equipment";
+import { Button, ModalActions } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { optionalText, validationMessage, addError } from "@/shared/utils/validation";
 
@@ -113,7 +114,7 @@ export function EquipmentDeactivateModal({
                 </h2>
                 <p className="mt-0.5 text-sm text-[#686a64]">
                   {equipment.name}{" "}
-                  <span className="font-mono text-xs text-[#858680]">
+                  <span className="font-mono text-xs text-[#6e7069]">
                     #{equipment.equipmentId.slice(0, 8)}
                   </span>
                 </p>
@@ -124,7 +125,7 @@ export function EquipmentDeactivateModal({
               disabled={submitting}
               onClick={onClose}
               aria-label="Close modal"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#777973] hover:bg-[#f0f0ec] disabled:opacity-50">
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec] disabled:opacity-50">
               <X size={17} />
             </button>
           </header>
@@ -175,21 +176,14 @@ export function EquipmentDeactivateModal({
               />
             </label>
 
-            <div className="flex justify-end gap-2 border-t border-[#eeeeea] pt-4">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={onClose}
-                className="h-9 rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-medium text-[#555750] hover:bg-[#f5f5f1] disabled:opacity-50">
+            <ModalActions>
+              <Button type="button" variant="secondary" disabled={submitting} onClick={onClose}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-9 rounded-md bg-[#a34d42] px-4 text-sm font-semibold text-white hover:bg-[#883c33] disabled:cursor-wait disabled:opacity-60">
+              </Button>
+              <Button type="submit" variant="danger" disabled={submitting}>
                 {submitting ? "Updating…" : "Set Inactive"}
-              </button>
-            </div>
+              </Button>
+            </ModalActions>
           </form>
         </section>
       </div>

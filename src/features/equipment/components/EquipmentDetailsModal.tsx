@@ -9,6 +9,7 @@ import {
   uploadMyProviderEquipmentImage,
 } from "@/features/equipment/api";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import { Button, ModalActions } from "@/shared/components/Button";
 
 type Props = {
   equipment: ProviderEquipment | null;
@@ -141,7 +142,7 @@ export function EquipmentDetailsModal({
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               Equipment details ·{" "}
               <span className="font-mono normal-case" title={equipment.equipmentId}>
                 #{equipment.equipmentId.slice(0, 8)}
@@ -150,7 +151,7 @@ export function EquipmentDetailsModal({
             <h2 id="equipment-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
               {equipment.name}
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               {equipment.category}
               {equipment.variant ? ` · ${equipment.variant}` : ""}
             </p>
@@ -159,7 +160,7 @@ export function EquipmentDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close equipment details"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
@@ -178,7 +179,7 @@ export function EquipmentDetailsModal({
               </div>
             ) : null}
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-[#777973]">
+              <p className="text-xs text-[#64665f]">
                 {equipment.imageUrl ? "Equipment photo" : "No image uploaded yet (JPG, PNG, WebP up to 10 MB)."}
               </p>
               {imageError && (
@@ -221,7 +222,7 @@ export function EquipmentDetailsModal({
           <dl className="grid gap-3 rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-4 text-sm sm:grid-cols-2">
             {summaryItems.map(([label, value]) => (
               <div key={label} className="space-y-0.5">
-                <dt className="text-xs font-medium text-[#777973]">{label}</dt>
+                <dt className="text-xs font-medium text-[#64665f]">{label}</dt>
                 <dd className="font-medium text-[#20221f]">{value}</dd>
               </div>
             ))}
@@ -230,18 +231,18 @@ export function EquipmentDetailsModal({
           <div className="space-y-3 text-sm">
             <div className="rounded-lg border border-[#eeeeea] p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   Specifications
                 </p>
                 {specifications.kind === "entries" && (
-                  <span className="text-xs text-[#858680]">
+                  <span className="text-xs text-[#6e7069]">
                     {specifications.items.length}{" "}
                     {specifications.items.length === 1 ? "spec" : "specs"}
                   </span>
                 )}
               </div>
               {specifications.kind === "empty" ? (
-                <p className="mt-1.5 text-[#777973]">—</p>
+                <p className="mt-1.5 text-[#64665f]">—</p>
               ) : specifications.kind === "text" ? (
                 <p className="mt-1.5 whitespace-pre-line text-[#343630]">
                   {specifications.text}
@@ -253,7 +254,7 @@ export function EquipmentDetailsModal({
                       key={item.label}
                       className="grid grid-cols-1 gap-0.5 py-2 first:pt-0 last:pb-0 sm:grid-cols-[165px_1fr] sm:items-baseline sm:gap-4"
                     >
-                      <dt className="text-xs font-medium text-[#777973]">
+                      <dt className="text-xs font-medium text-[#64665f]">
                         {item.label}
                       </dt>
                       <dd className="break-words text-sm leading-5 text-[#20221f]">
@@ -265,7 +266,7 @@ export function EquipmentDetailsModal({
               )}
             </div>
             <div className="rounded-lg border border-[#eeeeea] p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                 Description
               </p>
               <p className="mt-1 whitespace-pre-line text-[#343630]">
@@ -274,7 +275,7 @@ export function EquipmentDetailsModal({
             </div>
             {equipment.statusNote && (
               <div className="rounded-lg border border-[#eeeeea] p-3.5">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                   Status note
                 </p>
                 <p className="mt-1 text-[#343630]">{equipment.statusNote}</p>
@@ -283,31 +284,23 @@ export function EquipmentDetailsModal({
           </div>
         </div>
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
+        <ModalActions className="px-5 py-4 sm:px-6">
           {onManageAvailability && (
-            <button
+            <Button
               type="button"
+              variant="outlinePrimary"
               onClick={() => onManageAvailability(equipment)}
-              className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#e5f0e8]"
             >
               Availability
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={() => onEdit(equipment)}
-            className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
-          >
+          <Button type="button" variant="outlinePrimary" onClick={() => onEdit(equipment)}>
             Edit
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36]"
-          >
+          </Button>
+          <Button type="button" variant="dark" onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </ModalActions>
       </section>
     </div>
   );

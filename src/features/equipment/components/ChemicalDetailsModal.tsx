@@ -9,6 +9,7 @@ import {
   uploadMyProviderChemicalImage,
 } from "@/features/provider-chemical/api";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import { Button, ModalActions } from "@/shared/components/Button";
 
 type Props = {
   chemical: ProviderChemical | null;
@@ -101,13 +102,13 @@ export function ChemicalDetailsModal({
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#777973]">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
               Chemical details · {chemical.chemicalId.slice(0, 8)}
             </p>
             <h2 id="chemical-detail-title" className="mt-1 text-xl font-semibold text-[#20221f]">
               {chemical.name}
             </h2>
-            <p className="mt-1 text-sm text-[#777973]">
+            <p className="mt-1 text-sm text-[#64665f]">
               {chemical.chemicalType}
               {chemical.brand ? ` · ${chemical.brand}` : ""}
             </p>
@@ -116,7 +117,7 @@ export function ChemicalDetailsModal({
             type="button"
             onClick={onClose}
             aria-label="Close chemical details"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-[#777973] transition-colors hover:bg-[#f0f0ec]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]"
           >
             <X size={18} />
           </button>
@@ -135,7 +136,7 @@ export function ChemicalDetailsModal({
               </div>
             ) : null}
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-[#777973]">
+              <p className="text-xs text-[#64665f]">
                 {chemical.imageUrl ? "Chemical photo" : "No image uploaded yet (JPG, PNG, WebP up to 10 MB)."}
               </p>
               {imageError && (
@@ -178,7 +179,7 @@ export function ChemicalDetailsModal({
           <dl className="grid gap-3 rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-4 text-sm sm:grid-cols-2">
             {summaryItems.map(([label, value]) => (
               <div key={label} className="space-y-0.5">
-                <dt className="text-xs font-medium text-[#777973]">{label}</dt>
+                <dt className="text-xs font-medium text-[#64665f]">{label}</dt>
                 <dd className="font-medium text-[#20221f]">{value}</dd>
               </div>
             ))}
@@ -186,7 +187,7 @@ export function ChemicalDetailsModal({
 
           {chemical.statusNote && (
             <div className="rounded-lg border border-[#eeeeea] p-3.5 text-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                 Status note
               </p>
               <p className="mt-1 text-[#343630]">{chemical.statusNote}</p>
@@ -194,22 +195,14 @@ export function ChemicalDetailsModal({
           )}
         </div>
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-[#eeeeea] px-5 py-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => onAdjustStock(chemical)}
-            className="h-9 rounded-md border border-[#39724b] px-4 text-sm font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
-          >
+        <ModalActions className="px-5 py-4 sm:px-6">
+          <Button type="button" variant="outlinePrimary" onClick={() => onAdjustStock(chemical)}>
             Adjust stock
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-9 rounded-md bg-[#20221f] px-4 text-sm font-semibold text-white hover:bg-[#393b36]"
-          >
+          </Button>
+          <Button type="button" variant="dark" onClick={onClose}>
             Close
-          </button>
-        </div>
+          </Button>
+        </ModalActions>
       </section>
     </div>
   );

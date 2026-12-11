@@ -65,7 +65,7 @@ export function CustomPricingRules({
           <h2 className="text-lg font-semibold text-[#20221f]">
             Custom pricing rules
           </h2>
-          <p className="mt-1 text-sm text-[#777973]">
+          <p className="mt-1 text-sm text-[#64665f]">
             Create pricing adjustments for your own dates and business needs.
           </p>
         </div>
@@ -90,7 +90,7 @@ export function CustomPricingRules({
             <h3 className="mt-4 font-semibold text-[#20221f]">
               No custom pricing rules yet
             </h3>
-            <p className="mt-1 max-w-sm text-sm leading-6 text-[#777973]">
+            <p className="mt-1 max-w-sm text-sm leading-6 text-[#64665f]">
               Create a rule to adjust your prices during peak seasons,
               busy periods, or special events.
             </p>
@@ -107,7 +107,7 @@ export function CustomPricingRules({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-212.5 border-collapse text-left">
-              <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
+              <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
                 <tr>
                   <th className="px-5 py-3">Rule</th>
                   <th className="px-4 py-3">Date range</th>
@@ -131,14 +131,14 @@ export function CustomPricingRules({
                         <p className="text-sm font-semibold text-[#292b27]">
                           {rule.name}
                         </p>
-                        <p className="mt-1 text-xs text-[#858680]">
+                        <p className="mt-1 text-xs text-[#6e7069]">
                           ID: {rule.id}
                         </p>
                       </td>
 
                       <td className="px-4 py-4 text-sm text-[#686a64]">
                         <div>{formatDate(rule.startDate)}</div>
-                        <div className="mt-1 text-xs text-[#858680]">
+                        <div className="mt-1 text-xs text-[#6e7069]">
                           to {formatDate(rule.endDate)}
                         </div>
                       </td>
@@ -170,7 +170,7 @@ export function CustomPricingRules({
                           className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
                             rule.enabled
                               ? "bg-[#e5f0e8] text-[#39724b]"
-                              : "bg-[#eeeeea] text-[#777973]"
+                              : "bg-[#eeeeea] text-[#64665f]"
                           }`}
                         >
                           {rule.enabled ? "Enabled" : "Disabled"}
@@ -218,7 +218,7 @@ export function CustomPricingRules({
         )}
       </div>
 
-      <p className="mt-2 text-xs text-[#858680]">
+      <p className="mt-2 text-xs text-[#6e7069]">
         {rules.length} {rules.length === 1 ? "rule" : "rules"} configured
       </p>
     </section>

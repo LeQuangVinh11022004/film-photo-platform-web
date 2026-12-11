@@ -426,7 +426,7 @@ export default function DashboardPage() {
 								<p className="mt-1 text-xl font-semibold text-[#20221f]">
 									{alerts.todayBookingsCount}
 								</p>
-								<p className="mt-0.5 text-xs text-[#777973]">
+								<p className="mt-0.5 text-xs text-[#64665f]">
 									{alerts.todayBookingsCount} {ac.todayBookingsDetail} ·{" "}
 									<span
 										className={
@@ -459,7 +459,7 @@ export default function DashboardPage() {
 								<p className="mt-1 text-xl font-semibold text-[#20221f]">
 									{alerts.inProgressMaintenanceCount}
 								</p>
-								<p className="mt-0.5 text-xs text-[#777973]">
+								<p className="mt-0.5 text-xs text-[#64665f]">
 									{alerts.inProgressMaintenanceCount > 0
 										? `${alerts.inProgressMaintenanceCount} ${ac.activeMaintenanceDetail}`
 										: ac.allClear}
@@ -491,7 +491,7 @@ export default function DashboardPage() {
 								<p className="mt-1 text-xl font-semibold text-[#20221f]">
 									{totalChemicalAlerts}
 								</p>
-								<p className="mt-0.5 text-xs text-[#777973]">
+								<p className="mt-0.5 text-xs text-[#64665f]">
 									{totalChemicalAlerts > 0
 										? `${alerts.lowStockChemicalsCount} ${ac.lowStockLabel} · ${alerts.expiringChemicalsCount} ${ac.expiringLabel}`
 										: ac.allClear}
@@ -517,7 +517,7 @@ export default function DashboardPage() {
 								<p className="mt-1 text-xl font-semibold text-[#20221f]">
 									{alerts.pendingReviewsCount}
 								</p>
-								<p className="mt-0.5 text-xs text-[#777973]">
+								<p className="mt-0.5 text-xs text-[#64665f]">
 									{alerts.pendingReviewsCount > 0
 										? `${alerts.pendingReviewsCount} ${ac.pendingReviewsDetail}`
 										: ac.allClear}
@@ -568,7 +568,7 @@ export default function DashboardPage() {
 					<p className="text-sm font-semibold text-[#20221f]">
 						{messages.nav.creativeSpaces}
 					</p>
-					<p className="mt-1 text-xs leading-5 text-[#777973]">
+					<p className="mt-1 text-xs leading-5 text-[#64665f]">
 						{t.quickLinks.creativeSpacesDetail}
 					</p>
 				</Link>
@@ -580,7 +580,7 @@ export default function DashboardPage() {
 					<p className="text-sm font-semibold text-[#20221f]">
 						{messages.nav.equipment}
 					</p>
-					<p className="mt-1 text-xs leading-5 text-[#777973]">
+					<p className="mt-1 text-xs leading-5 text-[#64665f]">
 						{t.quickLinks.equipmentDetail}
 					</p>
 				</Link>
@@ -592,7 +592,7 @@ export default function DashboardPage() {
 					<p className="text-sm font-semibold text-[#20221f]">
 						{t.quickLinks.maintenance}
 					</p>
-					<p className="mt-1 text-xs leading-5 text-[#777973]">
+					<p className="mt-1 text-xs leading-5 text-[#64665f]">
 						{t.quickLinks.maintenanceDetail}
 					</p>
 				</Link>
@@ -604,7 +604,7 @@ export default function DashboardPage() {
 					<p className="text-sm font-semibold text-[#20221f]">
 						{t.quickLinks.packages}
 					</p>
-					<p className="mt-1 text-xs leading-5 text-[#777973]">
+					<p className="mt-1 text-xs leading-5 text-[#64665f]">
 						{t.quickLinks.packagesDetail}
 					</p>
 				</Link>
@@ -616,7 +616,7 @@ export default function DashboardPage() {
 					<p className="text-sm font-semibold text-[#20221f]">
 						{messages.nav.reservations}
 					</p>
-					<p className="mt-1 text-xs leading-5 text-[#777973]">
+					<p className="mt-1 text-xs leading-5 text-[#64665f]">
 						{t.quickLinks.reservationsDetail}
 					</p>
 				</Link>
