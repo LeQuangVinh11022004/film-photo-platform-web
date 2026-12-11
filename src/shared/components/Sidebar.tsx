@@ -28,7 +28,6 @@ const iconByPath: Record<string, LucideIcon> = {
   "/settings/profile": Settings2,
 
   "/provider/dashboard": LayoutDashboard,
-  "/provider/creative-spaces": Aperture,
   "/provider/studios": Aperture,
   "/provider/darkrooms": Film,
   "/provider/equipment": Camera,
