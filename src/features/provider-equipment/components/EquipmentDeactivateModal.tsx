@@ -5,7 +5,7 @@ import { Ban, X } from "lucide-react";
 import type {
   ProviderEquipment,
   ProviderEquipmentConditionStatus,
-} from "@/features/equipment";
+} from "@/features/provider-equipment";
 import { Button, ModalActions } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { optionalText, validationMessage, addError } from "@/shared/utils/validation";

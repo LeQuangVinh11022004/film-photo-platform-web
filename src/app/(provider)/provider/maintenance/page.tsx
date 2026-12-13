@@ -27,7 +27,7 @@ import type { MaintenanceStatusAction } from "@/features/provider-maintenance/co
 import {
   getMyProviderEquipment,
   updateMyProviderEquipment,
-} from "@/features/equipment/api";
+} from "@/features/provider-equipment/api";
 import {
   getMyProviderSpace,
   listMyProviderSpaces,

@@ -37,8 +37,8 @@ import type {
 } from "@/features/provider-service";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
 import type { ProviderSpace } from "@/features/provider-space";
-import { listMyProviderEquipment } from "@/features/equipment/api";
-import type { ProviderEquipment } from "@/features/equipment";
+import { listMyProviderEquipment } from "@/features/provider-equipment/api";
+import type { ProviderEquipment } from "@/features/provider-equipment";
 import { listMyProviderChemicals } from "@/features/provider-chemical/api";
 import type { ProviderChemical } from "@/features/provider-chemical";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";

@@ -15,3 +15,7 @@ export { ProviderSpaceAvailabilityModal } from "./components/ProviderSpaceAvaila
 export { ProviderSpaceDeactivateModal } from "./components/ProviderSpaceDeactivateModal";
 export type { DeactivateSpaceCondition } from "./components/ProviderSpaceDeactivateModal";
 export { ProviderSpaceDetailsDialog } from "./components/ProviderSpaceDetailsDialog";
+export { ProviderSpaceEmptyState } from "./components/ProviderSpaceEmptyState";
+export { ProviderSpaceFiltersBar } from "./components/ProviderSpaceFiltersBar";
+export { ProviderSpaceSummaryCards } from "./components/ProviderSpaceSummaryCards";
+export { ProviderSpaceTable } from "./components/ProviderSpaceTable";

@@ -1,0 +1,1164 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AlertCircle, Check, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { prepareImageForUpload } from "@/shared/utils/imageUpload";
+import type {
+  ProviderEquipment,
+  ProviderEquipmentCreateRequest,
+  ProviderEquipmentUpdateRequest,
+} from "@/features/provider-equipment";
+import { EQUIPMENT_CATEGORIES } from "@/features/provider-equipment/utils";
+import type { ProviderSpace } from "@/features/provider-space";
+import { Button, ModalFooter } from "@/shared/components/Button";
+import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { ResolvedImage } from "@/shared/components/ResolvedImage";
+import {
+  addError,
+  jsonObjectError,
+  numberError,
+  optionalText,
+  requiredText,
+  validationMessage,
+} from "@/shared/utils/validation";
+
+export type EquipmentModalImageOptions = {
+  imageFile?: File | null;
+  removeImage?: boolean;
+};
+
+export type EquipmentRentalScope = "SPACE_ONLY" | "STANDALONE_ONLY" | "BOTH";
+
+export type EquipmentUnitDraft = {
+  id: string;
+  serial_number: string;
+  status_note: string;
+};
+
+type EquipmentModalStep = 1 | 2 | 3;
+
+type EquipmentModalProps = {
+  open: boolean;
+  mode: "create" | "edit";
+  spaces?: ProviderSpace[];
+  equipment?: ProviderEquipment | null;
+  error?: string;
+  submitting?: boolean;
+  onClose: () => void;
+  onCreate?: (
+    data: ProviderEquipmentCreateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) => void;
+  onUpdate?: (
+    data: ProviderEquipmentUpdateRequest,
+    imageOptions?: EquipmentModalImageOptions,
+  ) => void;
+};
+
+const RENTAL_SCOPE_OPTIONS: {
+  value: EquipmentRentalScope;
+  label: string;
+}[] = [
+  { value: "SPACE_ONLY", label: "SPACE_ONLY — Chỉ sử dụng trong space" },
+  { value: "STANDALONE_ONLY", label: "STANDALONE_ONLY — Chỉ cho thuê ở ngoài" },
+  { value: "BOTH", label: "BOTH — Cả hai" },
+];
+
+const VALID_RENTAL_SCOPES = new Set<string>(
+  RENTAL_SCOPE_OPTIONS.map((opt) => opt.value),
+);
+
+const MODAL_STEPS: {
+  step: EquipmentModalStep;
+  title: string;
+  subtitle: string;
+}[] = [
+  { step: 1, title: "Basic info", subtitle: "Name, rental scope & specs" },
+  { step: 2, title: "Images", subtitle: "Equipment photo" },
+  { step: 3, title: "Equipment units", subtitle: "Serial numbers & notes" },
+];
+
+const inputClassName =
+  "h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
+
+const inputErrorClassName =
+  "border-[#c97a70] focus:border-[#a34d42] focus:ring-[#a34d42]/15";
+
+const textareaClassName =
+  "min-h-20 w-full resize-y rounded-md border border-[#d8d8d1] bg-white px-3 py-2 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
+
+type SpecRow = { id: string; key: string; value: string };
+
+const quickSpecKeys = [
+  "Mount",
+  "Format",
+  "Focal length",
+  "Max aperture",
+  "Power",
+  "Weight",
+  "Accessories",
+];
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p
+      role="alert"
+      className="mt-1 flex items-start gap-1.5 text-xs text-[#9c4339]"
+    >
+      <AlertCircle size={13} className="mt-0.5 shrink-0" />
+      <span>{message}</span>
+    </p>
+  );
+}
+
+function parseInitialSpecs(raw: string | null | undefined): SpecRow[] {
+  if (!raw || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.entries(parsed as Record<string, unknown>).map(
+        ([k, v], idx) => ({
+          id: `spec-${idx}-${k}`,
+          key: k,
+          value: Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v),
+        }),
+      );
+    }
+  } catch {
+    // Fallback for plain text
+  }
+  return [{ id: "spec-0-notes", key: "Notes", value: raw.trim() }];
+}
+
+function serializeSpecs(rows: SpecRow[]): string | null {
+  const obj: Record<string, string> = {};
+  for (const row of rows) {
+    const k = row.key.trim();
+    const v = row.value.trim();
+    if (k && v) obj[k] = v;
+  }
+  return Object.keys(obj).length > 0 ? JSON.stringify(obj) : null;
+}
+
+function createEmptyUnit(index: number): EquipmentUnitDraft {
+  return {
+    id: `unit-${Date.now()}-${index}`,
+    serial_number: "",
+    status_note: "",
+  };
+}
+
+export function EquipmentModal({
+  open,
+  mode,
+  equipment,
+  error,
+  submitting = false,
+  onClose,
+}: EquipmentModalProps) {
+  const isEditMode = mode === "edit";
+
+  const [step, setStep] = useState<EquipmentModalStep>(1);
+
+  // Step 1: Basic info
+  const [name, setName] = useState(equipment?.name ?? "");
+  const [category, setCategory] = useState(equipment?.category ?? "Camera");
+  const [rentalScope, setRentalScope] = useState<EquipmentRentalScope | "">("");
+  const [variant, setVariant] = useState(equipment?.variant ?? "");
+  const [rentalPrice, setRentalPrice] = useState(
+    equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
+  );
+  const [description, setDescription] = useState(equipment?.description ?? "");
+  const [specRows, setSpecRows] = useState<SpecRow[]>(() =>
+    parseInitialSpecs(equipment?.specificationsJson),
+  );
+
+  // Step 2: Image
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  const [imageError, setImageError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Step 3: Equipment units
+  const [units, setUnits] = useState<EquipmentUnitDraft[]>(() => [
+    createEmptyUnit(0),
+  ]);
+
+  // Validation & modal state
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+  const [initialSnapshot] = useState(() => ({
+    name: equipment?.name ?? "",
+    category: equipment?.category ?? "Camera",
+    rentalScope: "",
+    variant: equipment?.variant ?? "",
+    description: equipment?.description ?? "",
+    specsSignature: JSON.stringify(
+      parseInitialSpecs(equipment?.specificationsJson).map(({ key, value }) => ({
+        key,
+        value,
+      })),
+    ),
+    rentalPrice:
+      equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
+  }));
+
+  const hasUnsavedChanges = useMemo(() => {
+    const currentSpecsSignature = JSON.stringify(
+      specRows.map(({ key, value }) => ({ key, value })),
+    );
+    const hasUnitInput = units.some(
+      (u) => u.serial_number.trim() !== "" || u.status_note.trim() !== "",
+    );
+    return (
+      name !== initialSnapshot.name ||
+      category !== initialSnapshot.category ||
+      rentalScope !== initialSnapshot.rentalScope ||
+      variant !== initialSnapshot.variant ||
+      description !== initialSnapshot.description ||
+      currentSpecsSignature !== initialSnapshot.specsSignature ||
+      rentalPrice !== initialSnapshot.rentalPrice ||
+      selectedImageFile !== null ||
+      removeExistingImage ||
+      hasUnitInput ||
+      units.length > 1
+    );
+  }, [
+    name,
+    category,
+    rentalScope,
+    variant,
+    description,
+    specRows,
+    rentalPrice,
+    selectedImageFile,
+    removeExistingImage,
+    units,
+    initialSnapshot,
+  ]);
+
+  const previewUrl = useMemo(
+    () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
+    [selectedImageFile],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  if (!open) return null;
+
+  const displayedImageUrl =
+    previewUrl ??
+    (isEditMode && !removeExistingImage ? equipment?.imageUrl ?? null : null);
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const handleBackdropClose = () => {
+    if (submitting) return;
+    if (hasUnsavedChanges) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
+    onClose();
+  };
+
+  const validateStep1 = (): boolean => {
+    setFormError("");
+    const errors: Record<string, string> = {};
+
+    addError(
+      errors,
+      "name",
+      requiredText(name, "Equipment name", { min: 2, max: 200 }),
+    );
+    addError(
+      errors,
+      "category",
+      requiredText(category, "Category", { min: 1, max: 100 }),
+    );
+    if (!rentalScope || !VALID_RENTAL_SCOPES.has(rentalScope)) {
+      addError(
+        errors,
+        "rentalScope",
+        "Please select a rental scope (SPACE_ONLY, STANDALONE_ONLY, or BOTH).",
+      );
+    }
+    addError(
+      errors,
+      "rentalPrice",
+      numberError(rentalPrice, "Rental price", {
+        required: true,
+        min: 0,
+        max: 9999999999.99,
+      }),
+    );
+    addError(errors, "variant", optionalText(variant, "Variant / model", 150));
+    addError(
+      errors,
+      "description",
+      optionalText(description, "Description", 1000),
+    );
+
+    const hasIncompleteSpec = specRows.some(
+      (row) => (row.key.trim() !== "") !== (row.value.trim() !== ""),
+    );
+    if (hasIncompleteSpec) {
+      addError(
+        errors,
+        "specificationsJson",
+        "Fill in both attribute and value for each specification row, or remove empty rows.",
+      );
+    }
+    const serializedSpecs = serializeSpecs(specRows);
+    if (serializedSpecs) {
+      addError(
+        errors,
+        "specificationsJson",
+        jsonObjectError(serializedSpecs, "Specifications"),
+      );
+    }
+
+    const summary = validationMessage(errors);
+    if (summary) {
+      setFieldErrors(errors);
+      setFormError(summary);
+      return false;
+    }
+
+    setFieldErrors({});
+    return true;
+  };
+
+  const validateStep2 = (): boolean => {
+    setFormError("");
+    if (imageError) {
+      setFieldErrors({ image: imageError });
+      setFormError(imageError);
+      return false;
+    }
+    setFieldErrors({});
+    return true;
+  };
+
+  const validateStep3 = (): boolean => {
+    setFormError("");
+    const errors: Record<string, string> = {};
+
+    if (units.length === 0) {
+      addError(errors, "units", "Add at least one equipment unit.");
+    }
+
+    const seenSerials = new Map<string, number>();
+
+    units.forEach((unit, idx) => {
+      const serialKey = `unit.${unit.id}.serial_number`;
+      const noteKey = `unit.${unit.id}.status_note`;
+
+      const serialErr = requiredText(
+        unit.serial_number,
+        `Unit #${idx + 1} serial number`,
+        { min: 2, max: 100 },
+      );
+      if (serialErr) {
+        addError(errors, serialKey, serialErr);
+      } else {
+        const normalized = unit.serial_number.trim().toLowerCase();
+        if (seenSerials.has(normalized)) {
+          addError(
+            errors,
+            serialKey,
+            `Duplicate serial number "${unit.serial_number.trim()}". Each unit must have a unique serial number.`,
+          );
+        } else {
+          seenSerials.set(normalized, idx);
+        }
+      }
+
+      addError(
+        errors,
+        noteKey,
+        optionalText(unit.status_note, `Unit #${idx + 1} status note`, 500),
+      );
+    });
+
+    const summary = validationMessage(errors);
+    if (summary) {
+      setFieldErrors(errors);
+      setFormError(summary);
+      return false;
+    }
+
+    setFieldErrors({});
+    return true;
+  };
+
+  const handleNextStep = () => {
+    if (step === 1) {
+      if (validateStep1()) setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (validateStep2()) setStep(3);
+    }
+  };
+
+  const handleSelectStep = (targetStep: EquipmentModalStep) => {
+    if (targetStep === step || submitting) return;
+    if (targetStep < step) {
+      setFormError("");
+      setFieldErrors({});
+      setStep(targetStep);
+      return;
+    }
+    if (step === 1) {
+      if (!validateStep1()) return;
+      if (targetStep === 2) {
+        setStep(2);
+        return;
+      }
+      if (validateStep2()) setStep(3);
+      return;
+    }
+    if (step === 2 && targetStep === 3) {
+      if (validateStep2()) setStep(3);
+    }
+  };
+
+  const handleSelectImage = async (file: File | undefined) => {
+    if (!file) return;
+    setImageError("");
+    setFormError("");
+    clearFieldError("image");
+    try {
+      const prepared = await prepareImageForUpload(file);
+      setSelectedImageFile(prepared);
+      setRemoveExistingImage(false);
+    } catch (err) {
+      setImageError(
+        err instanceof Error ? err.message : "Could not process image.",
+      );
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageError("");
+    clearFieldError("image");
+    if (selectedImageFile) {
+      setSelectedImageFile(null);
+      if (!isEditMode || !equipment?.imageUrl) {
+        setRemoveExistingImage(false);
+      }
+    } else if (isEditMode && equipment?.imageUrl) {
+      setRemoveExistingImage(true);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleAddUnit = () => {
+    setUnits((prev) => [...prev, createEmptyUnit(prev.length)]);
+    clearFieldError("units");
+  };
+
+  const handleRemoveUnit = (unitId: string) => {
+    setUnits((prev) =>
+      prev.length <= 1 ? prev : prev.filter((item) => item.id !== unitId),
+    );
+    clearFieldError(`unit.${unitId}.serial_number`);
+    clearFieldError(`unit.${unitId}.status_note`);
+  };
+
+  const handleUpdateUnit = (
+    unitId: string,
+    field: "serial_number" | "status_note",
+    value: string,
+  ) => {
+    setUnits((prev) =>
+      prev.map((item) =>
+        item.id === unitId ? { ...item, [field]: value } : item,
+      ),
+    );
+    clearFieldError(`unit.${unitId}.${field}`);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (step !== 3) {
+      handleNextStep();
+      return;
+    }
+
+    if (!validateStep3()) return;
+
+    // API integration pending — close modal after all 3 steps pass validation.
+    onClose();
+  };
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#171815]/35 p-3 sm:p-4"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            handleBackdropClose();
+          }
+        }}
+      >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="equipment-modal-title"
+          className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eeeeea] px-5 py-4 sm:px-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#64665f]">
+                Equipment management
+              </p>
+              <h2
+                id="equipment-modal-title"
+                className="mt-1 text-xl font-semibold text-[#20221f]"
+              >
+                {isEditMode ? "Edit equipment" : "Add new equipment"}
+              </h2>
+              <p className="mt-1 text-sm text-[#64665f]">
+                {isEditMode
+                  ? "Update the details, image, and individual units of this equipment."
+                  : "Complete all 3 steps to add an equipment group and its individual units."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleBackdropClose}
+              aria-label="Close"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#64665f] transition-colors hover:bg-[#f0f0ec]"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* 3-step stepper */}
+          <nav
+            aria-label="Form steps"
+            className="shrink-0 border-b border-[#eeeeea] bg-[#fafaf8] px-5 py-3 sm:px-6"
+          >
+            <ol className="grid grid-cols-3 gap-2 sm:gap-4">
+              {MODAL_STEPS.map(({ step: stepNumber, title, subtitle }) => {
+                const isActive = step === stepNumber;
+                const isCompleted = step > stepNumber;
+                return (
+                  <li key={stepNumber}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectStep(stepNumber)}
+                      aria-current={isActive ? "step" : undefined}
+                      className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors ${
+                        isActive
+                          ? "bg-white shadow-xs ring-1 ring-[#39724b]/30"
+                          : "hover:bg-white/70"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                          isCompleted
+                            ? "bg-[#39724b] text-white"
+                            : isActive
+                              ? "border-2 border-[#39724b] bg-[#eef5f0] text-[#2f603e]"
+                              : "border border-[#cfd2c8] bg-white text-[#64665f]"
+                        }`}
+                      >
+                        {isCompleted ? <Check size={13} /> : stepNumber}
+                      </span>
+                      <span className="min-w-0">
+                        <span
+                          className={`block truncate text-xs font-semibold ${
+                            isActive || isCompleted
+                              ? "text-[#20221f]"
+                              : "text-[#64665f]"
+                          }`}
+                        >
+                          {title}
+                        </span>
+                        <span className="hidden truncate text-[11px] text-[#777973] sm:block">
+                          {subtitle}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <form
+            noValidate
+            onSubmit={handleSubmit}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+              {error && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]"
+                >
+                  {error}
+                </p>
+              )}
+              {formError && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-sm text-[#9c4339]"
+                >
+                  {formError}
+                </p>
+              )}
+
+              {/* STEP 1: BASIC INFO */}
+              {step === 1 && (
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="equipment-name"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Equipment name <span className="text-[#a34d42]">*</span>
+                    </label>
+                    <input
+                      id="equipment-name"
+                      type="text"
+                      maxLength={200}
+                      value={name}
+                      onChange={(event) => {
+                        setName(event.target.value);
+                        clearFieldError("name");
+                      }}
+                      placeholder="e.g. Hasselblad 500C/M"
+                      className={`${inputClassName} ${fieldErrors.name ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.name} />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="equipment-category"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Category <span className="text-[#a34d42]">*</span>
+                    </label>
+                    <select
+                      id="equipment-category"
+                      value={category}
+                      onChange={(event) => {
+                        setCategory(event.target.value);
+                        clearFieldError("category");
+                      }}
+                      className={`${inputClassName} ${fieldErrors.category ? inputErrorClassName : ""}`}
+                    >
+                      {!EQUIPMENT_CATEGORIES.includes(
+                        category as (typeof EQUIPMENT_CATEGORIES)[number],
+                      ) &&
+                        category && <option value={category}>{category}</option>}
+                      {EQUIPMENT_CATEGORIES.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldError message={fieldErrors.category} />
+                  </div>
+
+                  <div className="grid gap-1.5 sm:col-span-2">
+                    <label
+                      htmlFor="equipment-rental-scope"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Rental scope <span className="text-[#a34d42]">*</span>
+                    </label>
+                    <select
+                      id="equipment-rental-scope"
+                      value={rentalScope}
+                      onChange={(event) => {
+                        setRentalScope(
+                          event.target.value as EquipmentRentalScope | "",
+                        );
+                        clearFieldError("rentalScope");
+                      }}
+                      className={`${inputClassName} ${fieldErrors.rentalScope ? inputErrorClassName : ""}`}
+                    >
+                      <option value="" disabled>
+                        Select rental scope
+                      </option>
+                      {RENTAL_SCOPE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldError message={fieldErrors.rentalScope} />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="equipment-variant"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Variant / Model{" "}
+                      <span className="font-normal text-[#64665f]">
+                        (optional)
+                      </span>
+                    </label>
+                    <input
+                      id="equipment-variant"
+                      type="text"
+                      maxLength={150}
+                      value={variant}
+                      onChange={(event) => {
+                        setVariant(event.target.value);
+                        clearFieldError("variant");
+                      }}
+                      placeholder="e.g. 80mm f/2.8 Planar"
+                      className={`${inputClassName} ${fieldErrors.variant ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.variant} />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="equipment-rental-price"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Rental price (VND/h){" "}
+                      <span className="text-[#a34d42]">*</span>
+                    </label>
+                    <input
+                      id="equipment-rental-price"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={rentalPrice}
+                      onChange={(event) => {
+                        setRentalPrice(event.target.value);
+                        clearFieldError("rentalPrice");
+                      }}
+                      placeholder="e.g. 350000"
+                      className={`${inputClassName} ${fieldErrors.rentalPrice ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.rentalPrice} />
+                  </div>
+
+                  <div className="grid gap-1.5 sm:col-span-2">
+                    <label
+                      htmlFor="equipment-description"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Description{" "}
+                      <span className="font-normal text-[#64665f]">
+                        (optional)
+                      </span>
+                    </label>
+                    <textarea
+                      id="equipment-description"
+                      rows={2}
+                      value={description}
+                      onChange={(event) => {
+                        setDescription(event.target.value);
+                        clearFieldError("description");
+                      }}
+                      placeholder="Describe this equipment group..."
+                      className={`${textareaClassName} ${fieldErrors.description ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.description} />
+                  </div>
+
+                  <div className="grid gap-2 text-sm font-medium text-[#343630] sm:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Specifications{" "}
+                        <span className="font-normal text-[#64665f]">
+                          (optional)
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSpecRows((prev) => [
+                            ...prev,
+                            {
+                              id: `spec-${Date.now()}-${prev.length}`,
+                              key: "",
+                              value: "",
+                            },
+                          ]);
+                          clearFieldError("specificationsJson");
+                        }}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs font-semibold text-[#39724b] hover:bg-[#f3f5ef]"
+                      >
+                        <Plus size={13} />
+                        Add spec
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickSpecKeys.map((presetKey) => {
+                        const alreadyAdded = specRows.some(
+                          (row) =>
+                            row.key.trim().toLowerCase() ===
+                            presetKey.toLowerCase(),
+                        );
+                        return (
+                          <button
+                            key={presetKey}
+                            type="button"
+                            disabled={alreadyAdded}
+                            onClick={() => {
+                              setSpecRows((prev) => [
+                                ...prev,
+                                {
+                                  id: `spec-${Date.now()}-${presetKey}`,
+                                  key: presetKey,
+                                  value: "",
+                                },
+                              ]);
+                              clearFieldError("specificationsJson");
+                            }}
+                            className="rounded-full border border-[#d8d8d1] bg-[#fafaf8] px-2.5 py-0.5 text-xs font-medium text-[#454741] transition-colors hover:border-[#39724b] hover:bg-[#eef5f0] hover:text-[#2f603e] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            + {presetKey}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {specRows.length > 0 && (
+                      <div className="grid gap-2 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
+                        {specRows.map((row) => (
+                          <div
+                            key={row.id}
+                            className="grid grid-cols-[1fr_1.4fr_auto] items-center gap-2"
+                          >
+                            <input
+                              type="text"
+                              value={row.key}
+                              onChange={(event) => {
+                                setSpecRows((prev) =>
+                                  prev.map((item) =>
+                                    item.id === row.id
+                                      ? { ...item, key: event.target.value }
+                                      : item,
+                                  ),
+                                );
+                                clearFieldError("specificationsJson");
+                              }}
+                              placeholder="Attribute (e.g. Mount)"
+                              className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                            />
+                            <input
+                              type="text"
+                              value={row.value}
+                              onChange={(event) => {
+                                setSpecRows((prev) =>
+                                  prev.map((item) =>
+                                    item.id === row.id
+                                      ? { ...item, value: event.target.value }
+                                      : item,
+                                  ),
+                                );
+                                clearFieldError("specificationsJson");
+                              }}
+                              placeholder="Value (e.g. Hasselblad V, 120mm)"
+                              className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSpecRows((prev) =>
+                                  prev.filter((item) => item.id !== row.id),
+                                );
+                                clearFieldError("specificationsJson");
+                              }}
+                              aria-label="Remove specification"
+                              className="flex h-9 w-9 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <FieldError message={fieldErrors.specificationsJson} />
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 2: IMAGE */}
+              {step === 2 && (
+                <div className="grid gap-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#20221f]">
+                      Equipment image{" "}
+                      <span className="font-normal text-[#64665f]">
+                        (optional)
+                      </span>
+                    </h3>
+                    <p className="mt-1 text-xs text-[#64665f]">
+                      Upload a clear photo representing this equipment group
+                      (JPG, PNG, WebP up to 10 MB).
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-[#cfd2c8] bg-[#fafaf8] p-6 text-center">
+                    {displayedImageUrl ? (
+                      <div className="relative h-48 w-full max-w-sm overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
+                        <ResolvedImage
+                          src={displayedImageUrl}
+                          alt={name || equipment?.name || "Equipment preview"}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#eef5f0] text-[#39724b]">
+                        <ImagePlus size={24} />
+                      </div>
+                    )}
+
+                    <div>
+                      <p className="text-sm font-medium text-[#343630]">
+                        {displayedImageUrl
+                          ? "Selected image is ready."
+                          : "No image selected yet."}
+                      </p>
+                      <p className="mt-1 text-xs text-[#777973]">
+                        Click below to choose an image file from your device.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(event) =>
+                          void handleSelectImage(event.target.files?.[0])
+                        }
+                      />
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-4 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+                      >
+                        <ImagePlus size={14} />
+                        {displayedImageUrl ? "Replace image" : "Choose image"}
+                      </button>
+                      {displayedImageUrl && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={handleRemoveImage}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-4 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                        >
+                          <Trash2 size={14} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <FieldError message={imageError || fieldErrors.image} />
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: EQUIPMENT UNITS */}
+              {step === 3 && (
+                <div className="grid gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#20221f]">
+                        Equipment units in this group ({units.length})
+                      </h3>
+                      <p className="mt-1 text-xs text-[#64665f]">
+                        Enter the serial number and optional status note for
+                        each physical unit belonging to this equipment group.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddUnit}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#39724b] bg-[#eef5f0] px-3 text-xs font-semibold text-[#2f603e] transition-colors hover:bg-[#e1efe5]"
+                    >
+                      <Plus size={14} />
+                      Add unit
+                    </button>
+                  </div>
+
+                  <FieldError message={fieldErrors.units} />
+
+                  <div className="grid gap-3">
+                    {units.map((unit, index) => {
+                      const serialErr =
+                        fieldErrors[`unit.${unit.id}.serial_number`];
+                      const noteErr =
+                        fieldErrors[`unit.${unit.id}.status_note`];
+                      return (
+                        <div
+                          key={unit.id}
+                          className="rounded-lg border border-[#e0e0da] bg-[#fafaf8] p-4"
+                        >
+                          <div className="mb-3 flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
+                              Unit #{index + 1}
+                            </span>
+                            {units.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveUnit(unit.id)}
+                                aria-label={`Remove unit #${index + 1}`}
+                                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-[#a34d42] hover:bg-[#fbefed]"
+                              >
+                                <Trash2 size={13} />
+                                Remove
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="grid gap-1.5">
+                              <label
+                                htmlFor={`unit-serial-${unit.id}`}
+                                className="text-sm font-medium text-[#343630]"
+                              >
+                                Serial number (<code>serial_number</code>){" "}
+                                <span className="text-[#a34d42]">*</span>
+                              </label>
+                              <input
+                                id={`unit-serial-${unit.id}`}
+                                type="text"
+                                maxLength={100}
+                                value={unit.serial_number}
+                                onChange={(event) =>
+                                  handleUpdateUnit(
+                                    unit.id,
+                                    "serial_number",
+                                    event.target.value,
+                                  )
+                                }
+                                placeholder="e.g. SN-HB500-001"
+                                className={`${inputClassName} ${serialErr ? inputErrorClassName : ""}`}
+                              />
+                              <FieldError message={serialErr} />
+                            </div>
+
+                            <div className="grid gap-1.5">
+                              <label
+                                htmlFor={`unit-note-${unit.id}`}
+                                className="text-sm font-medium text-[#343630]"
+                              >
+                                Status note (<code>status_note</code>){" "}
+                                <span className="font-normal text-[#64665f]">
+                                  (optional)
+                                </span>
+                              </label>
+                              <input
+                                id={`unit-note-${unit.id}`}
+                                type="text"
+                                maxLength={500}
+                                value={unit.status_note}
+                                onChange={(event) =>
+                                  handleUpdateUnit(
+                                    unit.id,
+                                    "status_note",
+                                    event.target.value,
+                                  )
+                                }
+                                placeholder="e.g. Minor scratch on body, lens clean"
+                                className={`${inputClassName} ${noteErr ? inputErrorClassName : ""}`}
+                              />
+                              <FieldError message={noteErr} />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <ModalFooter>
+              {step > 1 ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={submitting}
+                  onClick={() => {
+                    setFormError("");
+                    setFieldErrors({});
+                    setStep((prev) => (prev - 1) as EquipmentModalStep);
+                  }}
+                >
+                  Back
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={submitting}
+                  onClick={handleBackdropClose}
+                >
+                  Cancel
+                </Button>
+              )}
+
+              {step < 3 ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={submitting}
+                  onClick={handleNextStep}
+                >
+                  Next
+                </Button>
+              ) : (
+                <Button type="submit" variant="primary" disabled={submitting}>
+                  {submitting
+                    ? "Saving…"
+                    : isEditMode
+                      ? "Save changes"
+                      : "Add equipment"}
+                </Button>
+              )}
+            </ModalFooter>
+          </form>
+        </section>
+      </div>
+      {confirmDiscardOpen && (
+        <ConfirmDeleteDialog
+          title="Discard unsaved changes?"
+          description="All entered information in this form will be lost if you close this modal."
+          confirmLabel="Discard & close"
+          cancelLabel="Continue editing"
+          onCancel={() => setConfirmDiscardOpen(false)}
+          onConfirm={() => {
+            setConfirmDiscardOpen(false);
+            onClose();
+          }}
+        />
+      )}
+    </>
+  );
+}
