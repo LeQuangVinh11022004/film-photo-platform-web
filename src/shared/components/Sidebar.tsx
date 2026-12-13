@@ -31,7 +31,6 @@ const iconByPath: Record<string, LucideIcon> = {
   "/provider/studios": Aperture,
   "/provider/darkrooms": Film,
   "/provider/equipment": Camera,
-  "/provider/equipments": Camera,
   "/provider/chemicals": FlaskConical,
   "/provider/maintenance": Wrench,
   "/provider/reservations": CalendarDays,
@@ -110,7 +109,7 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
             items: [
               { label: providerMessages.nav.studios, href: "/provider/studios" },
               { label: providerMessages.nav.darkrooms, href: "/provider/darkrooms" },
-              { label: providerMessages.nav.equipment, href: "/provider/equipments" },
+              { label: providerMessages.nav.equipment, href: "/provider/equipment" },
               { label: providerMessages.nav.chemicals, href: "/provider/chemicals" },
             ],
           },

@@ -79,7 +79,7 @@ function ProviderToolbar({
     { label: messages.nav.maintenance, href: "/provider/maintenance" },
     { label: messages.nav.studios, href: "/provider/studios" },
     { label: messages.nav.darkrooms, href: "/provider/darkrooms" },
-    { label: messages.nav.equipment, href: "/provider/equipments" },
+    { label: messages.nav.equipment, href: "/provider/equipment" },
     { label: messages.nav.chemicals, href: "/provider/chemicals" },
     { label: messages.nav.packages, href: "/provider/packages" },
     { label: messages.nav.addonServices, href: "/provider/addon-services" },

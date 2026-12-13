@@ -3,11 +3,11 @@
 import { useRef, useState } from "react";
 import axios from "axios";
 import { ImagePlus, Trash2, X } from "lucide-react";
-import type { ProviderEquipment } from "@/features/equipment";
+import type { ProviderEquipment } from "@/features/provider-equipment";
 import {
   deleteMyProviderEquipmentImage,
   uploadMyProviderEquipmentImage,
-} from "@/features/equipment/api";
+} from "@/features/provider-equipment/api";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { Button, ModalActions } from "@/shared/components/Button";
 
