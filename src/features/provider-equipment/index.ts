@@ -8,16 +8,19 @@ export type {
 	ProviderEquipmentAvailabilityStatus,
 	ProviderEquipmentConditionStatus,
 	ProviderEquipmentCreateRequest,
+	ProviderEquipmentImage,
 	ProviderEquipmentStatus,
 	ProviderEquipmentUpdateRequest,
 } from "./types";
 
 export {
+	addMyProviderEquipmentImage,
 	createMyProviderEquipment,
 	createMyProviderEquipmentAvailability,
 	deleteMyProviderEquipment,
 	deleteMyProviderEquipmentAvailability,
 	deleteMyProviderEquipmentImage,
+	deleteMyProviderEquipmentImageById,
 	getMyProviderEquipment,
 	listMyProviderEquipment,
 	listMyProviderEquipmentAvailability,

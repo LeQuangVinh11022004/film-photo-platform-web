@@ -19,9 +19,19 @@ import type {
 } from "../types";
 
 function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
+	const images = Array.isArray(item.images)
+		? item.images.map((img) => ({
+				...img,
+				imageUrl: providerSpaceImageUrl(img.imageUrl) ?? img.imageUrl,
+			}))
+		: [];
+	const primaryImage = item.imageUrl
+		? providerSpaceImageUrl(item.imageUrl)
+		: (images[0]?.imageUrl ?? null);
 	return {
 		...item,
-		imageUrl: item.imageUrl ? providerSpaceImageUrl(item.imageUrl) : null,
+		imageUrl: primaryImage,
+		images,
 	};
 }
 
@@ -67,6 +77,24 @@ export async function uploadMyProviderEquipmentImage(equipmentId: string, file: 
 
 export async function deleteMyProviderEquipmentImage(equipmentId: string) {
 	await httpClient.delete(`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/image`);
+}
+
+export async function addMyProviderEquipmentImage(equipmentId: string, file: File) {
+	const prepared = await prepareImageForUpload(file);
+	const body = new FormData();
+	body.append("file", prepared, prepared.name);
+	const response = await httpClient.post<ProviderEquipment>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/images`,
+		body,
+	);
+	return normalizeEquipment(response.data);
+}
+
+export async function deleteMyProviderEquipmentImageById(equipmentId: string, imageId: string) {
+	const response = await httpClient.delete<ProviderEquipment>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/images/${encodeURIComponent(imageId)}`,
+	);
+	return normalizeEquipment(response.data);
 }
 
 export async function listMyProviderEquipmentAvailability(

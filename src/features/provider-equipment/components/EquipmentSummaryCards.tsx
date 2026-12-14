@@ -3,19 +3,19 @@
 export interface EquipmentSummaryCardsProps {
   totalItems: number;
   activeOnPage: number;
-  totalUnitsOnPage: number;
+  goodConditionOnPage: number;
 }
 
 export function EquipmentSummaryCards({
   totalItems,
   activeOnPage,
-  totalUnitsOnPage,
+  goodConditionOnPage,
 }: EquipmentSummaryCardsProps) {
   const metrics = [
     {
       label: "Total equipment",
       value: String(totalItems),
-      helper: "Across your studios and darkrooms",
+      helper: "Serialized units across your spaces",
     },
     {
       label: "Active on this page",
@@ -23,9 +23,9 @@ export function EquipmentSummaryCards({
       helper: "Available for booking & packages",
     },
     {
-      label: "Total units on page",
-      value: String(totalUnitsOnPage),
-      helper: "Combined unit count",
+      label: "Good condition on page",
+      value: String(goodConditionOnPage),
+      helper: "Units in GOOD condition",
     },
   ];
 

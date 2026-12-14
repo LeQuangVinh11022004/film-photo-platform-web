@@ -9,13 +9,14 @@ import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import type { PagedResponse } from "@/types";
 import {
+  addMyProviderEquipmentImage,
   createMyProviderEquipment,
   deleteMyProviderEquipment,
   deleteMyProviderEquipmentImage,
+  deleteMyProviderEquipmentImageById,
   getMyProviderEquipment,
   listMyProviderEquipment,
   updateMyProviderEquipment,
-  uploadMyProviderEquipmentImage,
 } from "@/features/provider-equipment/api";
 import type {
   ProviderEquipment,
@@ -166,7 +167,7 @@ export default function ProviderEquipmentPage() {
     const list = equipmentResult?.items ?? [];
     if (!q) return list;
     return list.filter((item) =>
-      `${item.name} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
+      `${item.name} ${item.serialNumber ?? ""} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
         .toLowerCase()
         .includes(q),
     );
@@ -179,8 +180,11 @@ export default function ProviderEquipmentPage() {
     [equipmentItems],
   );
 
-  const totalUnitsOnPage = useMemo(
-    () => equipmentItems.reduce((sum, item) => sum + item.quantityTotal, 0),
+  const goodConditionOnPage = useMemo(
+    () =>
+      equipmentItems.filter(
+        (item) => item.conditionStatus.toUpperCase() === "GOOD",
+      ).length,
     [equipmentItems],
   );
 
@@ -210,26 +214,28 @@ export default function ProviderEquipmentPage() {
   }
 
   async function handleCreateEquipment(
-    input: ProviderEquipmentCreateRequest,
+    items: ProviderEquipmentCreateRequest[],
     imageOptions?: EquipmentModalImageOptions,
   ) {
     setSavingEquipment(true);
     setEquipmentError("");
     try {
-      const created = await createMyProviderEquipment(input);
-      if (imageOptions?.imageFile) {
-        try {
-          await uploadMyProviderEquipmentImage(
-            created.equipmentId,
-            imageOptions.imageFile,
-          );
-        } catch (uploadErr) {
-          setEquipmentModalOpen(false);
-          setEquipmentReloadKey((k) => k + 1);
-          setEquipmentError(
-            `Equipment created, but image upload failed: ${getResourceErrorMessage(uploadErr)}`,
-          );
-          return;
+      const files = imageOptions?.newImageFiles ?? [];
+      for (const input of items) {
+        const created = await createMyProviderEquipment(input);
+        if (files.length > 0) {
+          try {
+            for (const file of files) {
+              await addMyProviderEquipmentImage(created.equipmentId, file);
+            }
+          } catch (uploadErr) {
+            setEquipmentModalOpen(false);
+            setEquipmentReloadKey((k) => k + 1);
+            setEquipmentError(
+              `Equipment created, but image upload failed: ${getResourceErrorMessage(uploadErr)}`,
+            );
+            return;
+          }
         }
       }
       setEquipmentModalOpen(false);
@@ -253,14 +259,25 @@ export default function ProviderEquipmentPage() {
         editingEquipment.equipmentId,
         input,
       );
-      if (imageOptions?.imageFile) {
-        updated = await uploadMyProviderEquipmentImage(
-          editingEquipment.equipmentId,
-          imageOptions.imageFile,
-        );
-      } else if (imageOptions?.removeImage && editingEquipment.imageUrl) {
+      if (imageOptions?.removedImageIds?.length) {
+        for (const imageId of imageOptions.removedImageIds) {
+          updated = await deleteMyProviderEquipmentImageById(
+            editingEquipment.equipmentId,
+            imageId,
+          );
+        }
+      }
+      if (imageOptions?.removeLegacyImage && editingEquipment.imageUrl) {
         await deleteMyProviderEquipmentImage(editingEquipment.equipmentId);
         updated = { ...updated, imageUrl: null };
+      }
+      if (imageOptions?.newImageFiles?.length) {
+        for (const file of imageOptions.newImageFiles) {
+          updated = await addMyProviderEquipmentImage(
+            editingEquipment.equipmentId,
+            file,
+          );
+        }
       }
       setEquipmentModalOpen(false);
       setEditingEquipment(null);
@@ -289,10 +306,10 @@ export default function ProviderEquipmentPage() {
           equipmentType: deactivatingEquipment.equipmentType,
           name: deactivatingEquipment.name,
           category: deactivatingEquipment.category,
+          serialNumber: deactivatingEquipment.serialNumber ?? "",
           variant: deactivatingEquipment.variant ?? null,
           description: deactivatingEquipment.description ?? null,
           specificationsJson: deactivatingEquipment.specificationsJson ?? null,
-          quantityTotal: deactivatingEquipment.quantityTotal,
           rentalPrice: deactivatingEquipment.rentalPrice ?? null,
           status: "INACTIVE",
           conditionStatus: data.conditionStatus,
@@ -362,7 +379,7 @@ export default function ProviderEquipmentPage() {
       <EquipmentSummaryCards
         totalItems={equipmentResult?.totalItems ?? 0}
         activeOnPage={activeOnPage}
-        totalUnitsOnPage={totalUnitsOnPage}
+        goodConditionOnPage={goodConditionOnPage}
       />
 
       {equipmentError && (

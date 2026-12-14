@@ -516,8 +516,8 @@ export function EquipmentAvailabilityModal({
                 ID: {equipment.equipmentId} · Default Rental:{" "}
                 <span className="font-semibold text-[#343630]">
                   {formatPrice(equipment.rentalPrice)}
-                </span>{" "}
-                · Qty: {equipment.quantityTotal}
+                </span>
+                {equipment.serialNumber ? ` · SN: ${equipment.serialNumber}` : ""}
               </p>
             </div>
             <button

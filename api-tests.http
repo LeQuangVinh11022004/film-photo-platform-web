@@ -486,10 +486,10 @@ Content-Type: application/json
   "equipmentType": "STUDIO",
   "name": "API Test Camera",
   "category": "Film Camera",
+  "serialNumber": "SN-TEST-001",
   "variant": "35mm SLR",
   "description": "Temporary equipment for API testing",
   "specificationsJson": null,
-  "quantityTotal": 2,
   "rentalPrice": 250000
 }
 
@@ -502,10 +502,10 @@ Content-Type: application/json
   "equipmentType": "STUDIO",
   "name": "API Test Camera Updated",
   "category": "Film Camera",
+  "serialNumber": "SN-TEST-001",
   "variant": "35mm SLR",
   "description": "Updated by API test",
   "specificationsJson": null,
-  "quantityTotal": 3,
   "rentalPrice": 300000,
   "status": "ACTIVE",
   "conditionStatus": "GOOD",
@@ -564,6 +564,22 @@ Content-Type: image/jpeg
 
 ### Delete provider equipment image (permanent)
 DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/image
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Add provider equipment gallery image (multipart/form-data)
+POST {{baseUrl}}/provider/equipment/{{equipmentId}}/images
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=EquipmentGalleryBoundary
+
+--EquipmentGalleryBoundary
+Content-Disposition: form-data; name="file"; filename="equipment.jpg"
+Content-Type: image/jpeg
+
+< ./test-image.jpg
+--EquipmentGalleryBoundary--
+
+### Delete provider equipment gallery image (permanent)
+DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/images/{{equipmentImageId}}
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### List provider chemicals
@@ -932,12 +948,13 @@ Content-Type: application/json
   "email": "{{testEmail}}"
 }
 
-### Reset password with token
+### Reset password with email and 6-digit OTP
 POST {{baseUrl}}/auth/reset-password
 Content-Type: application/json
 
 {
-  "token": "replace-with-reset-token",
+  "email": "provider@example.com",
+  "otp": "123456",
   "newPassword": "replace-with-new-password"
 }
 

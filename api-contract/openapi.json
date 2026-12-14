@@ -11578,6 +11578,115 @@
           }
         }
       }
+    },
+    "/api/provider/equipment/{equipmentId}/images": {
+      "post": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "file": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/equipment/{equipmentId}/images/{imageId}": {
+      "delete": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "": "#/components/schemas/ProviderEquipmentResponseDTO"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14617,6 +14726,7 @@
           "category",
           "equipmentType",
           "name",
+          "serialNumber",
           "spaceId"
         ],
         "type": "object",
@@ -14640,6 +14750,11 @@
             "minLength": 1,
             "type": "string"
           },
+          "serialNumber": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
           "variant": {
             "maxLength": 150,
             "minLength": 0,
@@ -14653,12 +14768,6 @@
           "specificationsJson": {
             "type": "string",
             "nullable": true
-          },
-          "quantityTotal": {
-            "maximum": 2147483647,
-            "minimum": 1,
-            "type": "integer",
-            "format": "int32"
           },
           "rentalPrice": {
             "maximum": 9999999999.99,
@@ -14676,6 +14785,7 @@
           "conditionStatus",
           "equipmentType",
           "name",
+          "serialNumber",
           "status"
         ],
         "type": "object",
@@ -14695,6 +14805,11 @@
             "minLength": 1,
             "type": "string"
           },
+          "serialNumber": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
           "variant": {
             "maxLength": 150,
             "minLength": 0,
@@ -14708,12 +14823,6 @@
           "specificationsJson": {
             "type": "string",
             "nullable": true
-          },
-          "quantityTotal": {
-            "maximum": 2147483647,
-            "minimum": 1,
-            "type": "integer",
-            "format": "int32"
           },
           "rentalPrice": {
             "maximum": 9999999999.99,
@@ -14768,6 +14877,10 @@
             "type": "string",
             "nullable": true
           },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
+          },
           "variant": {
             "type": "string",
             "nullable": true
@@ -14784,9 +14897,12 @@
             "type": "string",
             "nullable": true
           },
-          "quantityTotal": {
-            "type": "integer",
-            "format": "int32"
+          "images": {
+            "type": "array",
+            "items": {
+              "": "#/components/schemas/EquipmentImageResponseDTO"
+            },
+            "nullable": true
           },
           "rentalPrice": {
             "type": "number",
@@ -16158,13 +16274,21 @@
       },
       "ResetPasswordRequestDTO": {
         "required": [
+          "email",
           "newPassword",
-          "token"
+          "otp"
         ],
         "type": "object",
         "properties": {
-          "token": {
-            "maxLength": 4096,
+          "email": {
+            "maxLength": 255,
+            "minLength": 3,
+            "type": "string",
+            "format": "email"
+          },
+          "otp": {
+            "minLength": 1,
+            "pattern": "^\\\\d{6}$",
             "type": "string"
           },
           "newPassword": {
@@ -17281,6 +17405,28 @@
               "$ref": "#/components/schemas/AdminKeyCountDTO"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "EquipmentImageResponseDTO": {
+        "type": "object",
+        "properties": {
+          "imageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
