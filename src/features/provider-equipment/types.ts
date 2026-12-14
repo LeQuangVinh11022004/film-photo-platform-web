@@ -6,6 +6,13 @@ export type ProviderEquipmentConditionStatus =
 
 export type ProviderEquipmentStatus = "ACTIVE" | "INACTIVE";
 
+export type ProviderEquipmentImage = {
+	imageId: string;
+	imageUrl: string;
+	displayOrder: number;
+	createdAt: string;
+};
+
 export type ProviderEquipment = {
 	equipmentId: string;
 	spaceId: string;
@@ -13,15 +20,16 @@ export type ProviderEquipment = {
 	equipmentType: string;
 	name: string;
 	category: string;
+	serialNumber: string | null;
 	variant: string | null;
 	description: string | null;
 	specificationsJson: string | null;
-	quantityTotal: number;
 	rentalPrice: number | null;
 	status: ProviderEquipmentStatus | string;
 	conditionStatus: ProviderEquipmentConditionStatus | string;
 	statusNote: string | null;
 	imageUrl?: string | null;
+	images?: ProviderEquipmentImage[];
 	createdAt: string;
 	updatedAt: string | null;
 };
@@ -31,10 +39,10 @@ export type ProviderEquipmentCreateRequest = {
 	equipmentType: string;
 	name: string;
 	category: string;
+	serialNumber: string;
 	variant?: string | null;
 	description?: string | null;
 	specificationsJson?: string | null;
-	quantityTotal: number;
 	rentalPrice?: number | null;
 };
 
@@ -42,10 +50,10 @@ export type ProviderEquipmentUpdateRequest = {
 	equipmentType: string;
 	name: string;
 	category: string;
+	serialNumber: string;
 	variant?: string | null;
 	description?: string | null;
 	specificationsJson?: string | null;
-	quantityTotal: number;
 	rentalPrice?: number | null;
 	status: ProviderEquipmentStatus;
 	conditionStatus: ProviderEquipmentConditionStatus;

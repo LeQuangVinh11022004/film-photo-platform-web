@@ -5,7 +5,9 @@ import { AlertCircle, Check, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type {
   ProviderEquipment,
+  ProviderEquipmentConditionStatus,
   ProviderEquipmentCreateRequest,
+  ProviderEquipmentStatus,
   ProviderEquipmentUpdateRequest,
 } from "@/features/provider-equipment";
 import { EQUIPMENT_CATEGORIES } from "@/features/provider-equipment/utils";
@@ -23,11 +25,10 @@ import {
 } from "@/shared/utils/validation";
 
 export type EquipmentModalImageOptions = {
-  imageFile?: File | null;
-  removeImage?: boolean;
+  newImageFiles?: File[];
+  removedImageIds?: string[];
+  removeLegacyImage?: boolean;
 };
-
-export type EquipmentRentalScope = "SPACE_ONLY" | "STANDALONE_ONLY" | "BOTH";
 
 export type EquipmentUnitDraft = {
   id: string;
@@ -46,7 +47,7 @@ type EquipmentModalProps = {
   submitting?: boolean;
   onClose: () => void;
   onCreate?: (
-    data: ProviderEquipmentCreateRequest,
+    items: ProviderEquipmentCreateRequest[],
     imageOptions?: EquipmentModalImageOptions,
   ) => void;
   onUpdate?: (
@@ -55,27 +56,23 @@ type EquipmentModalProps = {
   ) => void;
 };
 
-const RENTAL_SCOPE_OPTIONS: {
-  value: EquipmentRentalScope;
-  label: string;
-}[] = [
-  { value: "SPACE_ONLY", label: "SPACE_ONLY — Chỉ sử dụng trong space" },
-  { value: "STANDALONE_ONLY", label: "STANDALONE_ONLY — Chỉ cho thuê ở ngoài" },
-  { value: "BOTH", label: "BOTH — Cả hai" },
+const EQUIPMENT_TYPES = ["STUDIO", "DARKROOM"] as const;
+const STATUS_OPTIONS: ProviderEquipmentStatus[] = ["ACTIVE", "INACTIVE"];
+const CONDITION_OPTIONS: ProviderEquipmentConditionStatus[] = [
+  "GOOD",
+  "NEEDS_REPAIR",
+  "DAMAGED",
+  "UNDER_MAINTENANCE",
 ];
-
-const VALID_RENTAL_SCOPES = new Set<string>(
-  RENTAL_SCOPE_OPTIONS.map((opt) => opt.value),
-);
 
 const MODAL_STEPS: {
   step: EquipmentModalStep;
   title: string;
   subtitle: string;
 }[] = [
-  { step: 1, title: "Basic info", subtitle: "Name, rental scope & specs" },
-  { step: 2, title: "Images", subtitle: "Equipment photo" },
-  { step: 3, title: "Equipment units", subtitle: "Serial numbers & notes" },
+  { step: 1, title: "Basic info", subtitle: "Space, name & specs" },
+  { step: 2, title: "Photos", subtitle: "Multiple equipment images" },
+  { step: 3, title: "Serial & status", subtitle: "Serial number & notes" },
 ];
 
 const inputClassName =
@@ -149,41 +146,83 @@ function createEmptyUnit(index: number): EquipmentUnitDraft {
   };
 }
 
+function normalizeStatus(value?: string): ProviderEquipmentStatus {
+  return value?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+}
+
+function normalizeCondition(value?: string): ProviderEquipmentConditionStatus {
+  const upper = value?.toUpperCase();
+  if (
+    upper === "GOOD" ||
+    upper === "NEEDS_REPAIR" ||
+    upper === "DAMAGED" ||
+    upper === "UNDER_MAINTENANCE"
+  ) {
+    return upper;
+  }
+  return "GOOD";
+}
+
 export function EquipmentModal({
   open,
   mode,
+  spaces = [],
   equipment,
   error,
   submitting = false,
   onClose,
+  onCreate,
+  onUpdate,
 }: EquipmentModalProps) {
   const isEditMode = mode === "edit";
+  const defaultSpace = spaces[0];
 
   const [step, setStep] = useState<EquipmentModalStep>(1);
 
   // Step 1: Basic info
+  const [spaceId, setSpaceId] = useState(
+    equipment?.spaceId ?? defaultSpace?.spaceId ?? "",
+  );
+  const [equipmentType, setEquipmentType] = useState(
+    equipment?.equipmentType ?? defaultSpace?.type ?? "STUDIO",
+  );
   const [name, setName] = useState(equipment?.name ?? "");
   const [category, setCategory] = useState(equipment?.category ?? "Camera");
-  const [rentalScope, setRentalScope] = useState<EquipmentRentalScope | "">("");
   const [variant, setVariant] = useState(equipment?.variant ?? "");
   const [rentalPrice, setRentalPrice] = useState(
     equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
   );
   const [description, setDescription] = useState(equipment?.description ?? "");
+  const [status, setStatus] = useState<ProviderEquipmentStatus>(
+    normalizeStatus(equipment?.status),
+  );
+  const [conditionStatus, setConditionStatus] =
+    useState<ProviderEquipmentConditionStatus>(
+      normalizeCondition(equipment?.conditionStatus),
+    );
   const [specRows, setSpecRows] = useState<SpecRow[]>(() =>
     parseInitialSpecs(equipment?.specificationsJson),
   );
 
-  // Step 2: Image
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
-  const [removeExistingImage, setRemoveExistingImage] = useState(false);
+  // Step 2: Multiple images
+  const [newImageFiles, setNewImageFiles] = useState<File[]>([]);
+  const [removedImageIds, setRemovedImageIds] = useState<string[]>([]);
+  const [removeLegacyImage, setRemoveLegacyImage] = useState(false);
   const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Step 3: Equipment units
-  const [units, setUnits] = useState<EquipmentUnitDraft[]>(() => [
-    createEmptyUnit(0),
-  ]);
+  // Step 3: Equipment unit(s)
+  const [units, setUnits] = useState<EquipmentUnitDraft[]>(() =>
+    isEditMode
+      ? [
+          {
+            id: "unit-edit-0",
+            serial_number: equipment?.serialNumber ?? "",
+            status_note: equipment?.statusNote ?? "",
+          },
+        ]
+      : [createEmptyUnit(0)],
+  );
 
   // Validation & modal state
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -191,11 +230,16 @@ export function EquipmentModal({
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
   const [initialSnapshot] = useState(() => ({
+    spaceId: equipment?.spaceId ?? defaultSpace?.spaceId ?? "",
+    equipmentType: equipment?.equipmentType ?? defaultSpace?.type ?? "STUDIO",
     name: equipment?.name ?? "",
     category: equipment?.category ?? "Camera",
-    rentalScope: "",
     variant: equipment?.variant ?? "",
     description: equipment?.description ?? "",
+    status: normalizeStatus(equipment?.status),
+    conditionStatus: normalizeCondition(equipment?.conditionStatus),
+    serialNumber: equipment?.serialNumber ?? "",
+    statusNote: equipment?.statusNote ?? "",
     specsSignature: JSON.stringify(
       parseInitialSpecs(equipment?.specificationsJson).map(({ key, value }) => ({
         key,
@@ -210,52 +254,71 @@ export function EquipmentModal({
     const currentSpecsSignature = JSON.stringify(
       specRows.map(({ key, value }) => ({ key, value })),
     );
-    const hasUnitInput = units.some(
-      (u) => u.serial_number.trim() !== "" || u.status_note.trim() !== "",
-    );
+    const unitsChanged = isEditMode
+      ? (units[0]?.serial_number ?? "") !== initialSnapshot.serialNumber ||
+        (units[0]?.status_note ?? "") !== initialSnapshot.statusNote
+      : units.length > 1 ||
+        units.some(
+          (u) => u.serial_number.trim() !== "" || u.status_note.trim() !== "",
+        );
     return (
+      spaceId !== initialSnapshot.spaceId ||
+      equipmentType !== initialSnapshot.equipmentType ||
       name !== initialSnapshot.name ||
       category !== initialSnapshot.category ||
-      rentalScope !== initialSnapshot.rentalScope ||
       variant !== initialSnapshot.variant ||
       description !== initialSnapshot.description ||
+      status !== initialSnapshot.status ||
+      conditionStatus !== initialSnapshot.conditionStatus ||
       currentSpecsSignature !== initialSnapshot.specsSignature ||
       rentalPrice !== initialSnapshot.rentalPrice ||
-      selectedImageFile !== null ||
-      removeExistingImage ||
-      hasUnitInput ||
-      units.length > 1
+      newImageFiles.length > 0 ||
+      removedImageIds.length > 0 ||
+      removeLegacyImage ||
+      unitsChanged
     );
   }, [
+    isEditMode,
+    spaceId,
+    equipmentType,
     name,
     category,
-    rentalScope,
     variant,
     description,
+    status,
+    conditionStatus,
     specRows,
     rentalPrice,
-    selectedImageFile,
-    removeExistingImage,
+    newImageFiles,
+    removedImageIds,
+    removeLegacyImage,
     units,
     initialSnapshot,
   ]);
 
-  const previewUrl = useMemo(
-    () => (selectedImageFile ? URL.createObjectURL(selectedImageFile) : null),
-    [selectedImageFile],
+  const newPreviewUrls = useMemo(
+    () => newImageFiles.map((file) => URL.createObjectURL(file)),
+    [newImageFiles],
   );
 
   useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      for (const url of newPreviewUrls) URL.revokeObjectURL(url);
     };
-  }, [previewUrl]);
+  }, [newPreviewUrls]);
 
   if (!open) return null;
 
-  const displayedImageUrl =
-    previewUrl ??
-    (isEditMode && !removeExistingImage ? equipment?.imageUrl ?? null : null);
+  const existingGalleryImages = isEditMode
+    ? (equipment?.images ?? []).filter(
+        (img) => !removedImageIds.includes(img.imageId),
+      )
+    : [];
+  const showLegacyImage =
+    isEditMode &&
+    existingGalleryImages.length === 0 &&
+    Boolean(equipment?.imageUrl) &&
+    !removeLegacyImage;
 
   const clearFieldError = (key: string) => {
     setFieldErrors((prev) => {
@@ -279,6 +342,14 @@ export function EquipmentModal({
     setFormError("");
     const errors: Record<string, string> = {};
 
+    if (!isEditMode && !spaceId.trim()) {
+      addError(errors, "spaceId", "Please select a studio or darkroom space.");
+    }
+    addError(
+      errors,
+      "equipmentType",
+      requiredText(equipmentType, "Equipment type", { min: 1, max: 20 }),
+    );
     addError(
       errors,
       "name",
@@ -289,22 +360,17 @@ export function EquipmentModal({
       "category",
       requiredText(category, "Category", { min: 1, max: 100 }),
     );
-    if (!rentalScope || !VALID_RENTAL_SCOPES.has(rentalScope)) {
+    if (rentalPrice.trim() !== "") {
       addError(
         errors,
-        "rentalScope",
-        "Please select a rental scope (SPACE_ONLY, STANDALONE_ONLY, or BOTH).",
+        "rentalPrice",
+        numberError(rentalPrice, "Rental price", {
+          required: false,
+          min: 0,
+          max: 9999999999.99,
+        }),
       );
     }
-    addError(
-      errors,
-      "rentalPrice",
-      numberError(rentalPrice, "Rental price", {
-        required: true,
-        min: 0,
-        max: 9999999999.99,
-      }),
-    );
     addError(errors, "variant", optionalText(variant, "Variant / model", 150));
     addError(
       errors,
@@ -369,13 +435,13 @@ export function EquipmentModal({
 
       const serialErr = requiredText(
         unit.serial_number,
-        `Unit #${idx + 1} serial number`,
-        { min: 2, max: 100 },
+        isEditMode ? "Serial number" : `Unit #${idx + 1} serial number`,
+        { min: 1, max: 100 },
       );
       if (serialErr) {
         addError(errors, serialKey, serialErr);
       } else {
-        const normalized = unit.serial_number.trim().toLowerCase();
+        const normalized = unit.serial_number.trim().toUpperCase();
         if (seenSerials.has(normalized)) {
           addError(
             errors,
@@ -387,11 +453,13 @@ export function EquipmentModal({
         }
       }
 
-      addError(
-        errors,
-        noteKey,
-        optionalText(unit.status_note, `Unit #${idx + 1} status note`, 500),
-      );
+      if (isEditMode) {
+        addError(
+          errors,
+          noteKey,
+          optionalText(unit.status_note, "Status note", 1000),
+        );
+      }
     });
 
     const summary = validationMessage(errors);
@@ -437,15 +505,17 @@ export function EquipmentModal({
     }
   };
 
-  const handleSelectImage = async (file: File | undefined) => {
-    if (!file) return;
+  const handleSelectImages = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
     setImageError("");
     setFormError("");
     clearFieldError("image");
     try {
-      const prepared = await prepareImageForUpload(file);
-      setSelectedImageFile(prepared);
-      setRemoveExistingImage(false);
+      const preparedList: File[] = [];
+      for (const file of Array.from(files)) {
+        preparedList.push(await prepareImageForUpload(file));
+      }
+      setNewImageFiles((prev) => [...prev, ...preparedList]);
     } catch (err) {
       setImageError(
         err instanceof Error ? err.message : "Could not process image.",
@@ -455,18 +525,16 @@ export function EquipmentModal({
     }
   };
 
-  const handleRemoveImage = () => {
+  const handleRemoveNewImage = (index: number) => {
+    setNewImageFiles((prev) => prev.filter((_, idx) => idx !== index));
     setImageError("");
     clearFieldError("image");
-    if (selectedImageFile) {
-      setSelectedImageFile(null);
-      if (!isEditMode || !equipment?.imageUrl) {
-        setRemoveExistingImage(false);
-      }
-    } else if (isEditMode && equipment?.imageUrl) {
-      setRemoveExistingImage(true);
-    }
-    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleRemoveExistingImage = (imageId: string) => {
+    setRemovedImageIds((prev) =>
+      prev.includes(imageId) ? prev : [...prev, imageId],
+    );
   };
 
   const handleAddUnit = () => {
@@ -502,10 +570,58 @@ export function EquipmentModal({
       return;
     }
 
+    if (!validateStep1()) {
+      setStep(1);
+      return;
+    }
+    if (!validateStep2()) {
+      setStep(2);
+      return;
+    }
     if (!validateStep3()) return;
 
-    // API integration pending — close modal after all 3 steps pass validation.
-    onClose();
+    const parsedPrice =
+      rentalPrice.trim() === "" ? null : Number(rentalPrice.trim());
+    const serializedSpecs = serializeSpecs(specRows);
+    const imageOptions: EquipmentModalImageOptions = {
+      newImageFiles,
+      removedImageIds,
+      removeLegacyImage,
+    };
+
+    if (isEditMode) {
+      const unit = units[0];
+      onUpdate?.(
+        {
+          equipmentType: equipmentType.trim(),
+          name: name.trim(),
+          category: category.trim(),
+          serialNumber: unit.serial_number.trim().toUpperCase(),
+          variant: variant.trim() || null,
+          description: description.trim() || null,
+          specificationsJson: serializedSpecs,
+          rentalPrice: parsedPrice,
+          status,
+          conditionStatus,
+          statusNote: unit.status_note.trim() || null,
+        },
+        imageOptions,
+      );
+      return;
+    }
+
+    const payloads: ProviderEquipmentCreateRequest[] = units.map((unit) => ({
+      spaceId: spaceId.trim(),
+      equipmentType: equipmentType.trim(),
+      name: name.trim(),
+      category: category.trim(),
+      serialNumber: unit.serial_number.trim().toUpperCase(),
+      variant: variant.trim() || null,
+      description: description.trim() || null,
+      specificationsJson: serializedSpecs,
+      rentalPrice: parsedPrice,
+    }));
+    onCreate?.(payloads, imageOptions);
   };
 
   return (
@@ -539,8 +655,8 @@ export function EquipmentModal({
               </h2>
               <p className="mt-1 text-sm text-[#64665f]">
                 {isEditMode
-                  ? "Update the details, image, and individual units of this equipment."
-                  : "Complete all 3 steps to add an equipment group and its individual units."}
+                  ? "Update the details, photos, and serial number of this equipment."
+                  : "Complete all 3 steps to register one or more serialized equipment units."}
               </p>
             </div>
             <button
@@ -632,6 +748,74 @@ export function EquipmentModal({
               {/* STEP 1: BASIC INFO */}
               {step === 1 && (
                 <div className="grid gap-3.5 sm:grid-cols-2">
+                  {!isEditMode && (
+                    <div className="grid gap-1.5">
+                      <label
+                        htmlFor="equipment-space"
+                        className="text-sm font-medium text-[#343630]"
+                      >
+                        Space <span className="text-[#a34d42]">*</span>
+                      </label>
+                      <select
+                        id="equipment-space"
+                        value={spaceId}
+                        onChange={(event) => {
+                          const nextId = event.target.value;
+                          setSpaceId(nextId);
+                          const matched = spaces.find(
+                            (s) => s.spaceId === nextId,
+                          );
+                          if (matched?.type) {
+                            setEquipmentType(matched.type);
+                          }
+                          clearFieldError("spaceId");
+                        }}
+                        className={`${inputClassName} ${fieldErrors.spaceId ? inputErrorClassName : ""}`}
+                      >
+                        <option value="" disabled>
+                          Select a studio or darkroom
+                        </option>
+                        {spaces.map((space) => (
+                          <option key={space.spaceId} value={space.spaceId}>
+                            {space.name} ({space.type})
+                          </option>
+                        ))}
+                      </select>
+                      <FieldError message={fieldErrors.spaceId} />
+                    </div>
+                  )}
+
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="equipment-type"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Equipment type <span className="text-[#a34d42]">*</span>
+                    </label>
+                    <select
+                      id="equipment-type"
+                      value={equipmentType}
+                      onChange={(event) => {
+                        setEquipmentType(event.target.value);
+                        clearFieldError("equipmentType");
+                      }}
+                      className={`${inputClassName} ${fieldErrors.equipmentType ? inputErrorClassName : ""}`}
+                    >
+                      {!EQUIPMENT_TYPES.includes(
+                        equipmentType as (typeof EQUIPMENT_TYPES)[number],
+                      ) &&
+                        equipmentType && (
+                          <option value={equipmentType}>{equipmentType}</option>
+                        )}
+                      {EQUIPMENT_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldError message={fieldErrors.equipmentType} />
+                  </div>
+
                   <div className="grid gap-1.5">
                     <label
                       htmlFor="equipment-name"
@@ -683,36 +867,6 @@ export function EquipmentModal({
                     <FieldError message={fieldErrors.category} />
                   </div>
 
-                  <div className="grid gap-1.5 sm:col-span-2">
-                    <label
-                      htmlFor="equipment-rental-scope"
-                      className="text-sm font-medium text-[#343630]"
-                    >
-                      Rental scope <span className="text-[#a34d42]">*</span>
-                    </label>
-                    <select
-                      id="equipment-rental-scope"
-                      value={rentalScope}
-                      onChange={(event) => {
-                        setRentalScope(
-                          event.target.value as EquipmentRentalScope | "",
-                        );
-                        clearFieldError("rentalScope");
-                      }}
-                      className={`${inputClassName} ${fieldErrors.rentalScope ? inputErrorClassName : ""}`}
-                    >
-                      <option value="" disabled>
-                        Select rental scope
-                      </option>
-                      {RENTAL_SCOPE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                    <FieldError message={fieldErrors.rentalScope} />
-                  </div>
-
                   <div className="grid gap-1.5">
                     <label
                       htmlFor="equipment-variant"
@@ -744,7 +898,9 @@ export function EquipmentModal({
                       className="text-sm font-medium text-[#343630]"
                     >
                       Rental price (VND/h){" "}
-                      <span className="text-[#a34d42]">*</span>
+                      <span className="font-normal text-[#64665f]">
+                        (optional)
+                      </span>
                     </label>
                     <input
                       id="equipment-rental-price"
@@ -761,6 +917,61 @@ export function EquipmentModal({
                     />
                     <FieldError message={fieldErrors.rentalPrice} />
                   </div>
+
+                  {isEditMode && (
+                    <>
+                      <div className="grid gap-1.5">
+                        <label
+                          htmlFor="equipment-status"
+                          className="text-sm font-medium text-[#343630]"
+                        >
+                          Status <span className="text-[#a34d42]">*</span>
+                        </label>
+                        <select
+                          id="equipment-status"
+                          value={status}
+                          onChange={(event) =>
+                            setStatus(
+                              event.target.value as ProviderEquipmentStatus,
+                            )
+                          }
+                          className={inputClassName}
+                        >
+                          {STATUS_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid gap-1.5">
+                        <label
+                          htmlFor="equipment-condition"
+                          className="text-sm font-medium text-[#343630]"
+                        >
+                          Condition <span className="text-[#a34d42]">*</span>
+                        </label>
+                        <select
+                          id="equipment-condition"
+                          value={conditionStatus}
+                          onChange={(event) =>
+                            setConditionStatus(
+                              event.target
+                                .value as ProviderEquipmentConditionStatus,
+                            )
+                          }
+                          className={inputClassName}
+                        >
+                          {CONDITION_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
 
                   <div className="grid gap-1.5 sm:col-span-2">
                     <label
@@ -780,7 +991,7 @@ export function EquipmentModal({
                         setDescription(event.target.value);
                         clearFieldError("description");
                       }}
-                      placeholder="Describe this equipment group..."
+                      placeholder="Describe this equipment..."
                       className={`${textareaClassName} ${fieldErrors.description ? inputErrorClassName : ""}`}
                     />
                     <FieldError message={fieldErrors.description} />
@@ -904,106 +1115,167 @@ export function EquipmentModal({
                 </div>
               )}
 
-              {/* STEP 2: IMAGE */}
+              {/* STEP 2: MULTIPLE IMAGES */}
               {step === 2 && (
                 <div className="grid gap-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#20221f]">
-                      Equipment image{" "}
-                      <span className="font-normal text-[#64665f]">
-                        (optional)
-                      </span>
-                    </h3>
-                    <p className="mt-1 text-xs text-[#64665f]">
-                      Upload a clear photo representing this equipment group
-                      (JPG, PNG, WebP up to 10 MB).
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-[#cfd2c8] bg-[#fafaf8] p-6 text-center">
-                    {displayedImageUrl ? (
-                      <div className="relative h-48 w-full max-w-sm overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                        <ResolvedImage
-                          src={displayedImageUrl}
-                          alt={name || equipment?.name || "Equipment preview"}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#eef5f0] text-[#39724b]">
-                        <ImagePlus size={24} />
-                      </div>
-                    )}
-
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium text-[#343630]">
-                        {displayedImageUrl
-                          ? "Selected image is ready."
-                          : "No image selected yet."}
-                      </p>
-                      <p className="mt-1 text-xs text-[#777973]">
-                        Click below to choose an image file from your device.
+                      <h3 className="text-sm font-semibold text-[#20221f]">
+                        Equipment photos{" "}
+                        <span className="font-normal text-[#64665f]">
+                          (optional)
+                        </span>
+                      </h3>
+                      <p className="mt-1 text-xs text-[#64665f]">
+                        Upload one or more clear photos (JPG, PNG, WebP up to 10
+                        MB each).
                       </p>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-center gap-2">
+                    <div>
                       <input
                         ref={fileInputRef}
                         type="file"
                         accept="image/*"
+                        multiple
                         className="hidden"
                         onChange={(event) =>
-                          void handleSelectImage(event.target.files?.[0])
+                          void handleSelectImages(event.target.files)
                         }
                       />
                       <button
                         type="button"
                         disabled={submitting}
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-4 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#39724b] bg-[#eef5f0] px-3.5 text-xs font-semibold text-[#2f603e] hover:bg-[#e1efe5] disabled:opacity-50"
                       >
                         <ImagePlus size={14} />
-                        {displayedImageUrl ? "Replace image" : "Choose image"}
+                        Add photos
                       </button>
-                      {displayedImageUrl && (
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={handleRemoveImage}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-4 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
-                        >
-                          <Trash2 size={14} />
-                          Remove
-                        </button>
-                      )}
                     </div>
-
-                    <FieldError message={imageError || fieldErrors.image} />
                   </div>
+
+                  <FieldError message={imageError || fieldErrors.image} />
+
+                  {existingGalleryImages.length === 0 &&
+                  !showLegacyImage &&
+                  newPreviewUrls.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[#cfd2c8] bg-[#fafaf8] p-8 text-center">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#eef5f0] text-[#39724b]">
+                        <ImagePlus size={22} />
+                      </div>
+                      <p className="text-sm font-medium text-[#343630]">
+                        No photos selected yet.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-4 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec]"
+                      >
+                        <ImagePlus size={14} />
+                        Choose photos
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {existingGalleryImages.map((img) => (
+                        <div
+                          key={img.imageId}
+                          className="relative aspect-4/3 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]"
+                        >
+                          <ResolvedImage
+                            src={img.imageUrl}
+                            alt={name || equipment?.name || "Equipment photo"}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() =>
+                              handleRemoveExistingImage(img.imageId)
+                            }
+                            aria-label="Remove existing photo"
+                            className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-[#a34d42] shadow-xs hover:bg-[#fbefed]"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+
+                      {showLegacyImage && equipment?.imageUrl && (
+                        <div className="relative aspect-4/3 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
+                          <ResolvedImage
+                            src={equipment.imageUrl}
+                            alt={name || equipment.name}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => setRemoveLegacyImage(true)}
+                            aria-label="Remove existing photo"
+                            className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-[#a34d42] shadow-xs hover:bg-[#fbefed]"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      )}
+
+                      {newPreviewUrls.map((url, idx) => (
+                        <div
+                          key={url}
+                          className="relative aspect-4/3 overflow-hidden rounded-md border border-[#9dbba5] bg-[#f0f0ec]"
+                        >
+                          <ResolvedImage
+                            src={url}
+                            alt={newImageFiles[idx]?.name || "New photo"}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 rounded bg-[#2f603e]/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                            New
+                          </span>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => handleRemoveNewImage(idx)}
+                            aria-label="Remove selected photo"
+                            className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-[#a34d42] shadow-xs hover:bg-[#fbefed]"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* STEP 3: EQUIPMENT UNITS */}
+              {/* STEP 3: SERIAL NUMBER(S) & STATUS NOTE */}
               {step === 3 && (
                 <div className="grid gap-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-[#20221f]">
-                        Equipment units in this group ({units.length})
+                        {isEditMode
+                          ? "Serial number & status note"
+                          : `Serialized equipment units (${units.length})`}
                       </h3>
                       <p className="mt-1 text-xs text-[#64665f]">
-                        Enter the serial number and optional status note for
-                        each physical unit belonging to this equipment group.
+                        {isEditMode
+                          ? "Each equipment item is uniquely identified by its serial number."
+                          : "Each physical unit requires a unique serial number. You can add multiple units at once."}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleAddUnit}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#39724b] bg-[#eef5f0] px-3 text-xs font-semibold text-[#2f603e] transition-colors hover:bg-[#e1efe5]"
-                    >
-                      <Plus size={14} />
-                      Add unit
-                    </button>
+                    {!isEditMode && (
+                      <button
+                        type="button"
+                        onClick={handleAddUnit}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#39724b] bg-[#eef5f0] px-3 text-xs font-semibold text-[#2f603e] transition-colors hover:bg-[#e1efe5]"
+                      >
+                        <Plus size={14} />
+                        Add unit
+                      </button>
+                    )}
                   </div>
 
                   <FieldError message={fieldErrors.units} />
@@ -1019,30 +1291,34 @@ export function EquipmentModal({
                           key={unit.id}
                           className="rounded-lg border border-[#e0e0da] bg-[#fafaf8] p-4"
                         >
-                          <div className="mb-3 flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
-                              Unit #{index + 1}
-                            </span>
-                            {units.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveUnit(unit.id)}
-                                aria-label={`Remove unit #${index + 1}`}
-                                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-[#a34d42] hover:bg-[#fbefed]"
-                              >
-                                <Trash2 size={13} />
-                                Remove
-                              </button>
-                            )}
-                          </div>
+                          {!isEditMode && (
+                            <div className="mb-3 flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
+                                Unit #{index + 1}
+                              </span>
+                              {units.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveUnit(unit.id)}
+                                  aria-label={`Remove unit #${index + 1}`}
+                                  className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-[#a34d42] hover:bg-[#fbefed]"
+                                >
+                                  <Trash2 size={13} />
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          )}
 
-                          <div className="grid gap-3 sm:grid-cols-2">
+                          <div
+                            className={`grid gap-3 ${isEditMode ? "sm:grid-cols-2" : ""}`}
+                          >
                             <div className="grid gap-1.5">
                               <label
                                 htmlFor={`unit-serial-${unit.id}`}
                                 className="text-sm font-medium text-[#343630]"
                               >
-                                Serial number (<code>serial_number</code>){" "}
+                                Serial number{" "}
                                 <span className="text-[#a34d42]">*</span>
                               </label>
                               <input
@@ -1058,38 +1334,40 @@ export function EquipmentModal({
                                   )
                                 }
                                 placeholder="e.g. SN-HB500-001"
-                                className={`${inputClassName} ${serialErr ? inputErrorClassName : ""}`}
+                                className={`${inputClassName} font-mono uppercase ${serialErr ? inputErrorClassName : ""}`}
                               />
                               <FieldError message={serialErr} />
                             </div>
 
-                            <div className="grid gap-1.5">
-                              <label
-                                htmlFor={`unit-note-${unit.id}`}
-                                className="text-sm font-medium text-[#343630]"
-                              >
-                                Status note (<code>status_note</code>){" "}
-                                <span className="font-normal text-[#64665f]">
-                                  (optional)
-                                </span>
-                              </label>
-                              <input
-                                id={`unit-note-${unit.id}`}
-                                type="text"
-                                maxLength={500}
-                                value={unit.status_note}
-                                onChange={(event) =>
-                                  handleUpdateUnit(
-                                    unit.id,
-                                    "status_note",
-                                    event.target.value,
-                                  )
-                                }
-                                placeholder="e.g. Minor scratch on body, lens clean"
-                                className={`${inputClassName} ${noteErr ? inputErrorClassName : ""}`}
-                              />
-                              <FieldError message={noteErr} />
-                            </div>
+                            {isEditMode && (
+                              <div className="grid gap-1.5">
+                                <label
+                                  htmlFor={`unit-note-${unit.id}`}
+                                  className="text-sm font-medium text-[#343630]"
+                                >
+                                  Status note{" "}
+                                  <span className="font-normal text-[#64665f]">
+                                    (optional)
+                                  </span>
+                                </label>
+                                <input
+                                  id={`unit-note-${unit.id}`}
+                                  type="text"
+                                  maxLength={1000}
+                                  value={unit.status_note}
+                                  onChange={(event) =>
+                                    handleUpdateUnit(
+                                      unit.id,
+                                      "status_note",
+                                      event.target.value,
+                                    )
+                                  }
+                                  placeholder="e.g. Minor scratch on body, lens clean"
+                                  className={`${inputClassName} ${noteErr ? inputErrorClassName : ""}`}
+                                />
+                                <FieldError message={noteErr} />
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -1139,7 +1417,9 @@ export function EquipmentModal({
                     ? "Saving…"
                     : isEditMode
                       ? "Save changes"
-                      : "Add equipment"}
+                      : units.length > 1
+                        ? `Add ${units.length} units`
+                        : "Add equipment"}
                 </Button>
               )}
             </ModalFooter>

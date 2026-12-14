@@ -525,10 +525,10 @@ export default function MaintenancePage() {
           equipmentType: eqItem.equipmentType,
           name: eqItem.name,
           category: eqItem.category,
+          serialNumber: eqItem.serialNumber ?? "",
           variant: eqItem.variant ?? null,
           description: eqItem.description ?? null,
           specificationsJson: eqItem.specificationsJson ?? null,
-          quantityTotal: eqItem.quantityTotal,
           rentalPrice: eqItem.rentalPrice ?? null,
           status:
             action === "start"

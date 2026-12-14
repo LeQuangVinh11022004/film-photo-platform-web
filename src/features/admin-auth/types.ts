@@ -8,7 +8,8 @@ export type ForgotPasswordRequest = {
 };
 
 export type ResetPasswordRequest = {
-	token: string;
+	email: string;
+	otp: string;
 	newPassword: string;
 };
 

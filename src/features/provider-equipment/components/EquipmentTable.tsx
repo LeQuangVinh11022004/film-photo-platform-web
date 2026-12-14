@@ -38,7 +38,7 @@ export function EquipmentTable({
             <th className="px-5 py-3">Equipment</th>
             <th className="px-4 py-3">Space</th>
             <th className="px-4 py-3">Category / Type</th>
-            <th className="px-4 py-3">Qty</th>
+            <th className="px-4 py-3">Serial number</th>
             <th className="px-4 py-3">Price</th>
             <th className="px-4 py-3">Condition</th>
             <th className="px-4 py-3">Status</th>
@@ -95,8 +95,8 @@ export function EquipmentTable({
                   <p>{item.category}</p>
                   <p className="text-xs text-[#858680]">{item.equipmentType}</p>
                 </td>
-                <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                  {item.quantityTotal}
+                <td className="px-4 py-3.5 font-mono text-xs text-[#343630]">
+                  {item.serialNumber || "—"}
                 </td>
                 <td className="px-4 py-3.5 text-sm text-[#686a64]">
                   {formatVndPrice(item.rentalPrice)}/h

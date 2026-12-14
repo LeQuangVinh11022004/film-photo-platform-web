@@ -5,8 +5,9 @@ import axios from "axios";
 import { ImagePlus, Trash2, X } from "lucide-react";
 import type { ProviderEquipment } from "@/features/provider-equipment";
 import {
+  addMyProviderEquipmentImage,
   deleteMyProviderEquipmentImage,
-  uploadMyProviderEquipmentImage,
+  deleteMyProviderEquipmentImageById,
 } from "@/features/provider-equipment/api";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { Button, ModalActions } from "@/shared/components/Button";
@@ -86,13 +87,16 @@ export function EquipmentDetailsModal({
 
   if (!equipment) return null;
 
-  async function handleUploadImage(file: File | undefined) {
-    if (!file || !equipment) return;
+  async function handleUploadImages(files: FileList | null) {
+    if (!files || files.length === 0 || !equipment) return;
     setImageBusy(true);
     setImageError("");
     try {
-      const updated = await uploadMyProviderEquipmentImage(equipment.equipmentId, file);
-      onUpdated?.(updated);
+      let latest = equipment;
+      for (const file of Array.from(files)) {
+        latest = await addMyProviderEquipmentImage(equipment.equipmentId, file);
+      }
+      onUpdated?.(latest);
     } catch (err) {
       setImageError(errorMessage(err));
     } finally {
@@ -101,7 +105,24 @@ export function EquipmentDetailsModal({
     }
   }
 
-  async function handleDeleteImage() {
+  async function handleDeleteImageById(imageId: string) {
+    if (!equipment) return;
+    setImageBusy(true);
+    setImageError("");
+    try {
+      const updated = await deleteMyProviderEquipmentImageById(
+        equipment.equipmentId,
+        imageId,
+      );
+      onUpdated?.(updated);
+    } catch (err) {
+      setImageError(errorMessage(err));
+    } finally {
+      setImageBusy(false);
+    }
+  }
+
+  async function handleDeleteLegacyImage() {
     if (!equipment) return;
     setImageBusy(true);
     setImageError("");
@@ -115,12 +136,14 @@ export function EquipmentDetailsModal({
     }
   }
 
+  const galleryImages = equipment.images ?? [];
+
   const summaryItems: [string, string][] = [
     ["Space", `${spaceName ?? equipment.spaceId} (${equipment.spaceType})`],
     ["Equipment type", equipment.equipmentType],
     ["Category", equipment.category],
+    ["Serial number", equipment.serialNumber || "—"],
     ["Variant", equipment.variant || "—"],
-    ["Quantity", String(equipment.quantityTotal)],
     ["Rental price", formatPrice(equipment.rentalPrice)],
     ["Condition", equipment.conditionStatus],
     ["Status", equipment.status],
@@ -167,56 +190,91 @@ export function EquipmentDetailsModal({
         </div>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
-          {/* Equipment image */}
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3">
-            {equipment.imageUrl ? (
-              <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
-                <ResolvedImage
-                  src={equipment.imageUrl}
-                  alt={equipment.name}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ) : null}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-[#64665f]">
-                {equipment.imageUrl ? "Equipment photo" : "No image uploaded yet (JPG, PNG, WebP up to 10 MB)."}
-              </p>
-              {imageError && (
-                <p role="alert" className="mt-1 text-xs text-[#a34d42]">
-                  {imageError}
+          {/* Equipment images */}
+          <div className="space-y-3 rounded-lg border border-[#e8e8e2] bg-[#fafaf8] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
+                  Equipment photos ({galleryImages.length > 0 ? galleryImages.length : equipment.imageUrl ? 1 : 0})
                 </p>
-              )}
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(event) => void handleUploadImage(event.target.files?.[0])}
-              />
-              <button
-                type="button"
-                disabled={imageBusy}
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
-              >
-                <ImagePlus size={14} />
-                {imageBusy ? "Uploading…" : equipment.imageUrl ? "Replace image" : "Upload image"}
-              </button>
-              {equipment.imageUrl && (
+                <p className="mt-0.5 text-xs text-[#64665f]">
+                  JPG, PNG, or WebP up to 10 MB per image.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(event) => void handleUploadImages(event.target.files)}
+                />
                 <button
                   type="button"
                   disabled={imageBusy}
-                  onClick={() => void handleDeleteImage()}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs font-semibold text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+                >
+                  <ImagePlus size={14} />
+                  {imageBusy ? "Uploading…" : "Add photos"}
+                </button>
+              </div>
+            </div>
+
+            {imageError && (
+              <p role="alert" className="text-xs text-[#a34d42]">
+                {imageError}
+              </p>
+            )}
+
+            {galleryImages.length > 0 ? (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {galleryImages.map((img) => (
+                  <div
+                    key={img.imageId}
+                    className="group relative aspect-4/3 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]"
+                  >
+                    <ResolvedImage
+                      src={img.imageUrl}
+                      alt={equipment.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      disabled={imageBusy}
+                      onClick={() => void handleDeleteImageById(img.imageId)}
+                      aria-label="Remove photo"
+                      title="Remove photo"
+                      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-[#a34d42] shadow-xs transition-colors hover:bg-[#fbefed] disabled:opacity-50"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : equipment.imageUrl ? (
+              <div className="flex items-center gap-3">
+                <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-md border border-[#e0e0da] bg-[#f0f0ec]">
+                  <ResolvedImage
+                    src={equipment.imageUrl}
+                    alt={equipment.name}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={imageBusy}
+                  onClick={() => void handleDeleteLegacyImage()}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#e6c3bd] bg-white px-3 text-xs font-semibold text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
                 >
                   <Trash2 size={14} />
                   Remove
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#777973]">No photos uploaded yet.</p>
+            )}
           </div>
 
           <dl className="grid gap-3 rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-4 text-sm sm:grid-cols-2">
