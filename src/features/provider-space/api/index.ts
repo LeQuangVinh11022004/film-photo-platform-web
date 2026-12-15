@@ -47,10 +47,10 @@ export async function deleteMyProviderSpace(spaceId: string) {
 	await httpClient.delete(`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}`);
 }
 
-export async function addMyProviderSpaceImage(spaceId: string, imageUrl: string) {
+export async function addMyProviderSpaceImage(spaceId: string, imageUrl: string, imageType?: string) {
 	const response = await httpClient.post<ProviderSpaceImage>(
 		`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/images`,
-		{ imageUrl },
+		imageType ? { imageUrl, imageType } : { imageUrl },
 	);
 	return { ...response.data, imageUrl: providerSpaceImageUrl(response.data.imageUrl) };
 }
@@ -100,4 +100,42 @@ export async function deleteMyProviderSpaceAvailability(spaceId: string, availab
 
 export async function deleteMyProviderSpaceImage(spaceId: string, imageId: string) {
 	await httpClient.delete(`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}/images/${encodeURIComponent(imageId)}`);
+}
+
+export async function deleteMyProviderSpaceWithImages(spaceId: string) {
+	const rawSpace = (
+		await httpClient.get<ProviderSpace>(`${endpoints.provider.spaces}/${encodeURIComponent(spaceId)}`)
+	).data;
+	const images = rawSpace.images ?? [];
+	const deletedImages: ProviderSpaceImage[] = [];
+
+	const rollbackDeletedImages = async () => {
+		if (deletedImages.length === 0) return;
+		await Promise.allSettled(
+			deletedImages.map((image) =>
+				addMyProviderSpaceImage(
+					spaceId,
+					image.imageUrl,
+					image.imageType ?? undefined,
+				),
+			),
+		);
+	};
+
+	for (const image of images) {
+		try {
+			await deleteMyProviderSpaceImage(spaceId, image.imageId);
+			deletedImages.push(image);
+		} catch (imageError) {
+			await rollbackDeletedImages();
+			throw imageError;
+		}
+	}
+
+	try {
+		await deleteMyProviderSpace(spaceId);
+	} catch (spaceError) {
+		await rollbackDeletedImages();
+		throw spaceError;
+	}
 }

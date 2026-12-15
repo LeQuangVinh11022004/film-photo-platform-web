@@ -41,13 +41,11 @@ export function ProviderSpaceTable({
 }: ProviderSpaceTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-220 border-collapse text-left">
+      <table className="w-full min-w-180 border-collapse text-left">
         <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase text-[#777973]">
           <tr>
             <th className="px-5 py-3">{columnLabel}</th>
-            <th className="px-4 py-3">Type</th>
             <th className="px-4 py-3">Address</th>
-            <th className="px-4 py-3">Capacity</th>
             <th className="px-4 py-3">Hourly rate</th>
             <th className="px-4 py-3">Condition</th>
             <th className="px-4 py-3">Status</th>
@@ -91,13 +89,7 @@ export function ProviderSpaceTable({
                   </div>
                 </td>
                 <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                  {space.type}
-                </td>
-                <td className="px-4 py-3.5 text-sm text-[#686a64]">
                   {space.address}
-                </td>
-                <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                  {space.capacity == null ? "—" : `${space.capacity} people`}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[#686a64]">
                   {formatSpaceHourlyRate(space.hourlyRate)}
@@ -173,7 +165,7 @@ export function ProviderSpaceTable({
           {spaces.length === 0 && (
             <tr>
               <td
-                colSpan={8}
+                colSpan={6}
                 className="px-5 py-12 text-center text-sm text-[#777973]"
               >
                 <p>

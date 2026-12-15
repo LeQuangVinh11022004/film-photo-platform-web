@@ -7,7 +7,11 @@ import type {
   ProviderSpaceConditionStatus,
   ProviderSpaceRequest,
 } from "@/features/provider-space";
-import { normalizeAddressKey, verifyRealAddress } from "@/features/provider-space/addressGeocoding";
+import {
+  extractCityDistrictFromAddress,
+  normalizeAddressKey,
+  verifyRealAddress,
+} from "@/features/provider-space/addressGeocoding";
 import { SpaceAddressMapModal } from "@/features/provider-space/components/SpaceAddressMapModal";
 import {
   FieldError,
@@ -85,12 +89,26 @@ export function StudioModal({
   // Step 1: Basic info
   const [name, setName] = useState(space?.name ?? "");
   const [address, setAddress] = useState(space?.address ?? "");
+  const [city, setCity] = useState(space?.city ?? "");
+  const [district, setDistrict] = useState(space?.district ?? "");
+  const [latitude, setLatitude] = useState<number | null>(space?.latitude ?? null);
+  const [longitude, setLongitude] = useState<number | null>(space?.longitude ?? null);
+  const [floorNumber, setFloorNumber] = useState(
+    space?.floorNumber == null ? "" : String(space.floorNumber),
+  );
+  const [hasElevator, setHasElevator] = useState(Boolean(space?.hasElevator));
   const [capacity, setCapacity] = useState(space?.capacity == null ? "" : String(space.capacity));
   const [hourlyRate, setHourlyRate] = useState(
     space?.hourlyRate == null ? "" : String(Math.round(space.hourlyRate)),
   );
   const [minBookingHours, setMinBookingHours] = useState(
     space?.minBookingHours == null ? "1" : String(space.minBookingHours),
+  );
+  const [securityDeposit, setSecurityDeposit] = useState(
+    space?.securityDeposit == null ? "" : String(Math.round(space.securityDeposit)),
+  );
+  const [cleaningFee, setCleaningFee] = useState(
+    space?.cleaningFee == null ? "" : String(Math.round(space.cleaningFee)),
   );
   const [lengthM, setLengthM] = useState(
     space?.details?.lengthM == null ? "" : String(space.details.lengthM),
@@ -115,6 +133,22 @@ export function StudioModal({
 
   // Step 3: Additional studio details
   const [artisticStyle, setArtisticStyle] = useState(space?.details?.artisticStyle ?? "");
+  const [hasNaturalLight, setHasNaturalLight] = useState(
+    Boolean(space?.details?.hasNaturalLight),
+  );
+  const [hasBlackoutCurtains, setHasBlackoutCurtains] = useState(
+    Boolean(space?.details?.hasBlackoutCurtains),
+  );
+  const [backdropTypes, setBackdropTypes] = useState(space?.details?.backdropTypes ?? "");
+  const [powerCapacityAmps, setPowerCapacityAmps] = useState(
+    space?.details?.powerCapacityAmps == null ? "" : String(space.details.powerCapacityAmps),
+  );
+  const [hasThreePhasePower, setHasThreePhasePower] = useState(
+    Boolean(space?.details?.hasThreePhasePower),
+  );
+  const [hasMakeupRoom, setHasMakeupRoom] = useState(
+    Boolean(space?.details?.hasMakeupRoom),
+  );
   const [lightingConditions, setLightingConditions] = useState(
     space?.details?.lightingConditions ?? "",
   );
@@ -144,9 +178,17 @@ export function StudioModal({
     return (
       name !== (space?.name ?? "") ||
       address !== (space?.address ?? "") ||
+      city !== (space?.city ?? "") ||
+      district !== (space?.district ?? "") ||
+      floorNumber !== (space?.floorNumber == null ? "" : String(space.floorNumber)) ||
+      hasElevator !== Boolean(space?.hasElevator) ||
       capacity !== (space?.capacity == null ? "" : String(space.capacity)) ||
       hourlyRate !== (space?.hourlyRate == null ? "" : String(Math.round(space.hourlyRate))) ||
       minBookingHours !== (space?.minBookingHours == null ? "1" : String(space.minBookingHours)) ||
+      securityDeposit !==
+        (space?.securityDeposit == null ? "" : String(Math.round(space.securityDeposit))) ||
+      cleaningFee !==
+        (space?.cleaningFee == null ? "" : String(Math.round(space.cleaningFee))) ||
       lengthM !== (initialDetails?.lengthM == null ? "" : String(initialDetails.lengthM)) ||
       widthM !== (initialDetails?.widthM == null ? "" : String(initialDetails.widthM)) ||
       heightM !== (initialDetails?.heightM == null ? "" : String(initialDetails.heightM)) ||
@@ -156,6 +198,15 @@ export function StudioModal({
           statusNote !== (space?.statusNote ?? ""))) ||
       imagePreviews.length > 0 ||
       artisticStyle !== (initialDetails?.artisticStyle ?? "") ||
+      hasNaturalLight !== Boolean(initialDetails?.hasNaturalLight) ||
+      hasBlackoutCurtains !== Boolean(initialDetails?.hasBlackoutCurtains) ||
+      backdropTypes !== (initialDetails?.backdropTypes ?? "") ||
+      powerCapacityAmps !==
+        (initialDetails?.powerCapacityAmps == null
+          ? ""
+          : String(initialDetails.powerCapacityAmps)) ||
+      hasThreePhasePower !== Boolean(initialDetails?.hasThreePhasePower) ||
+      hasMakeupRoom !== Boolean(initialDetails?.hasMakeupRoom) ||
       lightingConditions !== (initialDetails?.lightingConditions ?? "") ||
       acousticDetails !== (initialDetails?.acousticDetails ?? "") ||
       usagePolicies !== (initialDetails?.usagePolicies ?? "") ||
@@ -168,9 +219,15 @@ export function StudioModal({
   }, [
     name,
     address,
+    city,
+    district,
+    floorNumber,
+    hasElevator,
     capacity,
     hourlyRate,
     minBookingHours,
+    securityDeposit,
+    cleaningFee,
     lengthM,
     widthM,
     heightM,
@@ -180,6 +237,12 @@ export function StudioModal({
     statusNote,
     imagePreviews.length,
     artisticStyle,
+    hasNaturalLight,
+    hasBlackoutCurtains,
+    backdropTypes,
+    powerCapacityAmps,
+    hasThreePhasePower,
+    hasMakeupRoom,
     lightingConditions,
     acousticDetails,
     usagePolicies,
@@ -229,6 +292,11 @@ export function StudioModal({
     addError(errors, "address", requiredText(address, "Address", { min: 5, max: 500 }));
     addError(
       errors,
+      "floorNumber",
+      numberError(floorNumber, "Floor number", { required: false, min: -10, max: 200, integer: true }),
+    );
+    addError(
+      errors,
       "capacity",
       numberError(capacity, "Capacity", { required: true, min: 1, max: 2147483647, integer: true }),
     );
@@ -258,8 +326,26 @@ export function StudioModal({
       numberError(minBookingHours, "Minimum booking hours", {
         required: true,
         min: 1,
-        max: 24,
+        max: 1000,
         integer: true,
+      }),
+    );
+    addError(
+      errors,
+      "securityDeposit",
+      numberError(securityDeposit, "Security deposit", {
+        required: false,
+        min: 0,
+        max: 9999999999.99,
+      }),
+    );
+    addError(
+      errors,
+      "cleaningFee",
+      numberError(cleaningFee, "Cleaning fee", {
+        required: false,
+        min: 0,
+        max: 9999999999.99,
       }),
     );
     addError(
@@ -310,6 +396,13 @@ export function StudioModal({
         setFormError(reason);
         return false;
       }
+      if (verification.match) {
+        setLatitude(verification.match.lat);
+        setLongitude(verification.match.lon);
+        const parsed = extractCityDistrictFromAddress(verification.match.address || address);
+        setCity(verification.match.city?.trim() || parsed.city || "");
+        setDistrict(verification.match.district?.trim() || parsed.district || "");
+      }
       setVerifiedAddressKey(currentAddressKey);
     }
 
@@ -331,6 +424,17 @@ export function StudioModal({
     const errors: Record<string, string> = {};
 
     addError(errors, "artisticStyle", requiredText(artisticStyle, "Artistic style", { min: 1, max: 255 }));
+    addError(errors, "backdropTypes", optionalText(backdropTypes, "Backdrop types", 500));
+    addError(
+      errors,
+      "powerCapacityAmps",
+      numberError(powerCapacityAmps, "Power capacity (Amps)", {
+        required: false,
+        min: 0,
+        max: 10000,
+        integer: true,
+      }),
+    );
     addError(
       errors,
       "lightingConditions",
@@ -551,19 +655,35 @@ export function StudioModal({
       conditionStatus === "DAMAGED" ||
       conditionStatus === "UNDER_MAINTENANCE";
 
+    const fallbackLocation = extractCityDistrictFromAddress(address);
+    const resolvedCity = city.trim() || fallbackLocation.city;
+    const resolvedDistrict = district.trim() || fallbackLocation.district;
+
     const payload: ProviderSpaceRequest = {
       name: name.trim(),
       type: "STUDIO",
       description: description.trim(),
       address: address.trim(),
+      city: resolvedCity,
+      district: resolvedDistrict,
+      latitude,
+      longitude,
+      floorNumber: floorNumber === "" ? null : Number(floorNumber),
+      hasElevator,
       capacity: capacity === "" ? null : Number(capacity),
       hourlyRate: hourlyRate === "" ? null : Number(hourlyRate),
       minBookingHours: minBookingHours === "" ? null : Number(minBookingHours),
-      status,
-      ...(isEditMode && validCondition
+      securityDeposit: securityDeposit === "" ? null : Number(securityDeposit),
+      cleaningFee: cleaningFee === "" ? null : Number(cleaningFee),
+      ...(isEditMode
         ? {
-            conditionStatus: conditionStatus as ProviderSpaceConditionStatus,
-            statusNote: statusNote.trim(),
+            status,
+            ...(validCondition
+              ? {
+                  conditionStatus: conditionStatus as ProviderSpaceConditionStatus,
+                  statusNote: statusNote.trim(),
+                }
+              : {}),
           }
         : {}),
       details: {
@@ -572,12 +692,25 @@ export function StudioModal({
         heightM: heightM === "" ? null : Number(heightM),
         artisticStyle: artisticStyle.trim() || null,
         supportedProcesses: null,
+        hasNaturalLight,
+        hasBlackoutCurtains,
+        backdropTypes: backdropTypes.trim() || null,
+        powerCapacityAmps: powerCapacityAmps === "" ? null : Number(powerCapacityAmps),
+        hasThreePhasePower,
+        hasMakeupRoom,
+        supportedFilmFormats: null,
+        isTotalLightTight: null,
+        safelightTypes: null,
+        enlargerStationCount: null,
+        waterSupplyDetails: null,
+        hasTempControlledWater: null,
+        chemicalPolicy: null,
+        safetyEquipment: null,
         lightingConditions: lightingConditions.trim() || null,
         ventilationDetails: null,
-        waterSupplyDetails: null,
         acousticDetails: acousticDetails.trim() || null,
         usagePolicies: usagePolicies.trim() || null,
-        amenities,
+        amenities: amenities.length > 0 ? amenities.join(", ") : null,
         operatingHours: serializeOperatingHoursRules(operatingRules),
       },
     };
@@ -748,6 +881,42 @@ export function StudioModal({
                     )}
                   </div>
 
+                  <div className="sm:col-span-6">
+                    <label
+                      htmlFor="studio-floor-number"
+                      className="mb-1.5 block text-sm font-medium text-[#343630]"
+                    >
+                      Floor
+                    </label>
+                    <input
+                      id="studio-floor-number"
+                      type="number"
+                      min={-10}
+                      max={200}
+                      value={floorNumber}
+                      onChange={(event) => {
+                        setFloorNumber(event.target.value);
+                        clearFieldError("floorNumber");
+                      }}
+                      placeholder="e.g. 2"
+                      aria-invalid={Boolean(fieldErrors.floorNumber)}
+                      className={`${inputClassName} ${fieldErrors.floorNumber ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.floorNumber} />
+                  </div>
+
+                  <div className="flex items-end sm:col-span-6">
+                    <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-md border border-[#d8d8d1] bg-[#fafaf8] px-3 text-sm font-medium text-[#343630]">
+                      <input
+                        type="checkbox"
+                        checked={hasElevator}
+                        onChange={(event) => setHasElevator(event.target.checked)}
+                        className="h-4 w-4 rounded border-[#cfd2c8] accent-[#39724b]"
+                      />
+                      <span>Has elevator</span>
+                    </label>
+                  </div>
+
                   <div className="sm:col-span-4">
                     <label
                       htmlFor="studio-capacity"
@@ -817,6 +986,54 @@ export function StudioModal({
                       className={`${inputClassName} ${fieldErrors.minBookingHours ? inputErrorClassName : ""}`}
                     />
                     <FieldError message={fieldErrors.minBookingHours} />
+                  </div>
+
+                  <div className="sm:col-span-6">
+                    <label
+                      htmlFor="studio-security-deposit"
+                      className="mb-1.5 block text-sm font-medium text-[#343630]"
+                    >
+                      Security deposit <span className="font-normal text-[#64665f]">(VND, optional)</span>
+                    </label>
+                    <input
+                      id="studio-security-deposit"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={securityDeposit}
+                      onChange={(event) => {
+                        setSecurityDeposit(event.target.value.replace(/\D/g, ""));
+                        clearFieldError("securityDeposit");
+                      }}
+                      placeholder="e.g. 500000"
+                      aria-invalid={Boolean(fieldErrors.securityDeposit)}
+                      className={`${inputClassName} ${fieldErrors.securityDeposit ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.securityDeposit} />
+                  </div>
+
+                  <div className="sm:col-span-6">
+                    <label
+                      htmlFor="studio-cleaning-fee"
+                      className="mb-1.5 block text-sm font-medium text-[#343630]"
+                    >
+                      Cleaning fee <span className="font-normal text-[#64665f]">(VND, optional)</span>
+                    </label>
+                    <input
+                      id="studio-cleaning-fee"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={cleaningFee}
+                      onChange={(event) => {
+                        setCleaningFee(event.target.value.replace(/\D/g, ""));
+                        clearFieldError("cleaningFee");
+                      }}
+                      placeholder="e.g. 100000"
+                      aria-invalid={Boolean(fieldErrors.cleaningFee)}
+                      className={`${inputClassName} ${fieldErrors.cleaningFee ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.cleaningFee} />
                   </div>
 
                   <div className="sm:col-span-4">
@@ -985,7 +1202,7 @@ export function StudioModal({
               {/* STEP 3: Additional Studio Details */}
               {step === 3 && (
                 <div className="grid gap-4 sm:col-span-12 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
+                  <div>
                     <label
                       htmlFor="studio-artistic-style"
                       className="mb-1.5 block text-sm font-medium text-[#343630]"
@@ -1004,6 +1221,91 @@ export function StudioModal({
                       className={`${inputClassName} ${fieldErrors.artisticStyle ? inputErrorClassName : ""}`}
                     />
                     <FieldError message={fieldErrors.artisticStyle} />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="studio-power-capacity"
+                      className="mb-1.5 block text-sm font-medium text-[#343630]"
+                    >
+                      Power capacity <span className="font-normal text-[#64665f]">(Amps, optional)</span>
+                    </label>
+                    <input
+                      id="studio-power-capacity"
+                      type="number"
+                      min={0}
+                      max={10000}
+                      value={powerCapacityAmps}
+                      onChange={(event) => {
+                        setPowerCapacityAmps(event.target.value);
+                        clearFieldError("powerCapacityAmps");
+                      }}
+                      placeholder="e.g. 60"
+                      className={`${inputClassName} ${fieldErrors.powerCapacityAmps ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.powerCapacityAmps} />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="studio-backdrop-types"
+                      className="mb-1.5 block text-sm font-medium text-[#343630]"
+                    >
+                      Backdrop types <span className="font-normal text-[#64665f]">(optional)</span>
+                    </label>
+                    <input
+                      id="studio-backdrop-types"
+                      maxLength={500}
+                      value={backdropTypes}
+                      onChange={(event) => {
+                        setBackdropTypes(event.target.value);
+                        clearFieldError("backdropTypes");
+                      }}
+                      placeholder="e.g. Cyclorama wall, Seamless paper, Muslin, Chroma green"
+                      className={`${inputClassName} ${fieldErrors.backdropTypes ? inputErrorClassName : ""}`}
+                    />
+                    <FieldError message={fieldErrors.backdropTypes} />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <p className="mb-2 text-sm font-medium text-[#343630]">Studio features</p>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      {[
+                        {
+                          label: "Natural light",
+                          checked: hasNaturalLight,
+                          onChange: setHasNaturalLight,
+                        },
+                        {
+                          label: "Blackout curtains",
+                          checked: hasBlackoutCurtains,
+                          onChange: setHasBlackoutCurtains,
+                        },
+                        {
+                          label: "Three-phase power",
+                          checked: hasThreePhasePower,
+                          onChange: setHasThreePhasePower,
+                        },
+                        {
+                          label: "Makeup room",
+                          checked: hasMakeupRoom,
+                          onChange: setHasMakeupRoom,
+                        },
+                      ].map((feature) => (
+                        <label
+                          key={feature.label}
+                          className="flex cursor-pointer items-center gap-2 rounded-md border border-[#d8d8d1] bg-[#fafaf8] px-3 py-2.5 text-sm font-medium text-[#343630] transition-colors hover:bg-white"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={feature.checked}
+                            onChange={(event) => feature.onChange(event.target.checked)}
+                            className="h-4 w-4 rounded border-[#cfd2c8] accent-[#39724b]"
+                          />
+                          <span>{feature.label}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -1140,8 +1442,19 @@ export function StudioModal({
           open={mapPickerOpen}
           initialAddress={address}
           onClose={() => setMapPickerOpen(false)}
-          onConfirm={({ address: pickedAddress }) => {
+          onConfirm={({
+            address: pickedAddress,
+            lat,
+            lon,
+            city: pickedCity,
+            district: pickedDistrict,
+          }) => {
+            const parsed = extractCityDistrictFromAddress(pickedAddress);
             setAddress(pickedAddress);
+            setLatitude(lat);
+            setLongitude(lon);
+            setCity(pickedCity?.trim() || parsed.city || "");
+            setDistrict(pickedDistrict?.trim() || parsed.district || "");
             setVerifiedAddressKey(normalizeAddressKey(pickedAddress));
             clearFieldError("address");
             setFormError("");
