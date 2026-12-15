@@ -11803,6 +11803,15 @@
           "unitPrice": {
             "type": "number",
             "format": "double"
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12307,6 +12316,56 @@
           },
           "details": {
             "$ref": "#/components/schemas/ProviderSpaceDetailRequestDTO"
+          },
+          "city": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasElevator": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "minBookingHours": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "securityDeposit": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "cleaningFee": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -12372,6 +12431,44 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasElevator": {
+            "type": "boolean"
+          },
+          "minBookingHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "securityDeposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "cleaningFee": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -12845,6 +12942,15 @@
           "unitPrice": {
             "type": "number",
             "format": "double"
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -14717,6 +14823,10 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -14929,6 +15039,10 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -15010,6 +15124,16 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "spaceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -15073,6 +15197,29 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "spaceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "spaceType": {
+            "type": "string",
+            "nullable": true
+          },
+          "equipmentUnitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "equipmentCatalogId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -15731,6 +15878,56 @@
           },
           "details": {
             "$ref": "#/components/schemas/ProviderSpaceDetailRequestDTO"
+          },
+          "city": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasElevator": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "minBookingHours": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "securityDeposit": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "cleaningFee": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -15792,6 +15989,69 @@
           },
           "operatingHours": {
             "nullable": true
+          },
+          "hasNaturalLight": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "hasBlackoutCurtains": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "backdropTypes": {
+            "type": "string",
+            "nullable": true
+          },
+          "powerCapacityAmps": {
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasThreePhasePower": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "hasMakeupRoom": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "supportedFilmFormats": {
+            "type": "string",
+            "nullable": true
+          },
+          "isTotalLightTight": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "safelightTypes": {
+            "type": "string",
+            "nullable": true
+          },
+          "enlargerStationCount": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "waterSupplyDetails": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasTempControlledWater": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "chemicalPolicy": {
+            "maxLength": 50,
+            "type": "string",
+            "nullable": true
+          },
+          "safetyEquipment": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -15842,6 +16102,57 @@
             "nullable": true
           },
           "operatingHours": {
+            "nullable": true
+          },
+          "hasNaturalLight": {
+            "type": "boolean"
+          },
+          "hasBlackoutCurtains": {
+            "type": "boolean"
+          },
+          "backdropTypes": {
+            "type": "string",
+            "nullable": true
+          },
+          "powerCapacityAmps": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasThreePhasePower": {
+            "type": "boolean"
+          },
+          "hasMakeupRoom": {
+            "type": "boolean"
+          },
+          "supportedFilmFormats": {
+            "type": "string",
+            "nullable": true
+          },
+          "isTotalLightTight": {
+            "type": "boolean"
+          },
+          "safelightTypes": {
+            "type": "string",
+            "nullable": true
+          },
+          "enlargerStationCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waterSupplyDetails": {
+            "type": "string",
+            "nullable": true
+          },
+          "hasTempControlledWater": {
+            "type": "boolean"
+          },
+          "chemicalPolicy": {
+            "type": "string",
+            "nullable": true
+          },
+          "safetyEquipment": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -15949,6 +16260,56 @@
           },
           "details": {
             "$ref": "#/components/schemas/ProviderSpaceDetailRequestDTO"
+          },
+          "city": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "maxLength": 100,
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasElevator": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "minBookingHours": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "securityDeposit": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "cleaningFee": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -16020,6 +16381,44 @@
               "$ref": "#/components/schemas/ProviderSpaceImageResponseDTO"
             },
             "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "floorNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hasElevator": {
+            "type": "boolean"
+          },
+          "minBookingHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "securityDeposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "cleaningFee": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

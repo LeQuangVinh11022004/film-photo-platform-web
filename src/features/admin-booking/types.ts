@@ -25,6 +25,8 @@ export type AdminBookingPayment = {
 /** Matches backend AdminBookingEquipmentDTO. */
 export type AdminBookingEquipment = {
 	equipmentId: string;
+	equipmentUnitId?: string | null;
+	serialNumber?: string | null;
 	name: string;
 	quantity: number;
 	unitPrice: number;

@@ -21,9 +21,22 @@ export type ProviderSpaceDetails = {
 	heightM: number | null;
 	artisticStyle: string | null;
 	supportedProcesses: string | null;
+	hasNaturalLight?: boolean | null;
+	hasBlackoutCurtains?: boolean | null;
+	backdropTypes?: string | null;
+	powerCapacityAmps?: number | null;
+	hasThreePhasePower?: boolean | null;
+	hasMakeupRoom?: boolean | null;
+	supportedFilmFormats?: string | null;
+	isTotalLightTight?: boolean | null;
+	safelightTypes?: string | null;
+	enlargerStationCount?: number | null;
+	waterSupplyDetails?: string | null;
+	hasTempControlledWater?: boolean | null;
+	chemicalPolicy?: string | null;
+	safetyEquipment?: string | null;
 	lightingConditions: string | null;
 	ventilationDetails: string | null;
-	waterSupplyDetails?: string | null;
 	acousticDetails: string | null;
 	usagePolicies: string | null;
 	amenities: string[] | Record<string, unknown> | string | null;
@@ -63,6 +76,12 @@ export type ProviderSpace = {
 	type: string;
 	description: string;
 	address: string;
+	city?: string | null;
+	district?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
+	floorNumber?: number | null;
+	hasElevator?: boolean;
 	capacity: number | null;
 	status: string;
 	conditionStatus?: ProviderSpaceConditionStatus | string;
@@ -72,6 +91,8 @@ export type ProviderSpace = {
 	details: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
 	minBookingHours?: number | null;
+	securityDeposit?: number | null;
+	cleaningFee?: number | null;
 	images: ProviderSpaceImage[];
 };
 
@@ -80,6 +101,12 @@ export type ProviderSpaceRequest = {
 	type: string;
 	description: string;
 	address: string;
+	city?: string | null;
+	district?: string | null;
+	latitude?: number | null;
+	longitude?: number | null;
+	floorNumber?: number | null;
+	hasElevator?: boolean | null;
 	capacity: number | null;
 	status: "ACTIVE" | "INACTIVE";
 	conditionStatus?: ProviderSpaceConditionStatus;
@@ -87,6 +114,8 @@ export type ProviderSpaceRequest = {
 	details?: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
 	minBookingHours?: number | null;
+	securityDeposit?: number | null;
+	cleaningFee?: number | null;
 };
 
 export type ListProviderSpacesParams = {
