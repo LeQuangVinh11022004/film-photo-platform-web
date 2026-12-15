@@ -540,8 +540,8 @@ export default function MaintenancePage() {
             action === "start" ? "UNDER_MAINTENANCE" : "GOOD",
           statusNote: eqItem.statusNote ?? null,
         });
-      } else if (maintenance.studioId || maintenance.darkroomId) {
-        const targetSpaceId = maintenance.studioId ?? maintenance.darkroomId!;
+      } else if (maintenance.spaceId || maintenance.studioId || maintenance.darkroomId) {
+        const targetSpaceId = maintenance.spaceId ?? maintenance.studioId ?? maintenance.darkroomId!;
         const spaceItem = await getMyProviderSpace(targetSpaceId);
         await updateMyProviderSpace(spaceItem.spaceId, {
           name: spaceItem.name,
