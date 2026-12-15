@@ -3,9 +3,46 @@ export type GeocodeResult = {
   lat: number;
   lon: number;
   address: string;
+  city?: string;
+  district?: string;
   displayName: string;
   isSpecific: boolean;
 };
+
+export function extractCityDistrictFromAddress(rawAddress: string): {
+  city: string | null;
+  district: string | null;
+} {
+  const parts = rawAddress
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (parts.length === 0) return { city: null, district: null };
+
+  // Strip trailing country name or postal code if present
+  const cleaned = [...parts];
+  while (cleaned.length > 1) {
+    const last = cleaned[cleaned.length - 1].toLowerCase();
+    if (
+      last === "việt nam" ||
+      last === "vietnam" ||
+      last === "vn" ||
+      /^\d{5,6}$/.test(last)
+    ) {
+      cleaned.pop();
+    } else {
+      break;
+    }
+  }
+
+  if (cleaned.length === 1) {
+    return { city: cleaned[0], district: null };
+  }
+  const city = cleaned[cleaned.length - 1] || null;
+  const district = cleaned.length >= 3 ? cleaned[cleaned.length - 2] || null : null;
+  return { city, district };
+}
 
 export type AddressVerificationResult = {
   valid: boolean;

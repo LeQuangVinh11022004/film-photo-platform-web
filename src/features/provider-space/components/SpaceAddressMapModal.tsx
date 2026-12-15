@@ -15,7 +15,13 @@ type SpaceAddressMapModalProps = {
   open: boolean;
   initialAddress?: string;
   onClose: () => void;
-  onConfirm: (result: { address: string; lat: number; lon: number }) => void;
+  onConfirm: (result: {
+    address: string;
+    lat: number;
+    lon: number;
+    city?: string;
+    district?: string;
+  }) => void;
 };
 
 const DEFAULT_CENTER: [number, number] = [10.7769, 106.7009];
@@ -274,6 +280,8 @@ export function SpaceAddressMapModal({
       address: selected.address.trim(),
       lat: selected.lat,
       lon: selected.lon,
+      city: selected.city?.trim() || undefined,
+      district: selected.district?.trim() || undefined,
     });
   };
 

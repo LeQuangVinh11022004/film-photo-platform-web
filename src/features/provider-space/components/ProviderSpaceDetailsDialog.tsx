@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import axios from "axios";
-import { Calendar, Trash2, Upload, X } from "lucide-react";
+import { Calendar, Check, Clock, MapPin, Trash2, Upload, X } from "lucide-react";
 import {
     addMyProviderSpaceImage,
     deleteMyProviderSpaceImage,
 } from "../api";
 import { uploadProviderSpaceImage } from "../api/uploadImage";
+import {
+    OPERATING_DAYS,
+    parseOperatingHoursToRules,
+} from "../operatingHours";
+import { getSpaceConditionTone, getSpaceStatusTone } from "../utils";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
 import { prepareImageForUpload } from "@/shared/utils/imageUpload";
 import type { ProviderSpace } from "../types";
@@ -133,6 +138,7 @@ export function ProviderSpaceDetailsDialog({
     const [imagePreviews, setImagePreviews] = useState<ImagePreviewItem[]>([]);
     const imagePreviewsRef = useRef<ImagePreviewItem[]>([]);
     const [imageUrl, setImageUrl] = useState("");
+    const [imageType, setImageType] = useState("INTERIOR");
     const [uploadingImage, setUploadingImage] = useState(false);
     const [imageError, setImageError] = useState("");
     const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -261,7 +267,7 @@ export function ProviderSpaceDetailsDialog({
         setUploadingImage(true);
         setImageError("");
         try {
-            await addMyProviderSpaceImage(space.spaceId, imageUrl.trim());
+            await addMyProviderSpaceImage(space.spaceId, imageUrl.trim(), imageType);
             setImageUrl("");
             try {
                 await onRefresh(space.spaceId);
@@ -292,8 +298,98 @@ export function ProviderSpaceDetailsDialog({
         }
     }
 
-    const formattedHourlyRate =
-        space.hourlyRate == null ? "Not set" : `${space.hourlyRate.toLocaleString("vi-VN")} VND/h`;
+    const isDarkroom = space.type.toUpperCase() === "DARKROOM";
+    const isStudio = space.type.toUpperCase() === "STUDIO";
+    const formatVnd = (value?: number | null, suffix = "VND") =>
+        value == null ? "Not set" : `${value.toLocaleString("vi-VN")} ${suffix}`;
+    const formattedHourlyRate = formatVnd(space.hourlyRate, "VND/h");
+    const mergedLocation = [
+        space.floorNumber != null ? `Floor ${space.floorNumber}` : null,
+        space.address?.trim() || null,
+    ]
+        .filter(Boolean)
+        .join(", ");
+
+    const renderBoolBadge = (value?: boolean | null, label?: string) => {
+        if (value == null) return null;
+        return value ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#e5f0e8] px-2.5 py-0.5 text-xs font-semibold text-[#2f603e]">
+                <Check size={13} strokeWidth={2.5} />
+                {label ?? "Yes"}
+            </span>
+        ) : (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#f5e4e1] px-2.5 py-0.5 text-xs font-semibold text-[#a34d42]">
+                <X size={13} strokeWidth={2.5} />
+                {label ? `No ${label.toLowerCase()}` : "No"}
+            </span>
+        );
+    };
+
+    const operatingRules = parseOperatingHoursToRules(space.details?.operatingHours);
+    const fallbackOperatingHours =
+        operatingRules.length === 0 ? formatOperatingHours(space.details?.operatingHours) : null;
+
+    const dayShortMap = new Map(OPERATING_DAYS.map((d) => [d.key, d.short]));
+
+    const detailRows: Array<{ label: string; content: ReactNode }> = [];
+    if (space.details) {
+        const dims = [space.details.lengthM, space.details.widthM, space.details.heightM]
+            .filter((value) => value != null)
+            .join(" × ");
+        if (dims) {
+            detailRows.push({ label: "Dimensions", content: `${dims} m` });
+        }
+
+        const pushText = (label: string, raw: unknown) => {
+            const text = formatAmenities(raw);
+            if (text && text.trim()) {
+                detailRows.push({ label, content: text });
+            }
+        };
+        const pushBool = (label: string, value?: boolean | null) => {
+            if (value != null) {
+                detailRows.push({ label, content: renderBoolBadge(value) });
+            }
+        };
+
+        if (isStudio || !isDarkroom) {
+            pushText("Artistic style", space.details.artisticStyle);
+            pushBool("Natural light", space.details.hasNaturalLight);
+            pushBool("Blackout curtains", space.details.hasBlackoutCurtains);
+            pushText("Backdrop types", space.details.backdropTypes);
+            if (space.details.powerCapacityAmps != null) {
+                detailRows.push({
+                    label: "Power capacity",
+                    content: `${space.details.powerCapacityAmps} A`,
+                });
+            }
+            pushBool("Three-phase power", space.details.hasThreePhasePower);
+            pushBool("Makeup room", space.details.hasMakeupRoom);
+            pushText("Lighting", space.details.lightingConditions);
+            pushText("Acoustics", space.details.acousticDetails);
+        }
+
+        if (isDarkroom || !isStudio) {
+            pushText("Supported processes", space.details.supportedProcesses);
+            pushText("Supported film formats", space.details.supportedFilmFormats);
+            pushBool("Total light-tight", space.details.isTotalLightTight);
+            pushText("Safelight types", space.details.safelightTypes);
+            if (space.details.enlargerStationCount != null) {
+                detailRows.push({
+                    label: "Enlarger stations",
+                    content: String(space.details.enlargerStationCount),
+                });
+            }
+            pushText("Water supply", space.details.waterSupplyDetails);
+            pushBool("Temp-controlled water", space.details.hasTempControlledWater);
+            pushText("Ventilation", space.details.ventilationDetails);
+            pushText("Chemical policy", space.details.chemicalPolicy);
+            pushText("Safety equipment", space.details.safetyEquipment);
+        }
+
+        pushText("Usage policies", space.details.usagePolicies);
+        pushText("Amenities", space.details.amenities);
+    }
 
     return (
         <div
@@ -327,64 +423,9 @@ export function ProviderSpaceDetailsDialog({
                     </button>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
-                    <dl className="grid gap-x-6 sm:grid-cols-2">
-                        {[
-                            ["Type", space.type],
-                            ["Address", space.address],
-                            ["Capacity", space.capacity == null ? "Not set" : `${space.capacity} people`],
-                            ["Hourly rate", formattedHourlyRate],
-                            ["Status", space.status],
-                            ["Condition", space.conditionStatus || "—"],
-                            ["Condition note", space.statusNote || "—"],
-                        ].map(([label, value]) => (
-                            <div key={label} className="border-b border-[#eeeeea] py-3">
-                                <dt className="text-xs text-[#64665f]">{label}</dt>
-                                <dd className="mt-1 wrap-break-word text-sm font-medium text-[#343630]">{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-
-                    <div>
-                        <p className="text-sm font-semibold text-[#343630]">Description</p>
-                        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#686a64]">
-                            {space.description || "No description"}
-                        </p>
-                    </div>
-
-                    {space.details && (
-                        <dl className="grid gap-x-6 sm:grid-cols-2">
-                            <dt className="text-sm font-semibold text-[#343630] sm:col-span-2">Space details</dt>
-                            {[
-                                [
-                                    "Dimensions",
-                                    [space.details.lengthM, space.details.widthM, space.details.heightM]
-                                        .filter((value) => value != null)
-                                        .join(" × ") +
-                                        (space.details.lengthM != null || space.details.widthM != null || space.details.heightM != null ? " m" : ""),
-                                ],
-                                ["Artistic style", formatAmenities(space.details.artisticStyle)],
-                                ["Supported processes", formatAmenities(space.details.supportedProcesses)],
-                                ["Lighting", formatAmenities(space.details.lightingConditions)],
-                                ["Ventilation", formatAmenities(space.details.ventilationDetails)],
-                                ["Acoustics", formatAmenities(space.details.acousticDetails)],
-                                ["Usage policies", formatAmenities(space.details.usagePolicies)],
-                                ["Amenities", formatAmenities(space.details.amenities)],
-                                ["Operating hours", formatOperatingHours(space.details.operatingHours)],
-                            ]
-                                .filter(([, value]) => Boolean(value && String(value).trim() && String(value).trim() !== "m"))
-                                .map(([label, value]) => (
-                                    <div key={label} className="border-b border-[#eeeeea] py-2">
-                                        <dt className="text-xs text-[#64665f]">{label}</dt>
-                                        <dd className="mt-1 whitespace-pre-wrap text-sm text-[#343630]">
-                                            {String(value)}
-                                        </dd>
-                                    </div>
-                                ))}
-                        </dl>
-                    )}
-
-                    <section className="border-t border-[#eeeeea] pt-4">
+                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+                    {/* 1. Images */}
+                    <section>
                         <div className="flex items-center justify-between gap-3">
                             <h3 className="text-sm font-semibold text-[#343630]">Images</h3>
                             <span className="text-xs text-[#64665f]">{space.images.length} images</span>
@@ -440,6 +481,19 @@ export function ProviderSpaceDetailsDialog({
                                 placeholder="https://example.com/image.jpg"
                                 className={`${fieldClassName} min-w-0 flex-1`}
                             />
+                            <label htmlFor="space-image-type" className="sr-only">Image type</label>
+                            <select
+                                id="space-image-type"
+                                value={imageType}
+                                onChange={(event) => setImageType(event.target.value)}
+                                className="h-10 shrink-0 rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15"
+                            >
+                                <option value="COVER">COVER</option>
+                                <option value="INTERIOR">INTERIOR</option>
+                                <option value="EQUIPMENT">EQUIPMENT</option>
+                                <option value="AMENITY">AMENITY</option>
+                                <option value="OTHER">OTHER</option>
+                            </select>
                             <button
                                 type="submit"
                                 disabled={uploadingImage || !imageUrl.trim()}
@@ -449,7 +503,7 @@ export function ProviderSpaceDetailsDialog({
                             </button>
                         </form>
 
-                        <form onSubmit={handleUploadImages} className="mt-4 space-y-3">
+                        <form onSubmit={handleUploadImages} className="mt-3 space-y-3">
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                 <label htmlFor="space-image-file" className="sr-only">
                                     Choose images from this device
@@ -509,6 +563,180 @@ export function ProviderSpaceDetailsDialog({
                             </p>
                         </form>
                     </section>
+
+                    {/* 2. Core fields — 1 field per row */}
+                    <section className="border-t border-[#eeeeea] pt-4">
+                        <h3 className="mb-2 text-sm font-semibold text-[#343630]">Overview</h3>
+                        <dl className="divide-y divide-[#eeeeea] rounded-lg border border-[#eeeeea] bg-[#fcfcfa]">
+                            <div className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44 sm:pt-0.5">
+                                    Location
+                                </dt>
+                                <dd className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-sm font-medium text-[#343630]">
+                                    <span className="inline-flex items-start gap-1.5 wrap-break-word">
+                                        <MapPin size={15} className="mt-0.5 shrink-0 text-[#39724b]" />
+                                        <span>{mergedLocation || "Not set"}</span>
+                                    </span>
+                                    {renderBoolBadge(Boolean(space.hasElevator), "Elevator")}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Capacity
+                                </dt>
+                                <dd className="min-w-0 flex-1 text-sm font-medium text-[#343630]">
+                                    {space.capacity == null ? "Not set" : `${space.capacity} people`}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Hourly rate
+                                </dt>
+                                <dd className="min-w-0 flex-1 text-sm font-semibold text-[#20221f]">
+                                    {formattedHourlyRate}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Minimal booking hours
+                                </dt>
+                                <dd className="min-w-0 flex-1 text-sm font-medium text-[#343630]">
+                                    {space.minBookingHours == null
+                                        ? "Not set"
+                                        : `${space.minBookingHours} ${space.minBookingHours === 1 ? "hour" : "hours"}`}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Security deposit
+                                </dt>
+                                <dd className="min-w-0 flex-1 text-sm font-medium text-[#343630]">
+                                    {formatVnd(space.securityDeposit)}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Cleaning fee
+                                </dt>
+                                <dd className="min-w-0 flex-1 text-sm font-medium text-[#343630]">
+                                    {formatVnd(space.cleaningFee)}
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Status
+                                </dt>
+                                <dd className="min-w-0 flex-1">
+                                    <span
+                                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${getSpaceStatusTone(space.status)}`}
+                                    >
+                                        {space.status}
+                                    </span>
+                                </dd>
+                            </div>
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44">
+                                    Condition
+                                </dt>
+                                <dd className="min-w-0 flex-1">
+                                    <span
+                                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${getSpaceConditionTone(space.conditionStatus)}`}
+                                    >
+                                        {(space.conditionStatus || "GOOD").toUpperCase()}
+                                    </span>
+                                </dd>
+                            </div>
+
+                            {space.statusNote && (
+                                <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                    <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44 sm:pt-0.5">
+                                        Condition note
+                                    </dt>
+                                    <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-[#343630]">
+                                        {space.statusNote}
+                                    </dd>
+                                </div>
+                            )}
+
+                            <div className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44 sm:pt-0.5">
+                                    Description
+                                </dt>
+                                <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm leading-6 text-[#686a64]">
+                                    {space.description || "No description"}
+                                </dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    {/* 3. Studio / Darkroom Details — 1 field per row */}
+                    {(detailRows.length > 0 || operatingRules.length > 0 || fallbackOperatingHours) && (
+                        <section className="border-t border-[#eeeeea] pt-4">
+                            <h3 className="mb-2 text-sm font-semibold text-[#343630]">
+                                {isDarkroom ? "Darkroom details" : isStudio ? "Studio details" : "Space details"}
+                            </h3>
+                            <dl className="divide-y divide-[#eeeeea] rounded-lg border border-[#eeeeea] bg-[#fcfcfa]">
+                                {detailRows.map(({ label, content }) => (
+                                    <div
+                                        key={label}
+                                        className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                                    >
+                                        <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44 sm:pt-0.5">
+                                            {label}
+                                        </dt>
+                                        <dd className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-[#343630]">
+                                            {content}
+                                        </dd>
+                                    </div>
+                                ))}
+
+                                {/* Formatted Operating Hours */}
+                                {(operatingRules.length > 0 || fallbackOperatingHours) && (
+                                    <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                                        <dt className="shrink-0 text-xs font-medium text-[#64665f] sm:w-44 sm:pt-1">
+                                            Operating hours
+                                        </dt>
+                                        <dd className="min-w-0 flex-1">
+                                            {operatingRules.length > 0 ? (
+                                                <ul className="space-y-2">
+                                                    {operatingRules.map((rule) => (
+                                                        <li
+                                                            key={rule.id}
+                                                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#e6e6df] bg-white px-3 py-2"
+                                                        >
+                                                            <div className="flex flex-wrap gap-1">
+                                                                {rule.days.map((day) => (
+                                                                    <span
+                                                                        key={day}
+                                                                        className="rounded bg-[#eef5f0] px-2 py-0.5 text-xs font-semibold text-[#2f603e]"
+                                                                    >
+                                                                        {dayShortMap.get(day) ?? day}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                            <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#20221f]">
+                                                                <Clock size={13} className="text-[#64665f]" />
+                                                                {rule.startTime} – {rule.endTime}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                <p className="text-sm text-[#343630]">{fallbackOperatingHours}</p>
+                                            )}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </section>
+                    )}
                 </div>
 
                 <ModalActions className="flex-wrap px-5 py-4 sm:px-6">
