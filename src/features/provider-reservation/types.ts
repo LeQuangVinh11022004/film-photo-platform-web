@@ -5,6 +5,8 @@ export type ProviderBookingStatus = "AWAITING_DEPOSIT" | "CONFIRMED" | "IN_PROGR
 
 export type ProviderBookingEquipment = {
 	equipmentId: string;
+	equipmentUnitId?: string | null;
+	serialNumber?: string | null;
 	name: string;
 	imageUrl?: string | null;
 	quantity: number;

@@ -15,6 +15,7 @@ export type ProviderEquipmentImage = {
 
 export type ProviderEquipment = {
 	equipmentId: string;
+	unitId?: string;
 	spaceId: string;
 	spaceType: "STUDIO" | "DARKROOM" | string;
 	equipmentType: string;
@@ -75,6 +76,7 @@ export type ProviderEquipmentAvailabilityStatus = "AVAILABLE" | "BLOCKED" | "CLO
 export type ProviderEquipmentAvailability = {
 	availabilityId: string;
 	equipmentId: string;
+	unitId?: string;
 	availableDate: string;
 	startTime: string;
 	endTime: string;

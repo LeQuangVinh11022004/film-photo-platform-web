@@ -81,7 +81,7 @@ export type ProviderSpace = {
 	latitude?: number | null;
 	longitude?: number | null;
 	floorNumber?: number | null;
-	hasElevator?: boolean | null;
+	hasElevator?: boolean;
 	capacity: number | null;
 	hourlyRate?: number | null;
 	minBookingHours?: number | null;

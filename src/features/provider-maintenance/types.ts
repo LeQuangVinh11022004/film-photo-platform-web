@@ -5,6 +5,11 @@ export type ProviderMaintenanceResourceType = "STUDIO" | "DARKROOM" | "EQUIPMENT
 /** Matches backend ProviderMaintenanceResponseDTO. */
 export type ProviderMaintenance = {
 	maintenanceId: string;
+	spaceId?: string | null;
+	spaceType?: string | null;
+	equipmentUnitId?: string | null;
+	equipmentCatalogId?: string | null;
+	serialNumber?: string | null;
 	studioId: string | null;
 	darkroomId: string | null;
 	equipmentId: string | null;
@@ -21,6 +26,8 @@ export type ProviderMaintenance = {
 
 /** Matches backend ProviderMaintenanceCreateRequestDTO. */
 export type ProviderMaintenanceCreateRequest = {
+	spaceId?: string | null;
+	equipmentUnitId?: string | null;
 	studioId?: string | null;
 	darkroomId?: string | null;
 	equipmentId?: string | null;
