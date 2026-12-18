@@ -43,6 +43,23 @@ const BROAD_ADDRESS_TYPES = new Set([
   "continent",
 ]);
 
+function extractNominatimCityDistrict(item: NominatimItem): {
+  city: string;
+  district: string;
+} {
+  const details = item.address;
+  if (!details) return { city: "", district: "" };
+  const district = (
+    details.city_district ??
+    details.district ??
+    details.county ??
+    details.town ??
+    ""
+  ).trim();
+  const city = (details.city ?? details.state ?? details.province ?? "").trim();
+  return { city, district };
+}
+
 function formatNominatimAddress(item: NominatimItem): string {
   const details = item.address;
   if (!details) {
@@ -186,10 +203,13 @@ export async function GET(request: NextRequest) {
       }
 
       const address = formatNominatimAddress(data);
+      const { city, district } = extractNominatimCityDistrict(data);
       return NextResponse.json({
         lat: Number(data.lat ?? lat),
         lon: Number(data.lon ?? lon),
         address,
+        city,
+        district,
         displayName: data.display_name,
         isSpecific: isSpecificPlace(data),
       });
@@ -222,14 +242,19 @@ export async function GET(request: NextRequest) {
       const items = (await response.json()) as NominatimItem[];
       const results = (Array.isArray(items) ? items : [])
         .filter((item) => item.lat && item.lon && item.display_name)
-        .map((item) => ({
-          placeId: item.place_id ?? `${item.lat},${item.lon}`,
-          lat: Number(item.lat),
-          lon: Number(item.lon),
-          address: formatNominatimAddress(item),
-          displayName: item.display_name ?? "",
-          isSpecific: isSpecificPlace(item),
-        }));
+        .map((item) => {
+          const { city, district } = extractNominatimCityDistrict(item);
+          return {
+            placeId: item.place_id ?? `${item.lat},${item.lon}`,
+            lat: Number(item.lat),
+            lon: Number(item.lon),
+            address: formatNominatimAddress(item),
+            city,
+            district,
+            displayName: item.display_name ?? "",
+            isSpecific: isSpecificPlace(item),
+          };
+        });
 
       return NextResponse.json({ results });
     }

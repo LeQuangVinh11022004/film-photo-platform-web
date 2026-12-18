@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  deleteMyProviderSpace,
+  createMyProviderSpace,
+  deleteMyProviderSpaceWithImages,
   getMyProviderSpace,
   listMyProviderSpaces,
   updateMyProviderSpace,
 } from "@/features/provider-space/api";
+import { uploadProviderSpaceImage } from "@/features/provider-space/api/uploadImage";
 import type {
   DeactivateSpaceCondition,
   ProviderSpace,
+  ProviderSpaceRequest,
 } from "@/features/provider-space";
 import {
   exportSpacesCsv,
@@ -79,6 +82,7 @@ export default function ProviderDarkroomsPage() {
   const [modalVersion, setModalVersion] = useState(0);
   const [spaceModalMode, setSpaceModalMode] = useState<"create" | "edit">("create");
   const [editingSpace, setEditingSpace] = useState<ProviderSpace | null>(null);
+  const [savingSpace, setSavingSpace] = useState(false);
   const [pendingDeleteSpace, setPendingDeleteSpace] = useState<ProviderSpace | null>(null);
   const [deletingSpace, setDeletingSpace] = useState(false);
   const [deactivatingSpace, setDeactivatingSpace] = useState<ProviderSpace | null>(null);
@@ -195,6 +199,43 @@ export default function ProviderDarkroomsPage() {
     }
   }
 
+  async function handleSaveSpace(
+    payload: ProviderSpaceRequest,
+    imageFiles?: File[],
+  ) {
+    setSavingSpace(true);
+    setError("");
+    try {
+      const saved =
+        spaceModalMode === "edit" && editingSpace
+          ? await updateMyProviderSpace(editingSpace.spaceId, payload)
+          : await createMyProviderSpace(payload);
+
+      if (imageFiles && imageFiles.length > 0) {
+        const uploadResults = await Promise.allSettled(
+          imageFiles.map((file) => uploadProviderSpaceImage(saved.spaceId, file)),
+        );
+        const failed = uploadResults.filter((r) => r.status === "rejected");
+        if (failed.length > 0) {
+          setError(
+            `Darkroom saved, but ${failed.length}/${imageFiles.length} image(s) failed to upload.`,
+          );
+        }
+      }
+
+      setSpaceModalOpen(false);
+      setEditingSpace(null);
+      if (selectedSpace?.spaceId === saved.spaceId) {
+        setSelectedSpace(await getMyProviderSpace(saved.spaceId));
+      }
+      await refreshSpaces();
+    } catch (requestError) {
+      setError(getProviderSpaceErrorMessage(requestError));
+    } finally {
+      setSavingSpace(false);
+    }
+  }
+
   async function handleDeactivateSpace(data: {
     conditionStatus: DeactivateSpaceCondition;
     statusNote: string | null;
@@ -208,8 +249,17 @@ export default function ProviderDarkroomsPage() {
         type: deactivatingSpace.type,
         description: deactivatingSpace.description,
         address: deactivatingSpace.address,
+        city: deactivatingSpace.city ?? null,
+        district: deactivatingSpace.district ?? null,
+        latitude: deactivatingSpace.latitude ?? null,
+        longitude: deactivatingSpace.longitude ?? null,
+        floorNumber: deactivatingSpace.floorNumber ?? null,
+        hasElevator: deactivatingSpace.hasElevator ?? null,
         capacity: deactivatingSpace.capacity,
         hourlyRate: deactivatingSpace.hourlyRate,
+        minBookingHours: deactivatingSpace.minBookingHours ?? null,
+        securityDeposit: deactivatingSpace.securityDeposit ?? null,
+        cleaningFee: deactivatingSpace.cleaningFee ?? null,
         status: "INACTIVE",
         conditionStatus: data.conditionStatus,
         statusNote: data.statusNote,
@@ -229,10 +279,11 @@ export default function ProviderDarkroomsPage() {
 
   async function handleDeleteSpace() {
     if (!pendingDeleteSpace) return;
+    const targetSpaceId = pendingDeleteSpace.spaceId;
     setError("");
     setDeletingSpace(true);
     try {
-      await deleteMyProviderSpace(pendingDeleteSpace.spaceId);
+      await deleteMyProviderSpaceWithImages(targetSpaceId);
       setPendingDeleteSpace(null);
       setSelectedSpace(null);
       if (spaces.length === 1 && currentPage > 1) {
@@ -242,6 +293,10 @@ export default function ProviderDarkroomsPage() {
       }
     } catch (requestError) {
       setError(getProviderSpaceErrorMessage(requestError));
+      await refreshSpaces().catch(() => undefined);
+      if (selectedSpace?.spaceId === targetSpaceId) {
+        await refreshSelectedSpace(targetSpaceId).catch(() => undefined);
+      }
     } finally {
       setDeletingSpace(false);
     }
@@ -423,6 +478,8 @@ export default function ProviderDarkroomsPage() {
           mode={spaceModalMode}
           space={editingSpace}
           error={error || undefined}
+          submitting={savingSpace}
+          onSubmit={(data, files) => void handleSaveSpace(data, files)}
           onClose={() => {
             setSpaceModalOpen(false);
             setEditingSpace(null);

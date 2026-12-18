@@ -83,16 +83,16 @@ export type ProviderSpace = {
 	floorNumber?: number | null;
 	hasElevator?: boolean;
 	capacity: number | null;
+	hourlyRate?: number | null;
+	minBookingHours?: number | null;
+	securityDeposit?: number | null;
+	cleaningFee?: number | null;
 	status: string;
 	conditionStatus?: ProviderSpaceConditionStatus | string;
 	statusNote?: string | null;
 	createdAt: string | null;
 	updatedAt: string | null;
 	details: ProviderSpaceDetails | null;
-	hourlyRate?: number | null;
-	minBookingHours?: number | null;
-	securityDeposit?: number | null;
-	cleaningFee?: number | null;
 	images: ProviderSpaceImage[];
 };
 
@@ -108,14 +108,14 @@ export type ProviderSpaceRequest = {
 	floorNumber?: number | null;
 	hasElevator?: boolean | null;
 	capacity: number | null;
-	status: "ACTIVE" | "INACTIVE";
-	conditionStatus?: ProviderSpaceConditionStatus;
-	statusNote?: string | null;
-	details?: ProviderSpaceDetails | null;
 	hourlyRate?: number | null;
 	minBookingHours?: number | null;
 	securityDeposit?: number | null;
 	cleaningFee?: number | null;
+	status?: "ACTIVE" | "INACTIVE";
+	conditionStatus?: ProviderSpaceConditionStatus;
+	statusNote?: string | null;
+	details?: ProviderSpaceDetails | null;
 };
 
 export type ListProviderSpacesParams = {
