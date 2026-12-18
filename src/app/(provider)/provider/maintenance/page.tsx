@@ -503,14 +503,20 @@ export default function MaintenancePage() {
     setUpdatingMaintenanceStatus(true);
     setMaintenanceError("");
     try {
+      const nowIso = new Date().toISOString();
+      const maintMs = Date.parse(maintenance.maintenanceDate);
+      const safeCompletedAt =
+        nextStatus === "COMPLETED"
+          ? Number.isFinite(maintMs) && maintMs > Date.now()
+            ? maintenance.maintenanceDate
+            : nowIso
+          : null;
+
       const updated = await updateMyProviderMaintenance(
         maintenance.maintenanceId,
         {
           maintenanceDate: maintenance.maintenanceDate,
-          completedAt:
-            nextStatus === "COMPLETED" || nextStatus === "CANCELLED"
-              ? new Date().toISOString()
-              : maintenance.completedAt,
+          completedAt: safeCompletedAt,
           description: maintenance.description,
           repairNote:
             action === "start" ? maintenance.repairNote ?? null : repairNote,
