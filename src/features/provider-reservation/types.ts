@@ -87,6 +87,12 @@ export type ProviderBookingAllocation = {
 	canCheckOut: boolean;
 	checkInAt: string | null;
 	checkOutAt: string | null;
+	actualStartAt?: string | null;
+	actualEndAt?: string | null;
+	actualDurationMinutes?: number | null;
+	checkedInByUserId?: string | null;
+	checkedOutByUserId?: string | null;
+	staffNote?: string | null;
 };
 
 export type ProviderBookingCancellation = {

@@ -3,7 +3,7 @@ export type ProviderReview = {
   bookingId: string;
   customerUserId: string;
   customerName: string | null;
-  providerUserId: string;
+  providerUserId: string | null;
   spaceType: string | null;
   spaceId: string;
   spaceName: string | null;
