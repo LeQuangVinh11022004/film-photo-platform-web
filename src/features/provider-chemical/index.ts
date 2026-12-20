@@ -13,6 +13,7 @@ export {
 	createMyProviderChemical,
 	deleteMyProviderChemical,
 	deleteMyProviderChemicalImage,
+	deleteMyProviderChemicalWithImage,
 	getMyProviderChemical,
 	listMyProviderChemicals,
 	updateMyProviderChemical,

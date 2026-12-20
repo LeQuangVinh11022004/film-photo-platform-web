@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, PackagePlus, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, PackagePlus, Pencil, Trash2 } from "lucide-react";
 import type { ProviderChemical } from "@/features/provider-chemical";
 import { ResourceThumbnail } from "@/shared/components/ResourceThumbnail";
 import {
@@ -12,7 +12,6 @@ import { formatDisplayDate } from "@/shared/utils/scheduleTimezone";
 export interface ChemicalTableProps {
   items: ProviderChemical[];
   loading: boolean;
-  spaceNameById: Map<string, string>;
   onView: (chemicalId: string) => void;
   onAdjustStock: (item: ProviderChemical) => void;
   onEdit: (item: ProviderChemical) => void;
@@ -22,7 +21,6 @@ export interface ChemicalTableProps {
 export function ChemicalTable({
   items,
   loading,
-  spaceNameById,
   onView,
   onAdjustStock,
   onEdit,
@@ -30,15 +28,14 @@ export function ChemicalTable({
 }: ChemicalTableProps) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-220 border-collapse text-left">
+      <table className="w-full min-w-200 border-collapse text-left">
         <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#777973]">
           <tr>
             <th className="px-5 py-3">Chemical</th>
-            <th className="px-4 py-3">Darkroom</th>
             <th className="px-4 py-3">Type / Brand</th>
             <th className="px-4 py-3">Stock</th>
             <th className="px-4 py-3">Min Stock</th>
-            <th className="px-4 py-3">Unit Cost</th>
+            <th className="px-4 py-3">Selling Price</th>
             <th className="px-4 py-3">Status</th>
             <th className="px-5 py-3 text-right">Actions</th>
           </tr>
@@ -47,7 +44,7 @@ export function ChemicalTable({
           {loading ? (
             <tr>
               <td
-                colSpan={8}
+                colSpan={7}
                 className="px-5 py-12 text-center text-sm text-[#777973]"
               >
                 Loading chemicals…
@@ -95,10 +92,6 @@ export function ChemicalTable({
                   </div>
                 </td>
                 <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                  {spaceNameById.get(item.darkroomId) ??
-                    item.darkroomId.slice(0, 8)}
-                </td>
-                <td className="px-4 py-3.5 text-sm text-[#686a64]">
                   <p>{item.chemicalType}</p>
                   <p className="text-xs text-[#858680]">{item.brand || "—"}</p>
                 </td>
@@ -108,8 +101,8 @@ export function ChemicalTable({
                 <td className="px-4 py-3.5 text-sm text-[#686a64]">
                   {item.minimumStock} {item.stockUnit}
                 </td>
-                <td className="px-4 py-3.5 text-sm text-[#686a64]">
-                  {formatVndPrice(item.unitCost)}
+                <td className="whitespace-nowrap px-4 py-3.5 text-sm text-[#686a64]">
+                  {formatVndPrice(item.unitSellingPrice)}
                 </td>
                 <td className="px-4 py-3.5">
                   <span
@@ -123,9 +116,11 @@ export function ChemicalTable({
                     <button
                       type="button"
                       onClick={() => onView(item.chemicalId)}
-                      className="rounded-md px-2 py-1 text-xs font-semibold text-[#39724b] hover:bg-[#e5f0e8]"
+                      title="View details"
+                      aria-label={`View details for ${item.name}`}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]"
                     >
-                      View
+                      <Eye size={15} />
                     </button>
                     <button
                       type="button"
@@ -139,6 +134,7 @@ export function ChemicalTable({
                     <button
                       type="button"
                       onClick={() => onEdit(item)}
+                      title="Edit chemical"
                       aria-label={`Edit ${item.name}`}
                       className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]"
                     >
@@ -147,6 +143,7 @@ export function ChemicalTable({
                     <button
                       type="button"
                       onClick={() => onDelete(item)}
+                      title="Delete chemical"
                       aria-label={`Delete ${item.name}`}
                       className="flex h-8 w-8 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]"
                     >
@@ -160,7 +157,7 @@ export function ChemicalTable({
           {!loading && items.length === 0 && (
             <tr>
               <td
-                colSpan={8}
+                colSpan={7}
                 className="px-5 py-12 text-center text-sm text-[#777973]"
               >
                 No darkroom chemicals found for these filters.

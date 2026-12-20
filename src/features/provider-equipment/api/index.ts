@@ -25,6 +25,7 @@ function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 				imageUrl: providerSpaceImageUrl(img.imageUrl) ?? img.imageUrl,
 			}))
 		: [];
+	const units = Array.isArray(item.units) ? item.units : [];
 	const primaryImage = item.imageUrl
 		? providerSpaceImageUrl(item.imageUrl)
 		: (images[0]?.imageUrl ?? null);
@@ -32,6 +33,7 @@ function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 		...item,
 		imageUrl: primaryImage,
 		images,
+		units,
 	};
 }
 
@@ -95,6 +97,23 @@ export async function deleteMyProviderEquipmentImageById(equipmentId: string, im
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/images/${encodeURIComponent(imageId)}`,
 	);
 	return normalizeEquipment(response.data);
+}
+
+export async function deleteAllMyProviderEquipmentImages(equipmentId: string) {
+	const detail = await getMyProviderEquipment(equipmentId);
+	const images = detail.images ?? [];
+	if (images.length > 0) {
+		for (const img of images) {
+			await deleteMyProviderEquipmentImageById(equipmentId, img.imageId);
+		}
+	} else if (detail.imageUrl) {
+		await deleteMyProviderEquipmentImage(equipmentId);
+	}
+}
+
+export async function deleteMyProviderEquipmentWithImages(equipmentId: string) {
+	await deleteAllMyProviderEquipmentImages(equipmentId);
+	await deleteMyProviderEquipment(equipmentId);
 }
 
 export async function listMyProviderEquipmentAvailability(

@@ -6,6 +6,15 @@ export type ProviderEquipmentConditionStatus =
 
 export type ProviderEquipmentStatus = "ACTIVE" | "INACTIVE";
 
+export type ProviderEquipmentUnit = {
+	unitId: string;
+	equipmentId?: string;
+	serialNumber: string | null;
+	status: ProviderEquipmentStatus | string;
+	conditionStatus: ProviderEquipmentConditionStatus | string;
+	statusNote: string | null;
+};
+
 export type ProviderEquipmentImage = {
 	imageId: string;
 	imageUrl: string;
@@ -16,8 +25,9 @@ export type ProviderEquipmentImage = {
 export type ProviderEquipment = {
 	equipmentId: string;
 	unitId?: string;
-	spaceId: string;
-	spaceType: "STUDIO" | "DARKROOM" | string;
+	units?: ProviderEquipmentUnit[];
+	spaceId?: string;
+	spaceType?: "STUDIO" | "DARKROOM" | string;
 	equipmentType: string;
 	name: string;
 	category: string;
@@ -36,7 +46,6 @@ export type ProviderEquipment = {
 };
 
 export type ProviderEquipmentCreateRequest = {
-	spaceId: string;
 	equipmentType: string;
 	name: string;
 	category: string;
@@ -62,7 +71,6 @@ export type ProviderEquipmentUpdateRequest = {
 };
 
 export type ListProviderEquipmentParams = {
-	spaceId?: string;
 	status?: string;
 	category?: string;
 	page?: number;
