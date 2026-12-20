@@ -8,7 +8,7 @@ export type ProviderChemicalMovementType =
 
 export type ProviderChemical = {
 	chemicalId: string;
-	darkroomId: string;
+	darkroomId?: string | null;
 	name: string;
 	chemicalType: string;
 	brand: string | null;
@@ -40,9 +40,7 @@ export type ProviderChemicalRequest = {
 	statusNote?: string | null;
 };
 
-export type ProviderChemicalCreateRequest = ProviderChemicalRequest & {
-	darkroomId: string;
-};
+export type ProviderChemicalCreateRequest = ProviderChemicalRequest;
 
 export type ProviderChemicalStockAdjustmentRequest = {
 	movementType: ProviderChemicalMovementType;

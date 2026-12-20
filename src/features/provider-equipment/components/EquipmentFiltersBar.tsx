@@ -1,7 +1,6 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import type { ProviderSpace } from "@/features/provider-space";
 import {
   EQUIPMENT_CATEGORIES,
   FIELD_CLASS_NAME,
@@ -10,12 +9,9 @@ import {
 export interface EquipmentFiltersBarProps {
   totalItems: number;
   query: string;
-  spaceId: string;
   category: string;
   status: string;
-  spaces: ProviderSpace[];
   onQueryChange: (value: string) => void;
-  onSpaceChange: (value: string) => void;
   onCategoryChange: (value: string) => void;
   onStatusChange: (value: string) => void;
   onAddClick: () => void;
@@ -24,12 +20,9 @@ export interface EquipmentFiltersBarProps {
 export function EquipmentFiltersBar({
   totalItems,
   query,
-  spaceId,
   category,
   status,
-  spaces,
   onQueryChange,
-  onSpaceChange,
   onCategoryChange,
   onStatusChange,
   onAddClick,
@@ -52,27 +45,14 @@ export function EquipmentFiltersBar({
         </button>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-3">
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search name, category, variant..."
+          placeholder="Search name, serial, category, variant..."
           aria-label="Search equipment"
           className={FIELD_CLASS_NAME}
         />
-        <select
-          value={spaceId}
-          onChange={(event) => onSpaceChange(event.target.value)}
-          aria-label="Filter by space"
-          className={FIELD_CLASS_NAME}
-        >
-          <option value="">All spaces</option>
-          {spaces.map((space) => (
-            <option key={space.spaceId} value={space.spaceId}>
-              {space.name} ({space.type})
-            </option>
-          ))}
-        </select>
         <select
           value={category}
           onChange={(event) => onCategoryChange(event.target.value)}

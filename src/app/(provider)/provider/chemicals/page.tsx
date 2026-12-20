@@ -11,8 +11,8 @@ import type { PagedResponse } from "@/types";
 import {
   adjustMyProviderChemicalStock,
   createMyProviderChemical,
-  deleteMyProviderChemical,
   deleteMyProviderChemicalImage,
+  deleteMyProviderChemicalWithImage,
   getMyProviderChemical,
   listMyProviderChemicals,
   updateMyProviderChemical,
@@ -20,7 +20,6 @@ import {
 } from "@/features/provider-chemical/api";
 import type {
   ProviderChemical,
-  ProviderChemicalCreateRequest,
   ProviderChemicalRequest,
   ProviderChemicalStockAdjustmentRequest,
 } from "@/features/provider-chemical";
@@ -62,7 +61,6 @@ const ChemicalStockAdjustmentModal = dynamic(
 );
 
 const INITIAL_CHEMICAL_FORM: ChemicalFormValues = {
-  darkroomId: "",
   name: "",
   chemicalType: "DEVELOPER",
   brand: "",
@@ -179,10 +177,6 @@ export default function ProviderChemicalsPage() {
     () => spaces.filter((space) => space.type.toUpperCase() === "DARKROOM"),
     [spaces],
   );
-  const spaceNameById = useMemo(
-    () => new Map(spaces.map((s) => [s.spaceId, s.name])),
-    [spaces],
-  );
 
   const chemicalItems = useMemo(() => {
     const q = deferredChemicalQuery.trim().toLowerCase();
@@ -213,10 +207,7 @@ export default function ProviderChemicalsPage() {
     setChemicalError("");
     setChemicalModalNotice("");
     setEditingChemical(null);
-    setChemicalForm({
-      ...INITIAL_CHEMICAL_FORM,
-      darkroomId: darkrooms[0]?.spaceId ?? spaces[0]?.spaceId ?? "",
-    });
+    setChemicalForm({ ...INITIAL_CHEMICAL_FORM });
     setChemicalModalVersion((v) => v + 1);
     setChemicalModalOpen(true);
   }
@@ -226,7 +217,6 @@ export default function ProviderChemicalsPage() {
     setChemicalModalNotice("");
     setEditingChemical(item);
     setChemicalForm({
-      darkroomId: item.darkroomId,
       name: item.name,
       chemicalType: item.chemicalType,
       brand: item.brand ?? "",
@@ -246,7 +236,6 @@ export default function ProviderChemicalsPage() {
 
   async function handleSaveChemical(
     payload: ProviderChemicalRequest,
-    darkroomId: string,
     imageOptions?: ChemicalModalImageOptions,
   ) {
     setSavingChemical(true);
@@ -271,11 +260,7 @@ export default function ProviderChemicalsPage() {
           setSelectedChemical(updated);
         }
       } else {
-        const createPayload: ProviderChemicalCreateRequest = {
-          ...payload,
-          darkroomId,
-        };
-        const created = await createMyProviderChemical(createPayload);
+        const created = await createMyProviderChemical(payload);
         if (imageOptions?.imageFile) {
           try {
             await uploadMyProviderChemicalImage(
@@ -296,7 +281,6 @@ export default function ProviderChemicalsPage() {
       if (!editingChemical && imageOptions?.keepOpen) {
         setChemicalForm((prev) => ({
           ...prev,
-          darkroomId,
           name: "",
           brand: "",
           unitCost: "",
@@ -363,7 +347,7 @@ export default function ProviderChemicalsPage() {
     setDeletingChemical(true);
     setChemicalError("");
     try {
-      await deleteMyProviderChemical(pendingDeleteChemical.chemicalId);
+      await deleteMyProviderChemicalWithImage(pendingDeleteChemical.chemicalId);
       if (selectedChemical?.chemicalId === pendingDeleteChemical.chemicalId) {
         setSelectedChemical(null);
       }
@@ -442,7 +426,6 @@ export default function ProviderChemicalsPage() {
         <ChemicalTable
           items={chemicalItems}
           loading={chemicalLoading}
-          spaceNameById={spaceNameById}
           onView={(id) => void openChemicalDetail(id)}
           onAdjustStock={startAdjustStock}
           onEdit={startEditChemical}
@@ -465,8 +448,11 @@ export default function ProviderChemicalsPage() {
       {selectedChemical && (
         <ChemicalDetailsModal
           chemical={selectedChemical}
-          darkroomName={spaceNameById.get(selectedChemical.darkroomId)}
           onClose={() => setSelectedChemical(null)}
+          onEdit={(item) => {
+            setSelectedChemical(null);
+            startEditChemical(item);
+          }}
           onAdjustStock={(item) => {
             setSelectedChemical(null);
             startAdjustStock(item);
@@ -483,15 +469,14 @@ export default function ProviderChemicalsPage() {
           key={`chemical-modal-${chemicalModalVersion}`}
           open={chemicalModalOpen}
           chemical={editingChemical}
-          darkrooms={darkrooms}
           values={chemicalForm}
           error={chemicalError || undefined}
           notice={chemicalModalNotice || undefined}
           submitting={savingChemical}
           onChange={setChemicalForm}
           onClose={() => setChemicalModalOpen(false)}
-          onSubmit={(payload, darkroomId, imageOptions) =>
-            void handleSaveChemical(payload, darkroomId, imageOptions)
+          onSubmit={(payload, imageOptions) =>
+            void handleSaveChemical(payload, imageOptions)
           }
         />
       )}

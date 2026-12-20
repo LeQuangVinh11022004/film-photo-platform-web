@@ -7,10 +7,10 @@ import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
-import type { PagedResponse } from "@/types";
 import {
   addMyProviderEquipmentImage,
   createMyProviderEquipment,
+  deleteAllMyProviderEquipmentImages,
   deleteMyProviderEquipment,
   deleteMyProviderEquipmentImage,
   deleteMyProviderEquipmentImageById,
@@ -27,13 +27,14 @@ import type { EquipmentModalImageOptions } from "@/features/provider-equipment/c
 import type { DeactivateEquipmentCondition } from "@/features/provider-equipment/components/EquipmentDeactivateModal";
 import { EquipmentSummaryCards } from "@/features/provider-equipment/components/EquipmentSummaryCards";
 import { EquipmentFiltersBar } from "@/features/provider-equipment/components/EquipmentFiltersBar";
-import { EquipmentTable } from "@/features/provider-equipment/components/EquipmentTable";
+import {
+  EquipmentTable,
+  type GroupedEquipmentRow,
+} from "@/features/provider-equipment/components/EquipmentTable";
 import {
   getResourceErrorMessage,
   PAGE_SIZE,
 } from "@/features/provider-equipment/utils";
-import { listMyProviderSpaces } from "@/features/provider-space/api";
-import type { ProviderSpace } from "@/features/provider-space";
 
 const EquipmentModal = dynamic(
   () =>
@@ -51,16 +52,16 @@ const EquipmentDetailsModal = dynamic(
 );
 const EquipmentAvailabilityModal = dynamic(
   () =>
-    import("@/features/provider-equipment/components/EquipmentAvailabilityModal").then(
-      (m) => m.EquipmentAvailabilityModal,
-    ),
+    import(
+      "@/features/provider-equipment/components/EquipmentAvailabilityModal"
+    ).then((m) => m.EquipmentAvailabilityModal),
   { ssr: false },
 );
 const EquipmentDeactivateModal = dynamic(
   () =>
-    import("@/features/provider-equipment/components/EquipmentDeactivateModal").then(
-      (m) => m.EquipmentDeactivateModal,
-    ),
+    import(
+      "@/features/provider-equipment/components/EquipmentDeactivateModal"
+    ).then((m) => m.EquipmentDeactivateModal),
   { ssr: false },
 );
 
@@ -68,15 +69,12 @@ export default function ProviderEquipmentPage() {
   const revalidationVersion = useApiRevalidationVersion();
   const { locale, messages } = useProviderLanguage();
 
-  const [spaces, setSpaces] = useState<ProviderSpace[]>([]);
-  const [pickerError, setPickerError] = useState("");
-
-  const [equipmentResult, setEquipmentResult] =
-    useState<PagedResponse<ProviderEquipment> | null>(null);
+  const [allEquipmentItems, setAllEquipmentItems] = useState<
+    ProviderEquipment[]
+  >([]);
   const [equipmentLoading, setEquipmentLoading] = useState(true);
   const [equipmentError, setEquipmentError] = useState("");
   const [equipmentPage, setEquipmentPage] = useState(1);
-  const [equipmentSpaceId, setEquipmentSpaceId] = useState("");
   const [equipmentStatus, setEquipmentStatus] = useState("");
   const [equipmentCategory, setEquipmentCategory] = useState("");
   const [equipmentQuery, setEquipmentQuery] = useState("");
@@ -103,52 +101,48 @@ export default function ProviderEquipmentPage() {
 
   useEffect(() => {
     let cancelled = false;
-    listMyProviderSpaces({ page: 1, pageSize: 100 })
-      .then((spaceResult) => {
-        if (!cancelled) {
-          setSpaces(spaceResult.items);
-          setPickerError("");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setPickerError(
-            "Some resources could not be loaded for the picker. Refresh the page to retry.",
-          );
-        }
+    const fetchAllPages = async () => {
+      const firstPage = await listMyProviderEquipment({
+        status: equipmentStatus || undefined,
+        category: equipmentCategory || undefined,
+        page: 1,
+        pageSize: 100,
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [equipmentReloadKey, revalidationVersion]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listMyProviderEquipment({
-      spaceId: equipmentSpaceId || undefined,
-      status: equipmentStatus || undefined,
-      category: equipmentCategory || undefined,
-      page: equipmentPage,
-      pageSize: PAGE_SIZE,
-    })
-      .then((data) => {
-        if (!cancelled) {
-          setEquipmentResult(data);
-          setEquipmentError("");
+      if (cancelled) return;
+      let combined = [...firstPage.items];
+      const totalPages = firstPage.totalPages ?? 1;
+      if (totalPages > 1) {
+        const rest = await Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            listMyProviderEquipment({
+              status: equipmentStatus || undefined,
+              category: equipmentCategory || undefined,
+              page: i + 2,
+              pageSize: 100,
+            }),
+          ),
+        );
+        if (cancelled) return;
+        for (const pageData of rest) {
+          combined = combined.concat(pageData.items);
         }
-      })
+      }
+      setAllEquipmentItems(combined);
+      setEquipmentError("");
+    };
+
+    fetchAllPages()
       .catch((err: unknown) => {
         if (!cancelled) setEquipmentError(getResourceErrorMessage(err));
       })
       .finally(() => {
         if (!cancelled) setEquipmentLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
   }, [
-    equipmentPage,
-    equipmentSpaceId,
     equipmentStatus,
     equipmentCategory,
     equipmentReloadKey,
@@ -157,41 +151,98 @@ export default function ProviderEquipmentPage() {
 
   const deferredEquipmentQuery = useDeferredValue(equipmentQuery);
 
-  const spaceNameById = useMemo(
-    () => new Map(spaces.map((s) => [s.spaceId, s.name])),
-    [spaces],
-  );
-
-  const equipmentItems = useMemo(() => {
+  const groupedEquipmentRows = useMemo<GroupedEquipmentRow[]>(() => {
+    const groups = new Map<string, GroupedEquipmentRow>();
+    for (const item of allEquipmentItems) {
+      const key = item.name.trim().toLowerCase();
+      const itemCount =
+        item.units && item.units.length > 0 ? item.units.length : 1;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.quantity += itemCount;
+      } else {
+        groups.set(key, { item, quantity: itemCount });
+      }
+    }
     const q = deferredEquipmentQuery.trim().toLowerCase();
-    const list = equipmentResult?.items ?? [];
+    const list = Array.from(groups.values());
     if (!q) return list;
-    return list.filter((item) =>
+    return list.filter(({ item }) =>
       `${item.name} ${item.serialNumber ?? ""} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
         .toLowerCase()
         .includes(q),
     );
-  }, [equipmentResult, deferredEquipmentQuery]);
+  }, [allEquipmentItems, deferredEquipmentQuery]);
+
+  const totalGroupedPages = Math.max(
+    1,
+    Math.ceil(groupedEquipmentRows.length / PAGE_SIZE),
+  );
+  const currentSafePage = Math.min(equipmentPage, totalGroupedPages);
+
+  const paginatedGroupedRows = useMemo(() => {
+    const start = (currentSafePage - 1) * PAGE_SIZE;
+    return groupedEquipmentRows.slice(start, start + PAGE_SIZE);
+  }, [groupedEquipmentRows, currentSafePage]);
 
   const activeOnPage = useMemo(
     () =>
-      equipmentItems.filter((item) => item.status.toUpperCase() === "ACTIVE")
-        .length,
-    [equipmentItems],
+      paginatedGroupedRows.filter(
+        ({ item }) => item.status.toUpperCase() === "ACTIVE",
+      ).length,
+    [paginatedGroupedRows],
   );
 
   const goodConditionOnPage = useMemo(
     () =>
-      equipmentItems.filter(
-        (item) => item.conditionStatus.toUpperCase() === "GOOD",
+      paginatedGroupedRows.filter(
+        ({ item }) => item.conditionStatus.toUpperCase() === "GOOD",
       ).length,
-    [equipmentItems],
+    [paginatedGroupedRows],
   );
 
   async function openEquipmentDetail(equipmentId: string) {
     setEquipmentError("");
     try {
-      setSelectedEquipment(await getMyProviderEquipment(equipmentId));
+      const detail = await getMyProviderEquipment(equipmentId);
+      const sameNameItems = allEquipmentItems.filter(
+        (item) =>
+          item.name.trim().toLowerCase() === detail.name.trim().toLowerCase(),
+      );
+      const unitMap = new Map(
+        (detail.units ?? []).map((u) => [
+          u.unitId,
+          { ...u, equipmentId: u.equipmentId ?? detail.equipmentId },
+        ]),
+      );
+      for (const sibling of sameNameItems) {
+        if (sibling.units && sibling.units.length > 0) {
+          for (const u of sibling.units) {
+            if (!unitMap.has(u.unitId)) {
+              unitMap.set(u.unitId, {
+                ...u,
+                equipmentId: u.equipmentId ?? sibling.equipmentId,
+              });
+            }
+          }
+        } else {
+          const fallbackId = sibling.unitId ?? sibling.equipmentId;
+          if (!unitMap.has(fallbackId)) {
+            unitMap.set(fallbackId, {
+              unitId: fallbackId,
+              equipmentId: sibling.equipmentId,
+              serialNumber: sibling.serialNumber,
+              status: sibling.status,
+              conditionStatus: sibling.conditionStatus,
+              statusNote: sibling.statusNote,
+            });
+          }
+        }
+      }
+      setSelectedEquipment({
+        ...detail,
+        units: Array.from(unitMap.values()),
+      });
     } catch (err) {
       setEquipmentError(getResourceErrorMessage(err));
     }
@@ -333,18 +384,31 @@ export default function ProviderEquipmentPage() {
     setDeletingEquipment(true);
     setEquipmentError("");
     try {
-      await deleteMyProviderEquipment(pendingDeleteEquipment.equipmentId);
+      const targetName = pendingDeleteEquipment.name.trim().toLowerCase();
+      const relatedItems = allEquipmentItems.filter(
+        (item) => item.name.trim().toLowerCase() === targetName,
+      );
+      const targets =
+        relatedItems.length > 0 ? relatedItems : [pendingDeleteEquipment];
+
+      // 1. Delete all images of all related equipment records first
+      for (const item of targets) {
+        await deleteAllMyProviderEquipmentImages(item.equipmentId);
+      }
+
+      // 2. Then delete all related equipment records
+      for (const item of targets) {
+        await deleteMyProviderEquipment(item.equipmentId);
+      }
+
       if (
-        selectedEquipment?.equipmentId === pendingDeleteEquipment.equipmentId
+        selectedEquipment &&
+        targets.some((t) => t.equipmentId === selectedEquipment.equipmentId)
       ) {
         setSelectedEquipment(null);
       }
       setPendingDeleteEquipment(null);
-      if ((equipmentResult?.items.length ?? 0) <= 1 && equipmentPage > 1) {
-        setEquipmentPage((p) => p - 1);
-      } else {
-        setEquipmentReloadKey((k) => k + 1);
-      }
+      setEquipmentReloadKey((k) => k + 1);
     } catch (err) {
       setEquipmentError(getResourceErrorMessage(err));
     } finally {
@@ -365,19 +429,11 @@ export default function ProviderEquipmentPage() {
                 : "Manage studio and darkroom equipment, stock quantities, and availability."
             }
           />
-          {pickerError && (
-            <p
-              role="alert"
-              className="mb-4 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-4 py-3 text-sm text-[#9c4339]"
-            >
-              {pickerError}
-            </p>
-          )}
         </div>
       </div>
 
       <EquipmentSummaryCards
-        totalItems={equipmentResult?.totalItems ?? 0}
+        totalItems={groupedEquipmentRows.length}
         activeOnPage={activeOnPage}
         goodConditionOnPage={goodConditionOnPage}
       />
@@ -393,16 +449,12 @@ export default function ProviderEquipmentPage() {
 
       <section className="mt-4 overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
         <EquipmentFiltersBar
-          totalItems={equipmentResult?.totalItems ?? 0}
+          totalItems={groupedEquipmentRows.length}
           query={equipmentQuery}
-          spaceId={equipmentSpaceId}
           category={equipmentCategory}
           status={equipmentStatus}
-          spaces={spaces}
-          onQueryChange={setEquipmentQuery}
-          onSpaceChange={(value) => {
-            setEquipmentLoading(true);
-            setEquipmentSpaceId(value);
+          onQueryChange={(value) => {
+            setEquipmentQuery(value);
             setEquipmentPage(1);
           }}
           onCategoryChange={(value) => {
@@ -419,28 +471,20 @@ export default function ProviderEquipmentPage() {
         />
 
         <EquipmentTable
-          items={equipmentItems}
+          rows={paginatedGroupedRows}
           loading={equipmentLoading}
-          spaceNameById={spaceNameById}
           onView={(id) => void openEquipmentDetail(id)}
           onManageAvailability={setManagingAvailabilityEquipment}
-          onDeactivate={(item) => {
-            setEquipmentError("");
-            setDeactivatingEquipment(item);
-          }}
           onEdit={startEditEquipment}
           onDelete={setPendingDeleteEquipment}
         />
 
         <div className="border-t border-[#e8e8e2] px-5 py-4">
           <Pagination
-            currentPage={equipmentPage}
-            totalItems={equipmentResult?.totalItems ?? 0}
+            currentPage={currentSafePage}
+            totalItems={groupedEquipmentRows.length}
             itemsPerPage={PAGE_SIZE}
-            onPageChange={(nextPage) => {
-              setEquipmentLoading(true);
-              setEquipmentPage(nextPage);
-            }}
+            onPageChange={(nextPage) => setEquipmentPage(nextPage)}
           />
         </div>
       </section>
@@ -448,7 +492,6 @@ export default function ProviderEquipmentPage() {
       {selectedEquipment && (
         <EquipmentDetailsModal
           equipment={selectedEquipment}
-          spaceName={spaceNameById.get(selectedEquipment.spaceId)}
           onClose={() => setSelectedEquipment(null)}
           onEdit={(item) => {
             setSelectedEquipment(null);
@@ -469,7 +512,6 @@ export default function ProviderEquipmentPage() {
         <EquipmentAvailabilityModal
           key={`equipment-availability-${managingAvailabilityEquipment.equipmentId}`}
           equipment={managingAvailabilityEquipment}
-          spaceName={spaceNameById.get(managingAvailabilityEquipment.spaceId)}
           isOpen={Boolean(managingAvailabilityEquipment)}
           onClose={() => setManagingAvailabilityEquipment(null)}
         />
@@ -480,7 +522,6 @@ export default function ProviderEquipmentPage() {
           key={`equipment-modal-${equipmentModalVersion}`}
           open={equipmentModalOpen}
           mode={equipmentModalMode}
-          spaces={spaces}
           equipment={editingEquipment}
           error={equipmentError || undefined}
           submitting={savingEquipment}

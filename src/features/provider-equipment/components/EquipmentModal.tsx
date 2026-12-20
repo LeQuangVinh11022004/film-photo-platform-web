@@ -11,7 +11,6 @@ import type {
   ProviderEquipmentUpdateRequest,
 } from "@/features/provider-equipment";
 import { EQUIPMENT_CATEGORIES } from "@/features/provider-equipment/utils";
-import type { ProviderSpace } from "@/features/provider-space";
 import { Button, ModalFooter } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
@@ -41,7 +40,6 @@ type EquipmentModalStep = 1 | 2 | 3;
 type EquipmentModalProps = {
   open: boolean;
   mode: "create" | "edit";
-  spaces?: ProviderSpace[];
   equipment?: ProviderEquipment | null;
   error?: string;
   submitting?: boolean;
@@ -57,13 +55,6 @@ type EquipmentModalProps = {
 };
 
 const EQUIPMENT_TYPES = ["STUDIO", "DARKROOM"] as const;
-const STATUS_OPTIONS: ProviderEquipmentStatus[] = ["ACTIVE", "INACTIVE"];
-const CONDITION_OPTIONS: ProviderEquipmentConditionStatus[] = [
-  "GOOD",
-  "NEEDS_REPAIR",
-  "DAMAGED",
-  "UNDER_MAINTENANCE",
-];
 
 const MODAL_STEPS: {
   step: EquipmentModalStep;
@@ -166,7 +157,6 @@ function normalizeCondition(value?: string): ProviderEquipmentConditionStatus {
 export function EquipmentModal({
   open,
   mode,
-  spaces = [],
   equipment,
   error,
   submitting = false,
@@ -175,16 +165,12 @@ export function EquipmentModal({
   onUpdate,
 }: EquipmentModalProps) {
   const isEditMode = mode === "edit";
-  const defaultSpace = spaces[0];
 
   const [step, setStep] = useState<EquipmentModalStep>(1);
 
   // Step 1: Basic info
-  const [spaceId, setSpaceId] = useState(
-    equipment?.spaceId ?? defaultSpace?.spaceId ?? "",
-  );
   const [equipmentType, setEquipmentType] = useState(
-    equipment?.equipmentType ?? defaultSpace?.type ?? "STUDIO",
+    equipment?.equipmentType ?? "STUDIO",
   );
   const [name, setName] = useState(equipment?.name ?? "");
   const [category, setCategory] = useState(equipment?.category ?? "Camera");
@@ -193,13 +179,6 @@ export function EquipmentModal({
     equipment?.rentalPrice != null ? String(equipment.rentalPrice) : "",
   );
   const [description, setDescription] = useState(equipment?.description ?? "");
-  const [status, setStatus] = useState<ProviderEquipmentStatus>(
-    normalizeStatus(equipment?.status),
-  );
-  const [conditionStatus, setConditionStatus] =
-    useState<ProviderEquipmentConditionStatus>(
-      normalizeCondition(equipment?.conditionStatus),
-    );
   const [specRows, setSpecRows] = useState<SpecRow[]>(() =>
     parseInitialSpecs(equipment?.specificationsJson),
   );
@@ -230,14 +209,11 @@ export function EquipmentModal({
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
   const [initialSnapshot] = useState(() => ({
-    spaceId: equipment?.spaceId ?? defaultSpace?.spaceId ?? "",
-    equipmentType: equipment?.equipmentType ?? defaultSpace?.type ?? "STUDIO",
+    equipmentType: equipment?.equipmentType ?? "STUDIO",
     name: equipment?.name ?? "",
     category: equipment?.category ?? "Camera",
     variant: equipment?.variant ?? "",
     description: equipment?.description ?? "",
-    status: normalizeStatus(equipment?.status),
-    conditionStatus: normalizeCondition(equipment?.conditionStatus),
     serialNumber: equipment?.serialNumber ?? "",
     statusNote: equipment?.statusNote ?? "",
     specsSignature: JSON.stringify(
@@ -262,14 +238,11 @@ export function EquipmentModal({
           (u) => u.serial_number.trim() !== "" || u.status_note.trim() !== "",
         );
     return (
-      spaceId !== initialSnapshot.spaceId ||
       equipmentType !== initialSnapshot.equipmentType ||
       name !== initialSnapshot.name ||
       category !== initialSnapshot.category ||
       variant !== initialSnapshot.variant ||
       description !== initialSnapshot.description ||
-      status !== initialSnapshot.status ||
-      conditionStatus !== initialSnapshot.conditionStatus ||
       currentSpecsSignature !== initialSnapshot.specsSignature ||
       rentalPrice !== initialSnapshot.rentalPrice ||
       newImageFiles.length > 0 ||
@@ -279,14 +252,11 @@ export function EquipmentModal({
     );
   }, [
     isEditMode,
-    spaceId,
     equipmentType,
     name,
     category,
     variant,
     description,
-    status,
-    conditionStatus,
     specRows,
     rentalPrice,
     newImageFiles,
@@ -342,9 +312,6 @@ export function EquipmentModal({
     setFormError("");
     const errors: Record<string, string> = {};
 
-    if (!isEditMode && !spaceId.trim()) {
-      addError(errors, "spaceId", "Please select a studio or darkroom space.");
-    }
     addError(
       errors,
       "equipmentType",
@@ -473,18 +440,22 @@ export function EquipmentModal({
     return true;
   };
 
+  const visibleSteps = isEditMode ? MODAL_STEPS.slice(0, 2) : MODAL_STEPS;
+  const maxStep: EquipmentModalStep = isEditMode ? 2 : 3;
+
   const handleNextStep = () => {
     if (step === 1) {
       if (validateStep1()) setStep(2);
       return;
     }
-    if (step === 2) {
+    if (!isEditMode && step === 2) {
       if (validateStep2()) setStep(3);
     }
   };
 
   const handleSelectStep = (targetStep: EquipmentModalStep) => {
     if (targetStep === step || submitting) return;
+    if (isEditMode && targetStep === 3) return;
     if (targetStep < step) {
       setFormError("");
       setFieldErrors({});
@@ -497,10 +468,10 @@ export function EquipmentModal({
         setStep(2);
         return;
       }
-      if (validateStep2()) setStep(3);
+      if (!isEditMode && validateStep2()) setStep(3);
       return;
     }
-    if (step === 2 && targetStep === 3) {
+    if (!isEditMode && step === 2 && targetStep === 3) {
       if (validateStep2()) setStep(3);
     }
   };
@@ -565,7 +536,7 @@ export function EquipmentModal({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (step !== 3) {
+    if (step !== maxStep) {
       handleNextStep();
       return;
     }
@@ -578,7 +549,7 @@ export function EquipmentModal({
       setStep(2);
       return;
     }
-    if (!validateStep3()) return;
+    if (!isEditMode && !validateStep3()) return;
 
     const parsedPrice =
       rentalPrice.trim() === "" ? null : Number(rentalPrice.trim());
@@ -590,20 +561,19 @@ export function EquipmentModal({
     };
 
     if (isEditMode) {
-      const unit = units[0];
       onUpdate?.(
         {
           equipmentType: equipmentType.trim(),
           name: name.trim(),
           category: category.trim(),
-          serialNumber: unit.serial_number.trim().toUpperCase(),
+          serialNumber: (equipment?.serialNumber ?? "").trim(),
           variant: variant.trim() || null,
           description: description.trim() || null,
           specificationsJson: serializedSpecs,
           rentalPrice: parsedPrice,
-          status,
-          conditionStatus,
-          statusNote: unit.status_note.trim() || null,
+          status: normalizeStatus(equipment?.status),
+          conditionStatus: normalizeCondition(equipment?.conditionStatus),
+          statusNote: equipment?.statusNote ?? null,
         },
         imageOptions,
       );
@@ -611,7 +581,6 @@ export function EquipmentModal({
     }
 
     const payloads: ProviderEquipmentCreateRequest[] = units.map((unit) => ({
-      spaceId: spaceId.trim(),
       equipmentType: equipmentType.trim(),
       name: name.trim(),
       category: category.trim(),
@@ -655,7 +624,7 @@ export function EquipmentModal({
               </h2>
               <p className="mt-1 text-sm text-[#64665f]">
                 {isEditMode
-                  ? "Update the details, photos, and serial number of this equipment."
+                  ? "Update the general information and photos of this equipment."
                   : "Complete all 3 steps to register one or more serialized equipment units."}
               </p>
             </div>
@@ -669,13 +638,15 @@ export function EquipmentModal({
             </button>
           </div>
 
-          {/* 3-step stepper */}
+          {/* Stepper */}
           <nav
             aria-label="Form steps"
             className="shrink-0 border-b border-[#eeeeea] bg-[#fafaf8] px-5 py-3 sm:px-6"
           >
-            <ol className="grid grid-cols-3 gap-2 sm:gap-4">
-              {MODAL_STEPS.map(({ step: stepNumber, title, subtitle }) => {
+            <ol
+              className={`grid gap-2 sm:gap-4 ${isEditMode ? "grid-cols-2" : "grid-cols-3"}`}
+            >
+              {visibleSteps.map(({ step: stepNumber, title, subtitle }) => {
                 const isActive = step === stepNumber;
                 const isCompleted = step > stepNumber;
                 return (
@@ -748,43 +719,6 @@ export function EquipmentModal({
               {/* STEP 1: BASIC INFO */}
               {step === 1 && (
                 <div className="grid gap-3.5 sm:grid-cols-2">
-                  {!isEditMode && (
-                    <div className="grid gap-1.5">
-                      <label
-                        htmlFor="equipment-space"
-                        className="text-sm font-medium text-[#343630]"
-                      >
-                        Space <span className="text-[#a34d42]">*</span>
-                      </label>
-                      <select
-                        id="equipment-space"
-                        value={spaceId}
-                        onChange={(event) => {
-                          const nextId = event.target.value;
-                          setSpaceId(nextId);
-                          const matched = spaces.find(
-                            (s) => s.spaceId === nextId,
-                          );
-                          if (matched?.type) {
-                            setEquipmentType(matched.type);
-                          }
-                          clearFieldError("spaceId");
-                        }}
-                        className={`${inputClassName} ${fieldErrors.spaceId ? inputErrorClassName : ""}`}
-                      >
-                        <option value="" disabled>
-                          Select a studio or darkroom
-                        </option>
-                        {spaces.map((space) => (
-                          <option key={space.spaceId} value={space.spaceId}>
-                            {space.name} ({space.type})
-                          </option>
-                        ))}
-                      </select>
-                      <FieldError message={fieldErrors.spaceId} />
-                    </div>
-                  )}
-
                   <div className="grid gap-1.5">
                     <label
                       htmlFor="equipment-type"
@@ -917,61 +851,6 @@ export function EquipmentModal({
                     />
                     <FieldError message={fieldErrors.rentalPrice} />
                   </div>
-
-                  {isEditMode && (
-                    <>
-                      <div className="grid gap-1.5">
-                        <label
-                          htmlFor="equipment-status"
-                          className="text-sm font-medium text-[#343630]"
-                        >
-                          Status <span className="text-[#a34d42]">*</span>
-                        </label>
-                        <select
-                          id="equipment-status"
-                          value={status}
-                          onChange={(event) =>
-                            setStatus(
-                              event.target.value as ProviderEquipmentStatus,
-                            )
-                          }
-                          className={inputClassName}
-                        >
-                          {STATUS_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="grid gap-1.5">
-                        <label
-                          htmlFor="equipment-condition"
-                          className="text-sm font-medium text-[#343630]"
-                        >
-                          Condition <span className="text-[#a34d42]">*</span>
-                        </label>
-                        <select
-                          id="equipment-condition"
-                          value={conditionStatus}
-                          onChange={(event) =>
-                            setConditionStatus(
-                              event.target
-                                .value as ProviderEquipmentConditionStatus,
-                            )
-                          }
-                          className={inputClassName}
-                        >
-                          {CONDITION_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </>
-                  )}
 
                   <div className="grid gap-1.5 sm:col-span-2">
                     <label
@@ -1250,8 +1129,8 @@ export function EquipmentModal({
                 </div>
               )}
 
-              {/* STEP 3: SERIAL NUMBER(S) & STATUS NOTE */}
-              {step === 3 && (
+              {/* STEP 3: SERIAL NUMBER(S) (create mode only) */}
+              {!isEditMode && step === 3 && (
                 <div className="grid gap-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1402,17 +1281,26 @@ export function EquipmentModal({
                 </Button>
               )}
 
-              {step < 3 ? (
+              {step < maxStep ? (
                 <Button
+                  key="equipment-next-step"
                   type="button"
                   variant="primary"
                   disabled={submitting}
-                  onClick={handleNextStep}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    handleNextStep();
+                  }}
                 >
                   Next
                 </Button>
               ) : (
-                <Button type="submit" variant="primary" disabled={submitting}>
+                <Button
+                  key="equipment-submit-step"
+                  type="submit"
+                  variant="primary"
+                  disabled={submitting}
+                >
                   {submitting
                     ? "Saving…"
                     : isEditMode

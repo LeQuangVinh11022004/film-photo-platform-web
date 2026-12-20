@@ -10,6 +10,7 @@ export type {
 	ProviderEquipmentCreateRequest,
 	ProviderEquipmentImage,
 	ProviderEquipmentStatus,
+	ProviderEquipmentUnit,
 	ProviderEquipmentUpdateRequest,
 } from "./types";
 
@@ -17,10 +18,12 @@ export {
 	addMyProviderEquipmentImage,
 	createMyProviderEquipment,
 	createMyProviderEquipmentAvailability,
+	deleteAllMyProviderEquipmentImages,
 	deleteMyProviderEquipment,
 	deleteMyProviderEquipmentAvailability,
 	deleteMyProviderEquipmentImage,
 	deleteMyProviderEquipmentImageById,
+	deleteMyProviderEquipmentWithImages,
 	getMyProviderEquipment,
 	listMyProviderEquipment,
 	listMyProviderEquipmentAvailability,

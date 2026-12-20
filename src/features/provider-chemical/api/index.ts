@@ -72,3 +72,11 @@ export async function deleteMyProviderChemicalImage(chemicalId: string) {
 export async function deleteMyProviderChemical(chemicalId: string) {
 	await httpClient.delete(`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}`);
 }
+
+export async function deleteMyProviderChemicalWithImage(chemicalId: string) {
+	const detail = await getMyProviderChemical(chemicalId);
+	if (detail.imageUrl) {
+		await deleteMyProviderChemicalImage(chemicalId);
+	}
+	await deleteMyProviderChemical(chemicalId);
+}
