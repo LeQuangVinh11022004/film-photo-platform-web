@@ -482,7 +482,6 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "spaceId": "{{providerSpaceId}}",
   "equipmentType": "STUDIO",
   "name": "API Test Camera",
   "category": "Film Camera",
@@ -492,6 +491,28 @@ Content-Type: application/json
   "specificationsJson": null,
   "rentalPrice": 250000
 }
+
+### List provider equipment space assignments
+GET {{baseUrl}}/provider/equipment/{{equipmentId}}/space-assignments
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### List provider space equipment assignments
+GET {{baseUrl}}/provider/spaces/{{providerSpaceId}}/equipment-assignments
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Assign provider equipment unit to space
+PUT {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}/spaces/{{providerSpaceId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isIncludedInSpaceRate": false,
+  "overrideRentalPrice": 250000
+}
+
+### Remove provider equipment unit from space
+DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}/spaces/{{providerSpaceId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Update provider equipment
 PUT {{baseUrl}}/provider/equipment/{{equipmentId}}
@@ -596,7 +617,6 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "darkroomId": "{{providerSpaceId}}",
   "name": "API Test Developer",
   "chemicalType": "DEVELOPER",
   "brand": "Ilford",
@@ -609,6 +629,27 @@ Content-Type: application/json
   "status": "ACTIVE",
   "statusNote": null
 }
+
+### List provider chemical darkroom assignments
+GET {{baseUrl}}/provider/chemicals/{{chemicalId}}/darkroom-assignments
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### List provider darkroom chemical assignments
+GET {{baseUrl}}/provider/darkrooms/{{providerSpaceId}}/chemical-assignments
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Assign provider chemical to darkroom
+PUT {{baseUrl}}/provider/chemicals/{{chemicalId}}/darkrooms/{{providerSpaceId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "isIncludedInSpaceRate": false
+}
+
+### Remove provider chemical from darkroom
+DELETE {{baseUrl}}/provider/chemicals/{{chemicalId}}/darkrooms/{{providerSpaceId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Update provider chemical
 PUT {{baseUrl}}/provider/chemicals/{{chemicalId}}

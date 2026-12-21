@@ -12463,6 +12463,185 @@
         }
       }
     },
+    "/api/provider/chemicals/{chemicalId}/darkroom-assignments": {
+      "get": {
+        "tags": [
+          "ProviderChemicals"
+        ],
+        "parameters": [
+          {
+            "name": "chemicalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/darkrooms/{darkroomId}/chemical-assignments": {
+      "get": {
+        "tags": [
+          "ProviderChemicals"
+        ],
+        "parameters": [
+          {
+            "name": "darkroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderChemicalAssignmentResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/chemicals/{chemicalId}/darkrooms/{darkroomId}": {
+      "put": {
+        "tags": [
+          "ProviderChemicals"
+        ],
+        "parameters": [
+          {
+            "name": "chemicalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "darkroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderChemicalAssignmentRequestDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderChemicalAssignmentRequestDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderChemicalAssignmentRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ProviderChemicals"
+        ],
+        "parameters": [
+          {
+            "name": "chemicalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "darkroomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/provider/chemicals/{chemicalId}/image": {
       "post": {
         "tags": [
@@ -12610,14 +12789,6 @@
         ],
         "parameters": [
           {
-            "name": "spaceId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
             "name": "status",
             "in": "query",
             "schema": {
@@ -12720,6 +12891,203 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/provider/equipment/{equipmentId}/space-assignments": {
+      "get": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/spaces/{spaceId}/equipment-assignments": {
+      "get": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderEquipmentAssignmentResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/equipment/{equipmentId}/units/{unitId}/spaces/{spaceId}": {
+      "put": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderEquipmentAssignmentRequestDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderEquipmentAssignmentRequestDTO"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderEquipmentAssignmentRequestDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ProviderEquipment"
+        ],
+        "parameters": [
+          {
+            "name": "equipmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "spaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         }
       }
@@ -13105,6 +13473,14 @@
             "name": "equipmentId",
             "in": "path",
             "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19627,6 +20003,9 @@
             "type": "number",
             "format": "double"
           },
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          },
           "expiresOn": {
             "type": "string",
             "format": "date",
@@ -19896,6 +20275,14 @@
             "nullable": true
           },
           "rentalPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          },
+          "overrideRentalPrice": {
             "type": "number",
             "format": "double",
             "nullable": true
@@ -21003,10 +21390,43 @@
         },
         "additionalProperties": false
       },
+      "ProviderChemicalAssignmentRequestDTO": {
+        "type": "object",
+        "properties": {
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderChemicalAssignmentResponseDTO": {
+        "type": "object",
+        "properties": {
+          "chemicalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chemicalName": {
+            "type": "string",
+            "nullable": true
+          },
+          "darkroomId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "darkroomName": {
+            "type": "string",
+            "nullable": true
+          },
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderChemicalCreateRequestDTO": {
         "required": [
           "chemicalType",
-          "darkroomId",
           "name",
           "status",
           "stockUnit",
@@ -21020,7 +21440,7 @@
             "type": "string"
           },
           "chemicalType": {
-            "maxLength": 100,
+            "maxLength": 50,
             "minLength": 1,
             "type": "string"
           },
@@ -21075,10 +21495,6 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
-          },
-          "darkroomId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -21099,7 +21515,7 @@
             "type": "string"
           },
           "chemicalType": {
-            "maxLength": 100,
+            "maxLength": 50,
             "minLength": 1,
             "type": "string"
           },
@@ -21162,10 +21578,6 @@
         "type": "object",
         "properties": {
           "chemicalId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "darkroomId": {
             "type": "string",
             "format": "uuid"
           },
@@ -21349,6 +21761,64 @@
         },
         "additionalProperties": false
       },
+      "ProviderEquipmentAssignmentRequestDTO": {
+        "type": "object",
+        "properties": {
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          },
+          "overrideRentalPrice": {
+            "maximum": 9999999999.99,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderEquipmentAssignmentResponseDTO": {
+        "type": "object",
+        "properties": {
+          "equipmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "equipmentName": {
+            "type": "string",
+            "nullable": true
+          },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "spaceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "spaceType": {
+            "type": "string",
+            "nullable": true
+          },
+          "isIncludedInSpaceRate": {
+            "type": "boolean"
+          },
+          "overrideRentalPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "ProviderEquipmentAvailabilityResponseDTO": {
         "type": "object",
         "properties": {
@@ -21393,15 +21863,10 @@
           "category",
           "equipmentType",
           "name",
-          "serialNumber",
-          "spaceId"
+          "serialNumber"
         ],
         "type": "object",
         "properties": {
-          "spaceId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "equipmentType": {
             "maxLength": 20,
             "minLength": 1,
@@ -21528,12 +21993,11 @@
             "type": "string",
             "format": "uuid"
           },
-          "spaceId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "spaceType": {
-            "type": "string",
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderEquipmentUnitResponseDTO"
+            },
             "nullable": true
           },
           "equipmentType": {
@@ -21629,6 +22093,32 @@
           "totalPages": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderEquipmentUnitResponseDTO": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serialNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "conditionStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "statusNote": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
