@@ -1,6 +1,8 @@
 export type {
 	ListProviderChemicalsParams,
 	ProviderChemical,
+	ProviderChemicalAssignment,
+	ProviderChemicalAssignmentRequest,
 	ProviderChemicalCreateRequest,
 	ProviderChemicalMovementType,
 	ProviderChemicalRequest,
@@ -10,12 +12,16 @@ export type {
 
 export {
 	adjustMyProviderChemicalStock,
+	assignMyProviderChemicalToDarkroom,
 	createMyProviderChemical,
 	deleteMyProviderChemical,
 	deleteMyProviderChemicalImage,
 	deleteMyProviderChemicalWithImage,
 	getMyProviderChemical,
+	listMyProviderChemicalAssignments,
 	listMyProviderChemicals,
+	listMyProviderDarkroomChemicalAssignments,
+	removeMyProviderChemicalFromDarkroom,
 	updateMyProviderChemical,
 	uploadMyProviderChemicalImage,
 } from "./api";

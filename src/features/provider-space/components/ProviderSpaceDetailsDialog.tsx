@@ -2,12 +2,22 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import axios from "axios";
-import { Calendar, Check, Clock, MapPin, Trash2, Upload, X } from "lucide-react";
+import { Calendar, Check, Clock, Link2, MapPin, Trash2, Upload, X } from "lucide-react";
 import {
     addMyProviderSpaceImage,
     deleteMyProviderSpaceImage,
 } from "../api";
 import { uploadProviderSpaceImage } from "../api/uploadImage";
+import {
+    listMyProviderSpaceEquipmentAssignments,
+    removeMyProviderEquipmentUnitFromSpace,
+} from "@/features/provider-equipment/api";
+import type { ProviderEquipmentAssignment } from "@/features/provider-equipment";
+import {
+    listMyProviderDarkroomChemicalAssignments,
+    removeMyProviderChemicalFromDarkroom,
+} from "@/features/provider-chemical/api";
+import type { ProviderChemicalAssignment } from "@/features/provider-chemical";
 import {
     OPERATING_DAYS,
     parseOperatingHoursToRules,
@@ -145,6 +155,63 @@ export function ProviderSpaceDetailsDialog({
     const [pendingDeleteImageId, setPendingDeleteImageId] = useState<string | null>(null);
     const [deleteError, setDeleteError] = useState("");
     const [deleting, setDeleting] = useState(false);
+
+    const [equipmentAssignments, setEquipmentAssignments] = useState<ProviderEquipmentAssignment[]>([]);
+    const [chemicalAssignments, setChemicalAssignments] = useState<ProviderChemicalAssignment[]>([]);
+    const [assignmentsLoading, setAssignmentsLoading] = useState(true);
+    const [assignmentBusyKey, setAssignmentBusyKey] = useState<string | null>(null);
+    const [assignmentError, setAssignmentError] = useState("");
+
+    const isDarkroomSpace = space.type.toUpperCase() === "DARKROOM";
+
+    useEffect(() => {
+        let cancelled = false;
+        Promise.all([
+            listMyProviderSpaceEquipmentAssignments(space.spaceId).catch(() => []),
+            isDarkroomSpace
+                ? listMyProviderDarkroomChemicalAssignments(space.spaceId).catch(() => [])
+                : Promise.resolve([] as ProviderChemicalAssignment[]),
+        ])
+            .then(([eqRows, chemRows]) => {
+                if (cancelled) return;
+                setEquipmentAssignments(eqRows);
+                setChemicalAssignments(chemRows);
+            })
+            .finally(() => {
+                if (!cancelled) setAssignmentsLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [space.spaceId, isDarkroomSpace]);
+
+    async function handleUnassignSpaceEquipment(row: ProviderEquipmentAssignment) {
+        const key = `eq-${row.unitId}`;
+        setAssignmentBusyKey(key);
+        setAssignmentError("");
+        try {
+            await removeMyProviderEquipmentUnitFromSpace(row.equipmentId, row.unitId, space.spaceId);
+            setEquipmentAssignments((prev) => prev.filter((item) => item.unitId !== row.unitId));
+        } catch (err) {
+            setAssignmentError(errorMessage(err));
+        } finally {
+            setAssignmentBusyKey(null);
+        }
+    }
+
+    async function handleUnassignSpaceChemical(row: ProviderChemicalAssignment) {
+        const key = `chem-${row.chemicalId}`;
+        setAssignmentBusyKey(key);
+        setAssignmentError("");
+        try {
+            await removeMyProviderChemicalFromDarkroom(row.chemicalId, space.spaceId);
+            setChemicalAssignments((prev) => prev.filter((item) => item.chemicalId !== row.chemicalId));
+        } catch (err) {
+            setAssignmentError(errorMessage(err));
+        } finally {
+            setAssignmentBusyKey(null);
+        }
+    }
 
     useEffect(() => {
         imagePreviewsRef.current = imagePreviews;
@@ -737,6 +804,120 @@ export function ProviderSpaceDetailsDialog({
                             </dl>
                         </section>
                     )}
+
+                    {/* 4. Assigned equipment & darkroom chemicals */}
+                    <section className="border-t border-[#eeeeea] pt-4">
+                        <div className="mb-2 flex items-center gap-2">
+                            <Link2 size={15} className="text-[#39724b]" />
+                            <h3 className="text-sm font-semibold text-[#343630]">
+                                {isDarkroom
+                                    ? `Assigned equipment (${equipmentAssignments.length}) & chemicals (${chemicalAssignments.length})`
+                                    : `Assigned equipment (${equipmentAssignments.length})`}
+                            </h3>
+                        </div>
+
+                        {assignmentError && (
+                            <p
+                                role="alert"
+                                className="mb-2 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-xs text-[#9c4339]"
+                            >
+                                {assignmentError}
+                            </p>
+                        )}
+
+                        {assignmentsLoading ? (
+                            <p className="text-xs text-[#777973]">Loading assigned resources…</p>
+                        ) : (
+                            <div className="space-y-3">
+                                <div className="rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-3">
+                                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64665f]">
+                                        Equipment units ({equipmentAssignments.length})
+                                    </p>
+                                    {equipmentAssignments.length === 0 ? (
+                                        <p className="mt-1 text-xs text-[#777973]">
+                                            No equipment units assigned to this space yet.
+                                        </p>
+                                    ) : (
+                                        <ul className="mt-2 divide-y divide-[#eeeeea] rounded-md border border-[#eeeeea] bg-white">
+                                            {equipmentAssignments.map((row) => (
+                                                <li
+                                                    key={row.unitId}
+                                                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="font-semibold text-[#20221f]">
+                                                            {row.equipmentName}{" "}
+                                                            <span className="font-mono font-normal text-[#686a64]">
+                                                                ({row.serialNumber})
+                                                            </span>
+                                                        </p>
+                                                        <p className="text-[#686a64]">
+                                                            {row.isIncludedInSpaceRate
+                                                                ? "Included in space rate"
+                                                                : row.overrideRentalPrice != null
+                                                                  ? `${row.overrideRentalPrice.toLocaleString("vi-VN")} VND override`
+                                                                  : "Base equipment rental rate"}
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        disabled={assignmentBusyKey === `eq-${row.unitId}`}
+                                                        onClick={() => void handleUnassignSpaceEquipment(row)}
+                                                        aria-label={`Remove ${row.equipmentName} (${row.serialNumber})`}
+                                                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+
+                                {isDarkroom && (
+                                    <div className="rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-3">
+                                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64665f]">
+                                            Darkroom chemicals ({chemicalAssignments.length})
+                                        </p>
+                                        {chemicalAssignments.length === 0 ? (
+                                            <p className="mt-1 text-xs text-[#777973]">
+                                                No chemicals assigned to this darkroom yet.
+                                            </p>
+                                        ) : (
+                                            <ul className="mt-2 divide-y divide-[#eeeeea] rounded-md border border-[#eeeeea] bg-white">
+                                                {chemicalAssignments.map((row) => (
+                                                    <li
+                                                        key={row.chemicalId}
+                                                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <p className="font-semibold text-[#20221f]">
+                                                                {row.chemicalName}
+                                                            </p>
+                                                            <p className="text-[#686a64]">
+                                                                {row.isIncludedInSpaceRate
+                                                                    ? "Included in darkroom rate"
+                                                                    : "Paid add-on per unit"}
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            disabled={assignmentBusyKey === `chem-${row.chemicalId}`}
+                                                            onClick={() => void handleUnassignSpaceChemical(row)}
+                                                            aria-label={`Remove ${row.chemicalName}`}
+                                                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                                                        >
+                                                            <Trash2 size={13} />
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </section>
                 </div>
 
                 <ModalActions className="flex-wrap px-5 py-4 sm:px-6">

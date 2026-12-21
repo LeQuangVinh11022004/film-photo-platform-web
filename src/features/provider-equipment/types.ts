@@ -104,3 +104,20 @@ export type ListProviderEquipmentAvailabilityParams = {
 	fromDate?: string;
 	toDate?: string;
 };
+
+export type ProviderEquipmentAssignmentRequest = {
+	isIncludedInSpaceRate: boolean;
+	overrideRentalPrice?: number | null;
+};
+
+export type ProviderEquipmentAssignment = {
+	equipmentId: string;
+	unitId: string;
+	equipmentName: string;
+	serialNumber: string;
+	spaceId: string;
+	spaceName: string;
+	spaceType: "STUDIO" | "DARKROOM" | string;
+	isIncludedInSpaceRate: boolean;
+	overrideRentalPrice: number | null;
+};

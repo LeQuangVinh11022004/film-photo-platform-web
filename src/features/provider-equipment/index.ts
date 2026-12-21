@@ -3,6 +3,8 @@ export type {
 	ListProviderEquipmentAvailabilityParams,
 	ListProviderEquipmentParams,
 	ProviderEquipment,
+	ProviderEquipmentAssignment,
+	ProviderEquipmentAssignmentRequest,
 	ProviderEquipmentAvailability,
 	ProviderEquipmentAvailabilityRequest,
 	ProviderEquipmentAvailabilityStatus,
@@ -16,6 +18,7 @@ export type {
 
 export {
 	addMyProviderEquipmentImage,
+	assignMyProviderEquipmentUnitToSpace,
 	createMyProviderEquipment,
 	createMyProviderEquipmentAvailability,
 	deleteAllMyProviderEquipmentImages,
@@ -26,7 +29,10 @@ export {
 	deleteMyProviderEquipmentWithImages,
 	getMyProviderEquipment,
 	listMyProviderEquipment,
+	listMyProviderEquipmentAssignments,
 	listMyProviderEquipmentAvailability,
+	listMyProviderSpaceEquipmentAssignments,
+	removeMyProviderEquipmentUnitFromSpace,
 	updateMyProviderEquipment,
 	updateMyProviderEquipmentAvailability,
 	uploadMyProviderEquipmentImage,

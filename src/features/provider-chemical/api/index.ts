@@ -6,6 +6,8 @@ import type { PagedResponse } from "@/types";
 import type {
 	ListProviderChemicalsParams,
 	ProviderChemical,
+	ProviderChemicalAssignment,
+	ProviderChemicalAssignmentRequest,
 	ProviderChemicalCreateRequest,
 	ProviderChemicalRequest,
 	ProviderChemicalStockAdjustmentRequest,
@@ -73,7 +75,45 @@ export async function deleteMyProviderChemical(chemicalId: string) {
 	await httpClient.delete(`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}`);
 }
 
+export async function listMyProviderChemicalAssignments(chemicalId: string) {
+	const response = await httpClient.get<ProviderChemicalAssignment[]>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/darkroom-assignments`,
+	);
+	return response.data;
+}
+
+export async function listMyProviderDarkroomChemicalAssignments(darkroomId: string) {
+	const response = await httpClient.get<ProviderChemicalAssignment[]>(
+		`${endpoints.provider.darkrooms}/${encodeURIComponent(darkroomId)}/chemical-assignments`,
+	);
+	return response.data;
+}
+
+export async function assignMyProviderChemicalToDarkroom(
+	chemicalId: string,
+	darkroomId: string,
+	input: ProviderChemicalAssignmentRequest,
+) {
+	await httpClient.put(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/darkrooms/${encodeURIComponent(darkroomId)}`,
+		input,
+	);
+}
+
+export async function removeMyProviderChemicalFromDarkroom(
+	chemicalId: string,
+	darkroomId: string,
+) {
+	await httpClient.delete(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/darkrooms/${encodeURIComponent(darkroomId)}`,
+	);
+}
+
 export async function deleteMyProviderChemicalWithImage(chemicalId: string) {
+	const assignments = await listMyProviderChemicalAssignments(chemicalId).catch(() => []);
+	for (const assignment of assignments) {
+		await removeMyProviderChemicalFromDarkroom(chemicalId, assignment.darkroomId);
+	}
 	const detail = await getMyProviderChemical(chemicalId);
 	if (detail.imageUrl) {
 		await deleteMyProviderChemicalImage(chemicalId);

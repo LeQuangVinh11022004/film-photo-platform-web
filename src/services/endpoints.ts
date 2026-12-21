@@ -38,6 +38,7 @@ export const endpoints = {
     account: "/provider/account",
     dashboard: "/provider/dashboard",
     spaces: "/provider/spaces",
+    darkrooms: "/provider/darkrooms",
     equipment: "/provider/equipment",
     chemicals: "/provider/chemicals",
     maintenance: "/provider/maintenance",

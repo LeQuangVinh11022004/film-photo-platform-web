@@ -1,13 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
-import { AlertTriangle, ImagePlus, Trash2, X } from "lucide-react";
-import type { ProviderChemical } from "@/features/provider-chemical";
+import { AlertTriangle, ImagePlus, Link2, Plus, Trash2, X } from "lucide-react";
+import type {
+  ProviderChemical,
+  ProviderChemicalAssignment,
+} from "@/features/provider-chemical";
 import {
+  assignMyProviderChemicalToDarkroom,
   deleteMyProviderChemicalImage,
+  listMyProviderChemicalAssignments,
+  removeMyProviderChemicalFromDarkroom,
   uploadMyProviderChemicalImage,
 } from "@/features/provider-chemical/api";
+import { listMyProviderSpaces } from "@/features/provider-space/api";
+import type { ProviderSpace } from "@/features/provider-space";
 import {
   formatVndPrice,
   getChemicalStatusTone,
@@ -44,7 +52,114 @@ export function ChemicalDetailsModal({
   const [imageBusy, setImageBusy] = useState(false);
   const [imageError, setImageError] = useState("");
 
+  const [assignments, setAssignments] = useState<ProviderChemicalAssignment[]>([]);
+  const [darkrooms, setDarkrooms] = useState<ProviderSpace[]>([]);
+  const [assignmentsLoading, setAssignmentsLoading] = useState(true);
+  const [assignmentBusy, setAssignmentBusy] = useState(false);
+  const [assignmentError, setAssignmentError] = useState("");
+  const [selectedDarkroomId, setSelectedDarkroomId] = useState("");
+  const [includedInRate, setIncludedInRate] = useState(false);
+
+  const chemicalId = chemical?.chemicalId;
+
+  useEffect(() => {
+    if (!chemicalId) return;
+    let cancelled = false;
+    Promise.all([
+      listMyProviderChemicalAssignments(chemicalId),
+      listMyProviderSpaces({ type: "DARKROOM", page: 1, pageSize: 100 }),
+    ])
+      .then(([assignedRows, spaceResult]) => {
+        if (cancelled) return;
+        setAssignments(assignedRows);
+        const darkroomList = spaceResult.items.filter(
+          (item) => item.type.toUpperCase() === "DARKROOM",
+        );
+        setDarkrooms(darkroomList);
+        const assignedSet = new Set(assignedRows.map((row) => row.darkroomId));
+        const firstUnassigned = darkroomList.find(
+          (item) => !assignedSet.has(item.spaceId),
+        );
+        setSelectedDarkroomId(firstUnassigned?.spaceId ?? "");
+        setAssignmentError("");
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setAssignmentError(errorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setAssignmentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [chemicalId]);
+
   if (!chemical) return null;
+
+  const assignedIds = new Set(assignments.map((row) => row.darkroomId));
+  const unassignedDarkrooms = darkrooms.filter(
+    (space) => !assignedIds.has(space.spaceId),
+  );
+
+  async function refreshAssignments(targetChemicalId: string, currentDarkrooms: ProviderSpace[]) {
+    const nextRows = await listMyProviderChemicalAssignments(targetChemicalId);
+    setAssignments(nextRows);
+    const nextSet = new Set(nextRows.map((row) => row.darkroomId));
+    const nextAvailable = currentDarkrooms.find((d) => !nextSet.has(d.spaceId));
+    setSelectedDarkroomId(nextAvailable?.spaceId ?? "");
+  }
+
+  async function handleAssignDarkroom(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!chemical || !selectedDarkroomId || assignmentBusy) return;
+    setAssignmentBusy(true);
+    setAssignmentError("");
+    try {
+      await assignMyProviderChemicalToDarkroom(
+        chemical.chemicalId,
+        selectedDarkroomId,
+        { isIncludedInSpaceRate: includedInRate },
+      );
+      setIncludedInRate(false);
+      await refreshAssignments(chemical.chemicalId, darkrooms);
+    } catch (err) {
+      setAssignmentError(errorMessage(err));
+    } finally {
+      setAssignmentBusy(false);
+    }
+  }
+
+  async function handleToggleIncludedRate(row: ProviderChemicalAssignment) {
+    if (!chemical || assignmentBusy) return;
+    setAssignmentBusy(true);
+    setAssignmentError("");
+    try {
+      await assignMyProviderChemicalToDarkroom(
+        chemical.chemicalId,
+        row.darkroomId,
+        { isIncludedInSpaceRate: !row.isIncludedInSpaceRate },
+      );
+      await refreshAssignments(chemical.chemicalId, darkrooms);
+    } catch (err) {
+      setAssignmentError(errorMessage(err));
+    } finally {
+      setAssignmentBusy(false);
+    }
+  }
+
+  async function handleRemoveDarkroom(darkroomId: string) {
+    if (!chemical || assignmentBusy) return;
+    setAssignmentBusy(true);
+    setAssignmentError("");
+    try {
+      await removeMyProviderChemicalFromDarkroom(chemical.chemicalId, darkroomId);
+      await refreshAssignments(chemical.chemicalId, darkrooms);
+    } catch (err) {
+      setAssignmentError(errorMessage(err));
+    } finally {
+      setAssignmentBusy(false);
+    }
+  }
 
   async function handleUploadImage(file: File | undefined) {
     if (!file || !chemical) return;
@@ -291,6 +406,116 @@ export function ChemicalDetailsModal({
                 </div>
               )}
             </dl>
+          </section>
+
+          {/* 3. Darkroom assignments */}
+          <section className="rounded-lg border border-[#e0e0da] bg-white">
+            <div className="border-b border-[#eeeeea] bg-[#fafaf8] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Link2 size={15} className="text-[#39724b]" />
+                <h3 className="text-sm font-semibold text-[#20221f]">
+                  Darkroom assignments ({assignments.length})
+                </h3>
+              </div>
+              <p className="mt-0.5 text-xs text-[#64665f]">
+                Assign this chemical to darkrooms where photographers can book or use it.
+              </p>
+            </div>
+
+            <div className="space-y-3 p-4">
+              {assignmentError && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-xs text-[#9c4339]"
+                >
+                  {assignmentError}
+                </p>
+              )}
+
+              {assignmentsLoading ? (
+                <p className="text-xs text-[#777973]">Loading darkroom assignments…</p>
+              ) : assignments.length === 0 ? (
+                <p className="text-xs text-[#777973]">
+                  Not assigned to any darkroom yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-[#eeeeea] rounded-md border border-[#eeeeea]">
+                  {assignments.map((row) => (
+                    <li
+                      key={row.darkroomId}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#20221f]">
+                          {row.darkroomName}
+                        </p>
+                        <p className="text-xs text-[#64665f]">
+                          {row.isIncludedInSpaceRate
+                            ? "Included in darkroom rate"
+                            : "Paid add-on per unit"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={assignmentBusy}
+                          onClick={() => void handleToggleIncludedRate(row)}
+                          className="rounded-md border border-[#d8d8d1] bg-white px-2.5 py-1 text-xs font-medium text-[#343630] hover:bg-[#f0f0ec] disabled:opacity-50"
+                        >
+                          {row.isIncludedInSpaceRate ? "Set paid add-on" : "Include in rate"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={assignmentBusy}
+                          onClick={() => void handleRemoveDarkroom(row.darkroomId)}
+                          aria-label={`Remove ${row.darkroomName}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {unassignedDarkrooms.length > 0 && (
+                <form
+                  onSubmit={(event) => void handleAssignDarkroom(event)}
+                  className="flex flex-wrap items-center gap-2.5 rounded-md border border-[#e8e8e2] bg-[#fafaf8] p-3"
+                >
+                  <select
+                    aria-label="Select darkroom to assign"
+                    value={selectedDarkroomId}
+                    onChange={(event) => setSelectedDarkroomId(event.target.value)}
+                    className="h-9 min-w-44 flex-1 rounded-md border border-[#d8d8d1] bg-white px-3 text-xs text-[#343630] outline-none focus:border-[#39724b]"
+                  >
+                    {unassignedDarkrooms.map((dr) => (
+                      <option key={dr.spaceId} value={dr.spaceId}>
+                        {dr.name}
+                      </option>
+                    ))}
+                  </select>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#343630]">
+                    <input
+                      type="checkbox"
+                      checked={includedInRate}
+                      onChange={(event) => setIncludedInRate(event.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-[#d8d8d1] accent-[#39724b]"
+                    />
+                    Included in rate
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={assignmentBusy || !selectedDarkroomId}
+                    className="inline-flex h-9 items-center gap-1 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50"
+                  >
+                    <Plus size={13} />
+                    Assign darkroom
+                  </button>
+                </form>
+              )}
+            </div>
           </section>
         </div>
 

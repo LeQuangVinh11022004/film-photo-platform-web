@@ -31,13 +31,16 @@ import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import {
   createMyProviderEquipmentAvailability,
   deleteMyProviderEquipmentAvailability,
+  listMyProviderEquipmentAssignments,
   listMyProviderEquipmentAvailability,
   updateMyProviderEquipmentAvailability,
 } from "../api";
 import type {
   ProviderEquipment,
+  ProviderEquipmentAssignment,
   ProviderEquipmentAvailability,
   ProviderEquipmentAvailabilityRequest,
+  ProviderEquipmentUnit,
 } from "../types";
 
 type Props = {
@@ -158,8 +161,70 @@ export function EquipmentAvailabilityModal({
     useState<ProviderEquipmentAvailability | null>(null);
   const [deletingSlot, setDeletingSlot] = useState(false);
 
-  const equipmentId = equipment?.equipmentId;
-  const spaceId = equipment?.spaceId;
+  const unitOptions: ProviderEquipmentUnit[] = useMemo(() => {
+    if (!equipment) return [];
+    if (equipment.units && equipment.units.length > 0) return equipment.units;
+    if (equipment.unitId) {
+      return [
+        {
+          unitId: equipment.unitId,
+          equipmentId: equipment.equipmentId,
+          serialNumber: equipment.serialNumber,
+          status: equipment.status,
+          conditionStatus: equipment.conditionStatus,
+          statusNote: equipment.statusNote,
+        },
+      ];
+    }
+    return [];
+  }, [equipment]);
+
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(
+    () => equipment?.unitId ?? equipment?.units?.[0]?.unitId ?? "",
+  );
+  const [assignments, setAssignments] = useState<ProviderEquipmentAssignment[]>(
+    [],
+  );
+
+  const selectedUnit = useMemo(
+    () =>
+      unitOptions.find((u) => u.unitId === selectedUnitId) ??
+      unitOptions[0] ??
+      null,
+    [unitOptions, selectedUnitId],
+  );
+
+  const equipmentId = selectedUnit?.equipmentId ?? equipment?.equipmentId;
+  const activeUnitId = selectedUnit?.unitId || undefined;
+
+  useEffect(() => {
+    if (!isOpen || !equipmentId) return;
+    let cancelled = false;
+    listMyProviderEquipmentAssignments(equipmentId)
+      .then((rows) => {
+        if (!cancelled) setAssignments(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setAssignments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, equipmentId, revalidationVersion]);
+
+  const activeAssignment = useMemo(
+    () =>
+      (activeUnitId
+        ? assignments.find((row) => row.unitId === activeUnitId)
+        : undefined) ??
+      assignments[0] ??
+      null,
+    [assignments, activeUnitId],
+  );
+
+  const spaceId = activeAssignment?.spaceId ?? equipment?.spaceId;
+  const resolvedSpaceName =
+    activeAssignment?.spaceName ?? spaceName ?? equipment?.spaceId ?? "assigned space";
 
   const dateRangeError =
     fromDate && toDate && fromDate > toDate
@@ -322,15 +387,16 @@ export function EquipmentAvailabilityModal({
     try {
       if (editingAvailabilityId) {
         await updateMyProviderEquipmentAvailability(
-          equipment.equipmentId,
+          equipmentId ?? equipment.equipmentId,
           editingAvailabilityId,
           form,
         );
         setNotice("Availability slot updated successfully.");
       } else {
         await createMyProviderEquipmentAvailability(
-          equipment.equipmentId,
+          equipmentId ?? equipment.equipmentId,
           form,
+          activeUnitId,
         );
         setNotice("Availability slot created successfully.");
       }
@@ -438,8 +504,9 @@ export function EquipmentAvailabilityModal({
     try {
       for (let i = 0; i < bulkPreview.slots.length; i++) {
         await createMyProviderEquipmentAvailability(
-          equipment.equipmentId,
+          equipmentId ?? equipment.equipmentId,
           bulkPreview.slots[i],
+          activeUnitId,
         );
         successCount++;
         setBulkProgress({ current: successCount, total: bulkPreview.slots.length });
@@ -741,6 +808,29 @@ export function EquipmentAvailabilityModal({
                 </span>
               </div>
 
+              {unitOptions.length > 1 && (
+                <div className="mb-3 flex flex-wrap items-center gap-2.5 rounded-md border border-[#e8e8e2] bg-[#fafaf8] px-3 py-2 text-xs">
+                  <label
+                    htmlFor="equipment-avail-unit"
+                    className="font-semibold text-[#343630]"
+                  >
+                    Serial unit:
+                  </label>
+                  <select
+                    id="equipment-avail-unit"
+                    value={selectedUnit?.unitId ?? ""}
+                    onChange={(event) => setSelectedUnitId(event.target.value)}
+                    className="h-8 rounded-md border border-[#d8d8d1] bg-white px-2.5 font-mono text-xs text-[#20221f] outline-none focus:border-[#39724b]"
+                  >
+                    {unitOptions.map((u) => (
+                      <option key={u.unitId} value={u.unitId}>
+                        {u.serialNumber || `#${u.unitId.slice(0, 8)}`} ({u.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {formMode === "single" ? (
                 /* Single Slot Form */
                 <form
@@ -854,21 +944,29 @@ export function EquipmentAvailabilityModal({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#d8e6dc] bg-[#f1f7f2] px-3 py-2 text-xs text-[#2f603e] sm:col-span-2 lg:col-span-4">
                     <span>
-                      Bulk generation syncs directly with availability slots of{" "}
-                      <strong>{spaceName ?? equipment.spaceId}</strong>.
+                      {spaceId ? (
+                        <>
+                          Bulk generation syncs directly with availability slots of{" "}
+                          <strong>{resolvedSpaceName}</strong>.
+                        </>
+                      ) : (
+                        "Assign this equipment unit to a studio or darkroom first to sync room availability slots."
+                      )}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => void loadSpaceAvailability()}
-                      disabled={loadingSpaceAvailability}
-                      className="inline-flex items-center gap-1 font-semibold underline hover:text-[#20221f] disabled:opacity-50"
-                    >
-                      <RefreshCw
-                        size={12}
-                        className={loadingSpaceAvailability ? "animate-spin" : ""}
-                      />
-                      Refresh room slots
-                    </button>
+                    {spaceId && (
+                      <button
+                        type="button"
+                        onClick={() => void loadSpaceAvailability()}
+                        disabled={loadingSpaceAvailability}
+                        className="inline-flex items-center gap-1 font-semibold underline hover:text-[#20221f] disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          size={12}
+                          className={loadingSpaceAvailability ? "animate-spin" : ""}
+                        />
+                        Refresh room slots
+                      </button>
+                    )}
                   </div>
 
                   <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750]">

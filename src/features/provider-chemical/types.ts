@@ -56,3 +56,15 @@ export type ListProviderChemicalsParams = {
 	page?: number;
 	pageSize?: number;
 };
+
+export type ProviderChemicalAssignmentRequest = {
+	isIncludedInSpaceRate: boolean;
+};
+
+export type ProviderChemicalAssignment = {
+	chemicalId: string;
+	chemicalName: string;
+	darkroomId: string;
+	darkroomName: string;
+	isIncludedInSpaceRate: boolean;
+};
