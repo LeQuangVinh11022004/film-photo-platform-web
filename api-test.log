@@ -1,582 +1,1263 @@
 ================================================================================
-                 AUTOMATED API INTEGRATION TEST EXECUTION LOG                   
+        FILM PHOTOGRAPHY PLATFORM - AUTOMATED API INTEGRATION TEST LOG          
 ================================================================================
-Base URL      : https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/api
-Run Started   : 2026-11-25T09:47:42.242Z
-Run Completed : 2026-11-25T09:48:11.440Z
-Total Calls   : 87 (Passed: 87, Failed: 0)
-Overall Result: PASS (100%)
+Base URL        : https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/api
+Run Started     : 2026-12-23T09:00:09.693Z
+Run Completed   : 2026-12-23T09:00:52.536Z
+Total API Calls : 183 (Passed: 183, Failed: 0)
+Total HTTP Time : 42819 ms (Avg Latency: 234 ms/call)
+Test Data Scope : 100% Film Photography Domain (Studios, Darkrooms, Cameras,
+                  Enlargers, B&W/C-41 Chemistry, Noritsu Scans, Analog Passes)
+Cleanup Policy  : Zero leftover temporary test records on target database
+Overall Result  : PASS (100%)
 ================================================================================
 
-
+SUMMARY BY MODULE / WORKFLOW SECTION:
 --------------------------------------------------------------------------------
-SECTION: 1. AUTH ENDPOINTS
+Section                                            | Calls | Pass | Fail | Time (ms)
 --------------------------------------------------------------------------------
-[#01] [PASS] POST /auth/login
-  Description : Login as Admin demo account
-  Timestamp   : 2026-11-25T09:47:42.243Z
-  HTTP Status : 200 (Expected: 200) | Duration: 1544 ms
-  Request     : {"email":"admin.demo@filmbooking.local","password":"***"}
-  Response    : {"success":true,"message":"Login successful","token":"eyJhbGciOiJIUzI1NiIsInR5...[REDACTED]","expiresAtUtc":"2026-11-25T13:47:44.3346019Z","user":{"userId":"10000000-0000-0000-0000-000000000001","fullName":"Demo Admin","email":"admin.demo@filmbooking.local","role":"ADMIN","status":"ACTIVE","createdAt":"2026-11-20T20:27:05.179415Z"}}
-
-[#02] [PASS] POST /auth/login
-  Description : Login as Provider demo account
-  Timestamp   : 2026-11-25T09:47:43.787Z
-  HTTP Status : 200 (Expected: 200) | Duration: 1331 ms
-  Request     : {"email":"provider.demo@filmbooking.local","password":"***"}
-  Response    : {"success":true,"message":"Login successful","token":"eyJhbGciOiJIUzI1NiIsInR5...[REDACTED]","expiresAtUtc":"2026-11-25T13:47:45.7043728Z","user":{"userId":"10000000-0000-0000-0000-000000000002","fullName":"Demo Studio Owner","email":"provider.demo@filmbooking.local","role":"PROVIDER","status":"ACTIVE","createdAt":"2026-11-20T20:27:05.179415Z"}}
-
-[#03] [PASS] POST /auth/register/photographer
-  Description : Register new Photographer account
-  Timestamp   : 2026-11-25T09:47:45.118Z
-  HTTP Status : 201 (Expected: 201) | Duration: 811 ms
-  Request     : {"fullName":"API Test Photographer","email":"test.photog.1795600062243@filmbooking.local","password":"***"}
-  Response    : {"userId":"546b6e77-9c6b-4247-b8ee-ad350e2c611c","fullName":"API Test Photographer","email":"test.photog.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","providerApprovalStatus":null,"createdAt":"2026-11-25T09:47:46.4885653Z"}
-
-[#04] [PASS] POST /auth/register/provider
-  Description : Register new Provider account (Pending approval)
-  Timestamp   : 2026-11-25T09:47:45.929Z
-  HTTP Status : 201 (Expected: 201) | Duration: 622 ms
-  Request     : {"fullName":"API Test Reg Provider","email":"test.regprov.1795600062243@filmbooking.local","password":"***","businessName":"API Test Reg Studio 1795600062243","description":"Temporary registered provider","address":"123 Nguyen Hue, HCMC","phone":"0901112233"}
-  Response    : {"userId":"fd11092b-87e6-4b1a-976d-3ed641cfde61","fullName":"API Test Reg Provider","email":"test.regprov.1795600062243@filmbooking.local","role":"PROVIDER","status":"ACTIVE","providerApprovalStatus":"PENDING","createdAt":"2026-11-25T09:47:47.1959482Z"}
+1. AUTH, RBAC & OTP PASSWORD RECOVERY              |    11 |   11 |    0 |      6318
+2. ACCOUNT PROFILE, AVATAR & NOTIFICATIONS         |    10 |   10 |    0 |      1748
+3. PROVIDER BUSINESS ACCOUNT & DASHBOARD           |     4 |    4 |    0 |       667
+4. PROVIDER STUDIOS, DARKROOMS & AVAILABILITY      |    13 |   13 |    0 |      1914
+5. PROVIDER EQUIPMENT, MULTI-IMAGES & SPACE ASSIGN |    18 |   18 |    0 |      2713
+6. PROVIDER DARKROOM CHEMISTRY & ASSIGNMENTS       |    11 |   11 |    0 |      1449
+7. PROVIDER ADD-ON SERVICES & ANALOG PACKAGES      |    17 |   17 |    0 |      3383
+8. PROVIDER MAINTENANCE & CLA CALIBRATION          |    10 |   10 |    0 |      2153
+9. PROVIDER RESERVATIONS, ALLOCATIONS & REVIEWS    |     7 |    7 |    0 |      1074
+10. FILM COMMUNITY POSTS, COMMENTS & MODERATION    |    15 |   15 |    0 |      3161
+11. ADMIN CORE (DASHBOARD, USERS, PROVIDERS, SPACE |    24 |   24 |    0 |      9670
+12. ADMIN GOVERNANCE, FINANCE, AI & SYSTEM REPORTS |    24 |   24 |    0 |      2810
+13. PHOTOGRAPHER SPACE & ARTICLE CATALOG DISCOVERY |     9 |    9 |    0 |      3542
+14. TEARDOWN & ZERO-LEFTOVER DATABASE CLEANUP      |    10 |   10 |    0 |      2217
+--------------------------------------------------------------------------------
 
 
 --------------------------------------------------------------------------------
-SECTION: 2. ADMIN ENDPOINTS
+SECTION: 1. AUTH, RBAC & OTP PASSWORD RECOVERY
 --------------------------------------------------------------------------------
-[#05] [PASS] GET /admin/dashboard
-  Description : Get Admin dashboard statistics
-  Timestamp   : 2026-11-25T09:47:46.551Z
-  HTTP Status : 200 (Expected: 200) | Duration: 709 ms
-  Response    : {"totalUsers":21,"activeUsers":21,"totalPhotographers":15,"pendingProviders":2,"totalBookings":10,"pendingBookings":0,"totalSpaces":8,"activeSpaces":8,"pendingPayments":0}
+[#001] [PASS] POST /auth/login
+  Description : Sign in as Platform Administrator
+  Timestamp   : 2026-12-23T09:00:09.694Z
+  HTTP Status : 200 (Expected: 200) | Duration: 1000 ms
+  Request     : {"username":"admin","password":"***"}
+  Response    : {"success":true,"message":"Login successful","token":"eyJhbGciOiJIUzI1NiIsInR5...[REDACTED]","expiresAtUtc":"2026-12-23T13:00:10.7104379Z","user":{"userId":"c7305590-17dc-4ffc-8119-3676e2e1304c","fullName":"Admin","username":"admin","email":"admin@example.com","role":"ADMIN","status":"ACTIVE","avatarUrl":"","createdAt":"2026-12-09T05:06:43.277974Z"}}
 
-[#06] [PASS] GET /admin/users?page=1&pageSize=10
-  Description : List Admin users (paginated)
-  Timestamp   : 2026-11-25T09:47:47.260Z
+[#002] [PASS] POST /auth/login
+  Description : Sign in as Approved Film Lab & Studio Provider
+  Timestamp   : 2026-12-23T09:00:10.694Z
+  HTTP Status : 200 (Expected: 200) | Duration: 1018 ms
+  Request     : {"username":"VinhProvider","password":"***"}
+  Response    : {"success":true,"message":"Login successful","token":"eyJhbGciOiJIUzI1NiIsInR5...[REDACTED]","expiresAtUtc":"2026-12-23T13:00:11.8021115Z","user":{"userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","fullName":"VinhProvider","username":"vinhprovider","email":"vinhlqse184287@fpt.edu.vn","role":"PROVIDER","status":"ACTIVE","avatarUrl":"","createdAt":"2026-12-11T04:39:45.477267Z"}}
+
+[#003] [PASS] POST /auth/login
+  Description : Reject sign-in with invalid password (401 guard)
+  Timestamp   : 2026-12-23T09:00:11.712Z
+  HTTP Status : 401 (Expected: 401) | Duration: 921 ms
+  Request     : {"username":"VinhProvider","password":"***"}
+  Response    : {"success":false,"message":"Invalid username or password, or account is inactive.","token":null,"expiresAtUtc":null,"user":null}
+
+[#004] [PASS] GET /admin/dashboard
+  Description : RBAC: Block unauthenticated access to Admin dashboard (401)
+  Timestamp   : 2026-12-23T09:00:12.633Z
+  HTTP Status : 401 (Expected: 401) | Duration: 103 ms
+  Response    : (empty)
+
+[#005] [PASS] GET /admin/dashboard
+  Description : RBAC: Block Provider token from accessing Admin dashboard (403)
+  Timestamp   : 2026-12-23T09:00:12.736Z
+  HTTP Status : 403 (Expected: 403) | Duration: 204 ms
+  Response    : (empty)
+
+[#006] [PASS] GET /provider/dashboard
+  Description : RBAC: Block Admin token from accessing Provider dashboard (403)
+  Timestamp   : 2026-12-23T09:00:12.940Z
+  HTTP Status : 403 (Expected: 403) | Duration: 205 ms
+  Response    : (empty)
+
+[#007] [PASS] POST /auth/forgot-password
+  Description : Request 6-digit password reset OTP code for film photographer email
+  Timestamp   : 2026-12-23T09:00:13.145Z
+  HTTP Status : 200 (Expected: 200) | Duration: 205 ms
+  Request     : {"email":"minh.khoa.analog.409693@saigonfilmlab.vn"}
+  Response    : {"message":"If an account exists for this email, a password reset code will be sent."}
+
+[#008] [PASS] POST /auth/reset-password
+  Description : Reject password reset when 6-digit OTP is invalid or expired (400)
+  Timestamp   : 2026-12-23T09:00:13.350Z
+  HTTP Status : 400 (Expected: 400) | Duration: 205 ms
+  Request     : {"email":"minh.khoa.analog.409693@saigonfilmlab.vn","otp":"123456","newPassword":"***"}
+  Response    : {"message":"The OTP is invalid, expired, or has already been used."}
+
+[#009] [PASS] POST /auth/register/photographer
+  Description : Register new Analog Film Photographer account
+  Timestamp   : 2026-12-23T09:00:13.555Z
+  HTTP Status : 201 (Expected: 201) | Duration: 923 ms
+  Request     : {"fullName":"Quang Huy 35mm Street Photographer","username":"quanghuy_35mm_409693","email":"quang.huy.35mm.409693@saigonfilmlab.vn","password":"***"}
+  Response    : {"userId":"9a659d51-c038-4bad-8c8b-9b3e388c2b01","fullName":"Quang Huy 35mm Street Photographer","username":"quanghuy_35mm_409693","email":"quang.huy.35mm.409693@saigonfilmlab.vn","role":"PHOTOGRAPHER","status":"ACTIVE","providerApprovalStatus":null,"createdAt":"2026-12-23T09:00:14.5145204Z"}
+
+[#010] [PASS] POST /auth/register/expert
+  Description : Register new Silver Gelatin Darkroom Expert account
+  Timestamp   : 2026-12-23T09:00:14.478Z
+  HTTP Status : 201 (Expected: 201) | Duration: 734 ms
+  Request     : {"fullName":"Duc Thinh Silver Gelatin Master Printer","username":"ducthinh_expert_409693","email":"duc.thinh.darkroom.409693@saigonfilmlab.vn","password":"***"}
+  Response    : {"userId":"de836f9d-ff1d-4e71-9faa-fcc766665bab","fullName":"Duc Thinh Silver Gelatin Master Printer","username":"ducthinh_expert_409693","email":"duc.thinh.darkroom.409693@saigonfilmlab.vn","role":"EXPERT","status":"ACTIVE","providerApprovalStatus":null,"createdAt":"2026-12-23T09:00:15.3094323Z"}
+
+[#011] [PASS] POST /auth/register/provider
+  Description : Register new Boutique Film Lab Provider account (PENDING approval)
+  Timestamp   : 2026-12-23T09:00:15.212Z
+  HTTP Status : 201 (Expected: 201) | Duration: 800 ms
+  Request     : {"fullName":"Thanh Tung Da Lat Film Lab","username":"dalat_grain_409693","email":"dalat.grain.lab.409693@saigonfilmlab.vn","password":"***","businessName":"Da Lat Silver Grain Darkroom 409693","description":"Highland B&W hand-processing lab and medium-format portrait studio.","address":"24 Truong Cong Dinh, Ward 1, Da Lat","phone":"0906120135"}
+  Response    : {"userId":"658354a9-98c9-455a-86ec-646e5912d07a","fullName":"Thanh Tung Da Lat Film Lab","username":"dalat_grain_409693","email":"dalat.grain.lab.409693@saigonfilmlab.vn","role":"PROVIDER","status":"ACTIVE","providerApprovalStatus":"PENDING","createdAt":"2026-12-23T09:00:16.0249556Z"}
+
+
+--------------------------------------------------------------------------------
+SECTION: 2. ACCOUNT PROFILE, AVATAR & NOTIFICATIONS
+--------------------------------------------------------------------------------
+[#012] [PASS] GET /account/me
+  Description : Get signed-in Admin account profile
+  Timestamp   : 2026-12-23T09:00:16.012Z
+  HTTP Status : 200 (Expected: 200) | Duration: 104 ms
+  Response    : {"userId":"c7305590-17dc-4ffc-8119-3676e2e1304c","fullName":"Admin","username":"admin","email":"admin@example.com","role":"ADMIN","avatarUrl":"","updatedAt":null}
+
+[#013] [PASS] GET /account/me
+  Description : Get signed-in Provider account profile
+  Timestamp   : 2026-12-23T09:00:16.116Z
+  HTTP Status : 200 (Expected: 200) | Duration: 203 ms
+  Response    : {"userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","fullName":"VinhProvider","username":"vinhprovider","email":"vinhlqse184287@fpt.edu.vn","role":"PROVIDER","avatarUrl":"","updatedAt":"2026-12-23T08:55:42.781851Z"}
+
+[#014] [PASS] POST /account/me/avatar
+  Description : Upload film lab emblem avatar (multipart/form-data)
+  Timestamp   : 2026-12-23T09:00:16.320Z
   HTTP Status : 200 (Expected: 200) | Duration: 204 ms
-  Response    : {"items":[{"userId":"fd11092b-87e6-4b1a-976d-3ed641cfde61","fullName":"API Test Reg Provider","email":"test.regprov.1795600062243@filmbooking.local","role":"PROVIDER","status":"ACTIVE","createdAt":"2026-11-25T09:47:47.195948Z"},{"userId":"546b6e77-9c6b-4247-b8ee-ad350e2c611c","fullName":"API Test Photographer","email":"test.photog.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-25T09:47:46.488565Z"},{"userId":"2d99ecb7-bc5d-4002-aa75-a1c44e82b65a","fullName":"CuongNM Tester","email":"cnmtestemail@gmail.com","role":"PROVIDER","status":"ACTIVE","crea... [truncated]
+  Request     : {"multipartFormData":"file=saigon-silver-halide-emblem.png (image/png)"}
+  Response    : {"userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","fullName":"VinhProvider","username":"vinhprovider","email":"vinhlqse184287@fpt.edu.vn","role":"PROVIDER","avatarUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/avatars/1ae254c0-c4b2-443c-b3fa-47c42d6e8e05/a78b3ab07c9e446e82a2922de98936e4.png","updatedAt":"2026-12-23T09:00:16.5929381Z"}
 
-[#07] [PASS] POST /admin/users
-  Description : Create user via Admin API
-  Timestamp   : 2026-11-25T09:47:47.464Z
-  HTTP Status : 201 (Expected: 201) | Duration: 1024 ms
-  Request     : {"fullName":"Temp Admin Created User","email":"test.adminuser.1795600062243@filmbooking.local","password":"***","role":"PHOTOGRAPHER","status":"ACTIVE"}
-  Response    : {"userId":"9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f","fullName":"Temp Admin Created User","email":"test.adminuser.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-25T09:47:49.0048417Z"}
+[#015] [PASS] DELETE /account/me/avatar
+  Description : Remove temporary Provider account avatar
+  Timestamp   : 2026-12-23T09:00:16.524Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 205 ms
+  Response    : (empty)
 
-[#08] [PASS] GET /admin/users/9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f
-  Description : Get Admin user details by ID
-  Timestamp   : 2026-11-25T09:47:48.488Z
+[#016] [PASS] GET /notifications?page=1&pageSize=10
+  Description : List Admin notifications (paginated)
+  Timestamp   : 2026-12-23T09:00:16.729Z
+  HTTP Status : 200 (Expected: 200) | Duration: 139 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0,"unreadCount":0}
+
+[#017] [PASS] GET /notifications/unread-count
+  Description : Get Admin unread notification badge count
+  Timestamp   : 2026-12-23T09:00:16.868Z
+  HTTP Status : 200 (Expected: 200) | Duration: 168 ms
+  Response    : {"unreadCount":0}
+
+[#018] [PASS] GET /notifications?page=1&pageSize=10
+  Description : List Provider notifications (paginated)
+  Timestamp   : 2026-12-23T09:00:17.036Z
   HTTP Status : 200 (Expected: 200) | Duration: 205 ms
-  Response    : {"userId":"9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f","fullName":"Temp Admin Created User","email":"test.adminuser.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-25T09:47:49.004841Z"}
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0,"unreadCount":0}
 
-[#09] [PASS] PUT /admin/users/9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f
-  Description : Update Admin user profile & role
-  Timestamp   : 2026-11-25T09:47:48.693Z
-  HTTP Status : 200 (Expected: 200) | Duration: 314 ms
-  Request     : {"fullName":"Temp Admin User Updated","email":"test.adminuser.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE"}
-  Response    : {"userId":"9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f","fullName":"Temp Admin User Updated","email":"test.adminuser.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-25T09:47:49.004841Z"}
-
-[#10] [PASS] PATCH /admin/users/9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f/status
-  Description : Toggle Admin user status (ACTIVE -> INACTIVE)
-  Timestamp   : 2026-11-25T09:47:49.008Z
-  HTTP Status : 200 (Expected: 200) | Duration: 199 ms
-  Request     : {"status":"INACTIVE"}
-  Response    : {"userId":"9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f","fullName":"Temp Admin User Updated","email":"test.adminuser.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"INACTIVE","createdAt":"2026-11-25T09:47:49.004841Z"}
-
-[#11] [PASS] DELETE /admin/users/9ef1e8d0-c0c0-43bc-8968-2b42eae3c96f
-  Description : Delete Admin user by ID
-  Timestamp   : 2026-11-25T09:47:49.207Z
-  HTTP Status : 204 (Expected: 204) | Duration: 612 ms
-  Response    : (empty)
-
-[#12] [PASS] GET /admin/providers?page=1&pageSize=100
-  Description : List all Admin providers
-  Timestamp   : 2026-11-25T09:47:49.819Z
-  HTTP Status : 200 (Expected: 200) | Duration: 206 ms
-  Response    : {"items":[{"providerId":"fd11092b-87e6-4b1a-976d-3ed641cfde61","businessName":"API Test Reg Studio 1795600062243","description":"Temporary registered provider","address":"123 Nguyen Hue, HCMC","phone":"0901112233","email":"test.regprov.1795600062243@filmbooking.local","accountStatus":"ACTIVE","approvalStatus":"PENDING","createdAt":"2026-11-25T09:47:47.195948Z","updatedAt":null},{"providerId":"2d99ecb7-bc5d-4002-aa75-a1c44e82b65a","businessName":"CNM Test Studio Co.","description":"Test Studio Company","address":"123 Vo Chi Thanh, Ba Dinh, Ha Noi","phone":"0909123456","email":"cnmtestemail@gmai... [truncated]
-
-[#13] [PASS] DELETE /admin/providers/fd11092b-87e6-4b1a-976d-3ed641cfde61
-  Description : Cleanup temporary provider (test.regprov.1795600062243@filmbooking.local)
-  Timestamp   : 2026-11-25T09:47:50.025Z
-  HTTP Status : 204 (Expected: 204/404) | Duration: 613 ms
-  Response    : (empty)
-
-[#14] [PASS] GET /admin/users?page=1&pageSize=100
-  Description : List Admin users for cleanup
-  Timestamp   : 2026-11-25T09:47:50.638Z
-  HTTP Status : 200 (Expected: 200) | Duration: 206 ms
-  Response    : {"items":[{"userId":"546b6e77-9c6b-4247-b8ee-ad350e2c611c","fullName":"API Test Photographer","email":"test.photog.1795600062243@filmbooking.local","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-25T09:47:46.488565Z"},{"userId":"2d99ecb7-bc5d-4002-aa75-a1c44e82b65a","fullName":"CuongNM Tester","email":"cnmtestemail@gmail.com","role":"PROVIDER","status":"ACTIVE","createdAt":"2026-11-25T08:01:56.193521Z"},{"userId":"ff4847fe-d976-453c-8bef-04361711e024","fullName":"API Tester","email":"apitest_20261125_080502@example.com","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-11-... [truncated]
-
-[#15] [PASS] DELETE /admin/users/546b6e77-9c6b-4247-b8ee-ad350e2c611c
-  Description : Cleanup temporary user (test.photog.1795600062243@filmbooking.local)
-  Timestamp   : 2026-11-25T09:47:50.844Z
-  HTTP Status : 204 (Expected: 204/404) | Duration: 300 ms
-  Response    : (empty)
-
-[#16] [PASS] POST /admin/providers
-  Description : Create Provider via Admin API
-  Timestamp   : 2026-11-25T09:47:51.144Z
-  HTTP Status : 201 (Expected: 201) | Duration: 826 ms
-  Request     : {"fullName":"Temp Admin Provider Owner","email":"test.adminprov.1795600062243@filmbooking.local","password":"***","businessName":"Temp Admin Provider 1795600062243","description":"Created by Admin API test","address":"456 Le Loi, HCMC","phone":"0909998877"}
-  Response    : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","businessName":"Temp Admin Provider 1795600062243","description":"Created by Admin API test","address":"456 Le Loi, HCMC","phone":"0909998877","email":"test.adminprov.1795600062243@filmbooking.local","accountStatus":"ACTIVE","approvalStatus":"PENDING","createdAt":"2026-11-25T09:47:52.507304Z","updatedAt":null}
-
-[#17] [PASS] GET /admin/providers/50c7bec5-60df-4dd7-91c9-36fcc6c2cba8
-  Description : Get Admin provider details by ID
-  Timestamp   : 2026-11-25T09:47:51.970Z
+[#019] [PASS] GET /notifications/unread-count
+  Description : Get Provider unread notification badge count
+  Timestamp   : 2026-12-23T09:00:17.241Z
   HTTP Status : 200 (Expected: 200) | Duration: 205 ms
-  Response    : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","businessName":"Temp Admin Provider 1795600062243","description":"Created by Admin API test","address":"456 Le Loi, HCMC","phone":"0909998877","email":"test.adminprov.1795600062243@filmbooking.local","accountStatus":"ACTIVE","approvalStatus":"PENDING","createdAt":"2026-11-25T09:47:52.507304Z","updatedAt":null}
+  Response    : {"unreadCount":0}
 
-[#18] [PASS] PUT /admin/providers/50c7bec5-60df-4dd7-91c9-36fcc6c2cba8
-  Description : Update Admin provider business profile
-  Timestamp   : 2026-11-25T09:47:52.175Z
-  HTTP Status : 200 (Expected: 200) | Duration: 205 ms
-  Request     : {"businessName":"Temp Admin Provider Updated 1795600062243","description":"Updated by Admin API test","address":"789 Dong Khoi, HCMC","phone":"0909998877"}
-  Response    : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","businessName":"Temp Admin Provider Updated 1795600062243","description":"Updated by Admin API test","address":"789 Dong Khoi, HCMC","phone":"0909998877","email":"test.adminprov.1795600062243@filmbooking.local","accountStatus":"ACTIVE","approvalStatus":"PENDING","createdAt":"2026-11-25T09:47:52.507304Z","updatedAt":"2026-11-25T09:47:53.0069532Z"}
+[#020] [PASS] PATCH /notifications/00000000-0000-0000-0000-000000000001/read
+  Description : Verify mark notification read returns 404 for unknown ID
+  Timestamp   : 2026-12-23T09:00:17.446Z
+  HTTP Status : 404 (Expected: 404) | Duration: 205 ms
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-f6447cd504bdb8c9facc0aea8aef2f13-fe1c2efa71a3bb6a-00"}
 
-[#19] [PASS] PATCH /admin/providers/50c7bec5-60df-4dd7-91c9-36fcc6c2cba8/approval
-  Description : Approve provider account via Admin API
-  Timestamp   : 2026-11-25T09:47:52.380Z
-  HTTP Status : 200 (Expected: 200) | Duration: 204 ms
-  Request     : {"approvalStatus":"APPROVED"}
-  Response    : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","businessName":"Temp Admin Provider Updated 1795600062243","description":"Updated by Admin API test","address":"789 Dong Khoi, HCMC","phone":"0909998877","email":"test.adminprov.1795600062243@filmbooking.local","accountStatus":"ACTIVE","approvalStatus":"APPROVED","createdAt":"2026-11-25T09:47:52.507304Z","updatedAt":"2026-11-25T09:47:53.2307347Z"}
-
-[#20] [PASS] GET /admin/spaces?page=1&pageSize=10
-  Description : List Admin creative spaces
-  Timestamp   : 2026-11-25T09:47:52.584Z
-  HTTP Status : 200 (Expected: 200) | Duration: 389 ms
-  Response    : {"items":[{"spaceId":"5f6c6835-1e4d-4a40-87a1-6f2260b0c9de","providerId":"827770c2-626b-4887-a362-f2e7b52ebff6","providerBusinessName":"CuongNguyen Test Studio","name":"CuongNM Test Studio 2","type":"STUDIO","description":"A spacious, industrial-loft photography studio featuring an arched black-and-white barrel ceiling, a seamless white infinity cyclorama corner on the right, heavy-duty rolling C-stands with an octagonal softbox and ring light, a dedicated makeup and hair styling bar with barstools and mirrors, and a private enclosed dressing room with full-length mirrors and curtains.","addre... [truncated]
-
-[#21] [PASS] POST /admin/spaces
-  Description : Create creative space via Admin API
-  Timestamp   : 2026-11-25T09:47:52.974Z
-  HTTP Status : 201 (Expected: 201) | Duration: 362 ms
-  Request     : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","name":"Temp Admin Space 1795600062243","type":"STUDIO","description":"Created by Admin Space API test","address":"789 Dong Khoi, HCMC","capacity":10,"status":"INACTIVE"}
-  Response    : {"spaceId":"3e4f6817-a7df-464f-8f84-ca386ddc07c1","providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","providerBusinessName":"Temp Admin Provider Updated 1795600062243","name":"Temp Admin Space 1795600062243","type":"STUDIO","description":"Created by Admin Space API test","address":"789 Dong Khoi, HCMC","capacity":10,"hourlyRate":0,"conditionStatus":"GOOD","statusNote":null,"status":"INACTIVE","createdAt":"2026-11-25T09:47:53.820612Z","updatedAt":null}
-
-[#22] [PASS] GET /admin/spaces/3e4f6817-a7df-464f-8f84-ca386ddc07c1
-  Description : Get Admin creative space details by ID
-  Timestamp   : 2026-11-25T09:47:53.336Z
-  HTTP Status : 200 (Expected: 200) | Duration: 158 ms
-  Response    : {"providerApprovalStatus":"APPROVED","details":{"lengthM":null,"widthM":null,"heightM":null,"artisticStyle":null,"supportedProcesses":null,"lightingConditions":null,"ventilationDetails":null,"acousticDetails":null,"usagePolicies":null,"amenities":null,"operatingHours":null},"images":[],"availabilities":[],"spaceId":"3e4f6817-a7df-464f-8f84-ca386ddc07c1","providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","providerBusinessName":"Temp Admin Provider Updated 1795600062243","name":"Temp Admin Space 1795600062243","type":"STUDIO","description":"Created by Admin Space API test","address":"789 Dong K... [truncated]
-
-[#23] [PASS] PUT /admin/spaces/3e4f6817-a7df-464f-8f84-ca386ddc07c1
-  Description : Update Admin creative space
-  Timestamp   : 2026-11-25T09:47:53.494Z
-  HTTP Status : 200 (Expected: 200) | Duration: 345 ms
-  Request     : {"providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","name":"Temp Admin Space Updated 1795600062243","type":"STUDIO","description":"Updated by Admin Space API test","address":"789 Dong Khoi, HCMC","capacity":12,"status":"INACTIVE"}
-  Response    : {"spaceId":"3e4f6817-a7df-464f-8f84-ca386ddc07c1","providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","providerBusinessName":"Temp Admin Provider Updated 1795600062243","name":"Temp Admin Space Updated 1795600062243","type":"STUDIO","description":"Updated by Admin Space API test","address":"789 Dong Khoi, HCMC","capacity":12,"hourlyRate":0,"conditionStatus":"GOOD","statusNote":null,"status":"INACTIVE","createdAt":"2026-11-25T09:47:53.820612Z","updatedAt":"2026-11-25T09:47:54.44336Z"}
-
-[#24] [PASS] PATCH /admin/spaces/3e4f6817-a7df-464f-8f84-ca386ddc07c1/status
-  Description : Update Admin creative space status (PATCH status)
-  Timestamp   : 2026-11-25T09:47:53.839Z
-  HTTP Status : 200 (Expected: 200) | Duration: 190 ms
-  Request     : {"status":"ACTIVE"}
-  Response    : {"spaceId":"3e4f6817-a7df-464f-8f84-ca386ddc07c1","providerId":"50c7bec5-60df-4dd7-91c9-36fcc6c2cba8","providerBusinessName":"Temp Admin Provider Updated 1795600062243","name":"Temp Admin Space Updated 1795600062243","type":"STUDIO","description":"Updated by Admin Space API test","address":"789 Dong Khoi, HCMC","capacity":12,"hourlyRate":0,"conditionStatus":"GOOD","statusNote":null,"status":"ACTIVE","createdAt":"2026-11-25T09:47:53.820612Z","updatedAt":"2026-11-25T09:47:54.684633Z"}
-
-[#25] [PASS] DELETE /admin/spaces/3e4f6817-a7df-464f-8f84-ca386ddc07c1
-  Description : Delete Admin creative space
-  Timestamp   : 2026-11-25T09:47:54.029Z
-  HTTP Status : 204 (Expected: 204) | Duration: 404 ms
-  Response    : (empty)
-
-[#26] [PASS] DELETE /admin/providers/50c7bec5-60df-4dd7-91c9-36fcc6c2cba8
-  Description : Delete Admin provider
-  Timestamp   : 2026-11-25T09:47:54.433Z
-  HTTP Status : 204 (Expected: 204) | Duration: 280 ms
-  Response    : (empty)
-
-[#27] [PASS] GET /admin/bookings?page=1&pageSize=10
-  Description : List Admin bookings / transactions
-  Timestamp   : 2026-11-25T09:47:54.713Z
-  HTTP Status : 200 (Expected: 200) | Duration: 748 ms
-  Response    : {"items":[{"bookingId":"f572f1e8-4aa0-4c14-b256-d5aeac850a24","bookingDate":"2026-11-28","startTime":"12:45:00","endTime":"15:45:00","totalAmount":2250000,"depositAmount":675000,"status":"CANCELLED","photographerName":"API Tester","providerName":"","spaceName":"CuongNM Test Studio 1"},{"bookingId":"a0f336fb-0e4e-4f78-ba4a-d52920dc86de","bookingDate":"2026-11-28","startTime":"12:45:00","endTime":"15:45:00","totalAmount":2250000,"depositAmount":675000,"status":"CANCELLED","photographerName":"API Tester","providerName":"","spaceName":"CuongNM Test Studio 1"},{"bookingId":"7b1a9132-91c8-4255-ab3d-... [truncated]
-
-[#28] [PASS] GET /admin/bookings/f572f1e8-4aa0-4c14-b256-d5aeac850a24
-  Description : Get Admin booking detail by ID
-  Timestamp   : 2026-11-25T09:47:55.462Z
-  HTTP Status : 200 (Expected: 200) | Duration: 431 ms
-  Response    : {"bookingId":"f572f1e8-4aa0-4c14-b256-d5aeac850a24","bookingDate":"2026-11-28","startTime":"12:45:00","endTime":"15:45:00","totalAmount":2250000,"depositAmount":675000,"status":"CANCELLED","createdAt":"2026-11-25T01:05:25.633024Z","updatedAt":"2026-11-25T01:05:30.919629Z","photographerName":"API Tester","photographerEmail":"apitest_20261125_080502@example.com","providerName":"","providerEmail":"","providerPhone":"","spaceName":"CuongNM Test Studio 1","spaceType":"STUDIO","spaceAddress":"D2 Street, District 9, Ho Chi Minh City","packageName":null,"packagePrice":null,"payment":{"amount":675000,"... [truncated]
-
-[#29] [PASS] PATCH /admin/bookings/00000000-0000-0000-0000-000000000000/no-show
-  Description : Verify Admin mark booking No-Show endpoint contract
-  Timestamp   : 2026-11-25T09:47:55.894Z
-  HTTP Status : 404 (Expected: 404) | Duration: 353 ms
-  Request     : {"staffNote":"Contract verification test"}
-  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-a1985a0ad7e2bac55d562fdb773b6aee-7a779efa4d550a88-00"}
+[#021] [PASS] PATCH /notifications/read-all
+  Description : Mark all Provider notifications as read
+  Timestamp   : 2026-12-23T09:00:17.651Z
+  HTTP Status : 200 (Expected: 200/204) | Duration: 110 ms
+  Response    : {"updatedCount":0}
 
 
 --------------------------------------------------------------------------------
-SECTION: 3. PROVIDER ENDPOINTS
+SECTION: 3. PROVIDER BUSINESS ACCOUNT & DASHBOARD
 --------------------------------------------------------------------------------
-[#30] [PASS] GET /provider/account
-  Description : Get Provider business account profile
-  Timestamp   : 2026-11-25T09:47:56.247Z
+[#022] [PASS] GET /provider/account
+  Description : Get Provider film lab & studio business profile
+  Timestamp   : 2026-12-23T09:00:17.761Z
+  HTTP Status : 200 (Expected: 200) | Duration: 196 ms
+  Response    : {"userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","businessName":"The Analog Studio","businessDescription":"The Analog Studio is a creative photography space specializing in analog and film photography. We provide professional photography studios, film cameras, lighting equipment, and photography accessories for photographers and creative enthusiasts. Our services include studio rental, equipment rental, portrait photography, and creative photoshoot packages. We aim to provide a comfortable and inspiring environment for everyone who loves film photography.","businessAddress":"123 Nguyễn Văn Cừ,... [truncated]
+
+[#023] [PASS] PUT /provider/account
+  Description : Update Provider business profile (preserving studio identity)
+  Timestamp   : 2026-12-23T09:00:17.958Z
+  HTTP Status : 200 (Expected: 200) | Duration: 119 ms
+  Request     : {"businessName":"The Analog Studio","businessDescription":"The Analog Studio is a creative photography space specializing in analog and film photography. We provide professional photography studios, film cameras, lighting equipment, and photography accessories for photographers and creative enthusiasts. Our services include studio rental, equipment rental, portrait photography, and creative photoshoot packages. We ai... [truncated]
+  Response    : {"userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","businessName":"The Analog Studio","businessDescription":"The Analog Studio is a creative photography space specializing in analog and film photography. We provide professional photography studios, film cameras, lighting equipment, and photography accessories for photographers and creative enthusiasts. Our services include studio rental, equipment rental, portrait photography, and creative photoshoot packages. We aim to provide a comfortable and inspiring environment for everyone who loves film photography.","businessAddress":"123 Nguyễn Văn Cừ,... [truncated]
+
+[#024] [PASS] GET /provider/dashboard
+  Description : Get Provider dashboard overview metrics
+  Timestamp   : 2026-12-23T09:00:18.078Z
+  HTTP Status : 200 (Expected: 200) | Duration: 170 ms
+  Response    : {"totalSpaces":1,"activeSpaces":1,"totalEquipment":0,"activeEquipment":0,"pendingBookings":0,"confirmedBookings":0,"revenue":0,"occupancyRate":0,"equipmentUtilizationRate":0,"scheduledMaintenance":0}
+
+[#025] [PASS] GET /provider/dashboard?from=2026-11-23&to=2026-12-23
+  Description : Get Provider dashboard metrics filtered by 30-day window
+  Timestamp   : 2026-12-23T09:00:18.248Z
+  HTTP Status : 200 (Expected: 200) | Duration: 182 ms
+  Response    : {"totalSpaces":1,"activeSpaces":1,"totalEquipment":0,"activeEquipment":0,"pendingBookings":0,"confirmedBookings":0,"revenue":0,"occupancyRate":0,"equipmentUtilizationRate":0,"scheduledMaintenance":0}
+
+
+--------------------------------------------------------------------------------
+SECTION: 4. PROVIDER STUDIOS, DARKROOMS & AVAILABILITY
+--------------------------------------------------------------------------------
+[#026] [PASS] GET /provider/spaces?page=1&pageSize=20
+  Description : List Provider creative spaces (studios & darkrooms)
+  Timestamp   : 2026-12-23T09:00:18.430Z
+  HTTP Status : 200 (Expected: 200) | Duration: 129 ms
+  Response    : {"items":[{"spaceId":"4be9bd31-82b7-4f5f-bd80-95f56e2ca18b","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Silver Gelatin & C-41 Darkroom","type":"DARKROOM","description":"Light-tight wet darkroom supporting 35mm, 120, and 4x5 film processing plus fiber-base silver gelatin printing.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":2,"hasElevator":true,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleaningFee":80000,"status":... [truncated]
+
+[#027] [PASS] POST /provider/spaces
+  Description : Create Daylight Analog Cyclorama Studio with full architectural details
+  Timestamp   : 2026-12-23T09:00:18.559Z
+  HTTP Status : 201 (Expected: 201) | Duration: 167 ms
+  Request     : {"name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio tailored for 35mm, 120 medium-format, and 4x5 large-format portrait photography.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":8,"hourlyRate"... [truncated]
+  Response    : {"spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio tailored for 35mm, 120 medium-format, and 4x5 large-format portrait photography.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":8,"hourlyRate":450000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":100000,"stat... [truncated]
+
+[#028] [PASS] POST /provider/spaces
+  Description : Validate Darkroom creation requires Details.SupportedProcesses (400)
+  Timestamp   : 2026-12-23T09:00:18.726Z
+  HTTP Status : 400 (Expected: 400) | Duration: 92 ms
+  Request     : {"name":"Incomplete Wet Darkroom 409693","type":"DARKROOM","description":"Missing supported film processes validation check","address":"88 Dong Khoi, District 1, Ho Chi Minh City","capacity":2,"hourlyRate":300000,"details":{"lengthM":4,"widthM":3.5,"heightM":2.8}}
+  Response    : {"message":"Details.SupportedProcesses is required when creating a darkroom."}
+
+[#029] [PASS] POST /provider/spaces
+  Description : Create Wet B&W / C-41 Silver Gelatin Darkroom with full lab specs
+  Timestamp   : 2026-12-23T09:00:18.818Z
+  HTTP Status : 201 (Expected: 201) | Duration: 146 ms
+  Request     : {"name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capaci... [truncated]
+  Response    : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleanin... [truncated]
+
+[#030] [PASS] GET /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Get Daylight Studio details by ID
+  Timestamp   : 2026-12-23T09:00:18.964Z
+  HTTP Status : 200 (Expected: 200) | Duration: 140 ms
+  Response    : {"spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio tailored for 35mm, 120 medium-format, and 4x5 large-format portrait photography.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":8,"hourlyRate":450000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":100000,"stat... [truncated]
+
+[#031] [PASS] PUT /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Update Daylight Studio capacity & cyclorama status note
+  Timestamp   : 2026-12-23T09:00:19.104Z
+  HTTP Status : 200 (Expected: 200) | Duration: 169 ms
+  Request     : {"name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio with freshly coated matte-white infinity cove.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","floorNumber":3,"hasElevator":true,"capacity":10,"hourlyRate":480000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":100000... [truncated]
+  Response    : {"spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio with freshly coated matte-white infinity cove.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":10,"hourlyRate":480000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":100000,"status":"ACTIVE","conditionStatus":"G... [truncated]
+
+[#032] [PASS] POST /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/images/upload
+  Description : Upload studio cover photo via multipart/form-data
+  Timestamp   : 2026-12-23T09:00:19.273Z
+  HTTP Status : 201 (Expected: 200/201) | Duration: 135 ms
+  Request     : {"multipartFormData":"file=saigon-cyclorama-daylight.png, imageType=COVER"}
+  Response    : {"imageId":"066c1eea-1ce1-4d7f-ac5e-045ee8e1b75f","imageUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/8520db9061224c998e6ee4a9d0f611ac.png","createdAt":"2026-12-23T09:00:19.5216279Z","imageType":"OTHER"}
+
+[#033] [PASS] DELETE /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/images/066c1eea-1ce1-4d7f-ac5e-045ee8e1b75f
+  Description : Delete uploaded studio cover photo
+  Timestamp   : 2026-12-23T09:00:19.408Z
+  HTTP Status : 204 (Expected: 204) | Duration: 128 ms
+  Response    : (empty)
+
+[#034] [PASS] POST /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/images
+  Description : Attach interior reference photo URL to studio
+  Timestamp   : 2026-12-23T09:00:19.536Z
+  HTTP Status : 201 (Expected: 201) | Duration: 215 ms
+  Request     : {"imageUrl":"https://images.unsplash.com/photo-1516035069371-29a1b244cc32","imageType":"INTERIOR"}
+  Response    : {"imageId":"21d0ce65-6366-474d-a79d-a72ae37b9524","imageUrl":"https://images.unsplash.com/photo-1516035069371-29a1b244cc32","createdAt":"2026-12-23T09:00:19.8529083Z","imageType":"INTERIOR"}
+
+[#035] [PASS] DELETE /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/images/21d0ce65-6366-474d-a79d-a72ae37b9524
+  Description : Delete interior reference photo from studio
+  Timestamp   : 2026-12-23T09:00:19.751Z
+  HTTP Status : 204 (Expected: 204) | Duration: 116 ms
+  Response    : (empty)
+
+[#036] [PASS] POST /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/availability
+  Description : Create morning daylight portrait availability slot for studio
+  Timestamp   : 2026-12-23T09:00:19.868Z
+  HTTP Status : 201 (Expected: 201) | Duration: 128 ms
+  Request     : {"availableDate":"2027-01-10","startTime":"08:30:00","endTime":"12:30:00","status":"AVAILABLE","price":1800000}
+  Response    : {"availabilityId":"cde10105-4b98-4838-b5e9-66b7d616d9bd","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","availableDate":"2027-01-10","startTime":"08:30:00","endTime":"12:30:00","status":"AVAILABLE","price":1800000}
+
+[#037] [PASS] GET /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/availability?fromDate=2026-12-24&toDate=2027-01-27
+  Description : List studio availability schedule within date range
+  Timestamp   : 2026-12-23T09:00:19.996Z
+  HTTP Status : 200 (Expected: 200) | Duration: 131 ms
+  Response    : [{"availabilityId":"cde10105-4b98-4838-b5e9-66b7d616d9bd","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","availableDate":"2027-01-10","startTime":"08:30:00","endTime":"12:30:00","status":"AVAILABLE","price":1800000}]
+
+[#038] [PASS] PUT /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/availability/cde10105-4b98-4838-b5e9-66b7d616d9bd
+  Description : Update studio availability slot to afternoon golden-hour window
+  Timestamp   : 2026-12-23T09:00:20.127Z
+  HTTP Status : 200 (Expected: 200) | Duration: 218 ms
+  Request     : {"availableDate":"2027-01-10","startTime":"13:30:00","endTime":"17:30:00","status":"AVAILABLE","price":1920000}
+  Response    : {"availabilityId":"cde10105-4b98-4838-b5e9-66b7d616d9bd","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","availableDate":"2027-01-10","startTime":"13:30:00","endTime":"17:30:00","status":"AVAILABLE","price":1920000}
+
+
+--------------------------------------------------------------------------------
+SECTION: 5. PROVIDER EQUIPMENT, MULTI-IMAGES & SPACE ASSIGNMENTS
+--------------------------------------------------------------------------------
+[#039] [PASS] GET /provider/equipment?page=1&pageSize=20
+  Description : List Provider analog equipment inventory
+  Timestamp   : 2026-12-23T09:00:20.346Z
+  HTTP Status : 200 (Expected: 200) | Duration: 102 ms
+  Response    : {"items":[],"page":1,"pageSize":20,"totalItems":0,"totalPages":0}
+
+[#040] [PASS] POST /provider/equipment
+  Description : Create Hasselblad 500C/M Medium Format Camera with unique serial number
+  Timestamp   : 2026-12-23T09:00:20.449Z
+  HTTP Status : 201 (Expected: 201) | Duration: 131 ms
+  Request     : {"equipmentType":"STUDIO","name":"Hasselblad 500C/M Medium Format Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"Carl Zeiss Planar 80mm f/2.8 T* + A12 6x6 Film Back","description":"Mechanical 6x6 V-system medium format camera with Acute-Matte focusing screen and waist-level finder.","specificationsJson":"{\"Mount\":\"Hasselblad V\",\"Format\":\"120 Roll Film (6x6 cm)\",\"Lens\":\"Carl Z... [truncated]
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":null}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Medium Format Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"Carl Zeiss Planar 80mm f/2.8 T* + A12 6x6 Film Back","description":"Mechanical 6x6 V-system medium format camera with Acute-Matte focusing screen and waist-level finder.","specificationsJson":"{\"Mou... [truncated]
+
+[#041] [PASS] POST /provider/equipment
+  Description : Reject duplicate equipment serial number registration (409 Conflict)
+  Timestamp   : 2026-12-23T09:00:20.580Z
+  HTTP Status : 409 (Expected: 409) | Duration: 109 ms
+  Request     : {"equipmentType":"STUDIO","name":"Duplicate Serial Check Camera","category":"Camera","serialNumber":"HB500CM-SG-409693","rentalPrice":350000}
+  Response    : {"message":"This serial number is already registered."}
+
+[#042] [PASS] GET /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd
+  Description : Get Hasselblad 500C/M equipment details & serialized units
+  Timestamp   : 2026-12-23T09:00:20.689Z
+  HTTP Status : 200 (Expected: 200) | Duration: 101 ms
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":null}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Medium Format Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"Carl Zeiss Planar 80mm f/2.8 T* + A12 6x6 Film Back","description":"Mechanical 6x6 V-system medium format camera with Acute-Matte focusing screen and waist-level finder.","specificationsJson":"{\"Len... [truncated]
+
+[#043] [PASS] PUT /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd
+  Description : Update Hasselblad 500C/M kit accessories & optical shutter verification note
+  Timestamp   : 2026-12-23T09:00:20.790Z
   HTTP Status : 200 (Expected: 200) | Duration: 160 ms
-  Response    : {"userId":"10000000-0000-0000-0000-000000000002","businessName":"Analog House Studio","businessDescription":"Demo studio and darkroom provider.","businessAddress":"12 Nguyen Hue, District 1, Ho Chi Minh City","businessPhone":"+84900000002","email":"provider.demo@filmbooking.local","providerApprovalStatus":"APPROVED","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-21T01:35:58.488402Z"}
+  Request     : {"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and incident light meter.","specificationsJson":"{\"Mount\":\"Hasselblad V\",\"Format\":\"120 Roll Film (6x6 cm)\",\"Accessories\":\"2x A12... [truncated]
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
 
-[#31] [PASS] PUT /provider/account
-  Description : Update Provider business account profile
-  Timestamp   : 2026-11-25T09:47:56.407Z
-  HTTP Status : 200 (Expected: 200) | Duration: 228 ms
-  Request     : {"businessName":"Analog House Studio","businessDescription":"Demo studio and darkroom provider.","businessAddress":"12 Nguyen Hue, District 1, Ho Chi Minh City","businessPhone":"+84900000002"}
-  Response    : {"userId":"10000000-0000-0000-0000-000000000002","businessName":"Analog House Studio","businessDescription":"Demo studio and darkroom provider.","businessAddress":"12 Nguyen Hue, District 1, Ho Chi Minh City","businessPhone":"+84900000002","email":"provider.demo@filmbooking.local","providerApprovalStatus":"APPROVED","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-25T09:47:57.2965137Z"}
-
-[#32] [PASS] GET /provider/dashboard
-  Description : Get Provider Dashboard analytics & utilization metrics
-  Timestamp   : 2026-11-25T09:47:56.635Z
-  HTTP Status : 200 (Expected: 200) | Duration: 200 ms
-  Response    : {"totalSpaces":6,"activeSpaces":6,"totalEquipment":6,"activeEquipment":6,"pendingBookings":0,"confirmedBookings":0,"revenue":69000,"occupancyRate":0.04,"equipmentUtilizationRate":0.02,"scheduledMaintenance":0}
-
-[#33] [PASS] GET /provider/spaces?page=1&pageSize=20
-  Description : List Provider creative spaces
-  Timestamp   : 2026-11-25T09:47:56.836Z
-  HTTP Status : 200 (Expected: 200) | Duration: 178 ms
-  Response    : {"items":[{"spaceId":"20000000-0000-0000-0000-000000000001","providerId":"10000000-0000-0000-0000-000000000002","name":"Studio Daylight","type":"STUDIO","description":"Bright portrait studio with a north-facing window.","address":"12 Nguyen Hue, District 1, Ho Chi Minh City","capacity":8,"hourlyRate":250000,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":"No issues reported; ready for booking.","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.26243Z","details":{"lengthM":8,"widthM":6,"heightM":3.5,"artisticStyle":"Minimalist","supportedProcesses":null,"lightin... [truncated]
-
-[#34] [PASS] POST /provider/spaces
-  Description : Create Provider Darkroom space
-  Timestamp   : 2026-11-25T09:47:57.014Z
-  HTTP Status : 201 (Expected: 201) | Duration: 342 ms
-  Request     : {"name":"Temp Provider Darkroom 1795600062243","type":"DARKROOM","description":"Temporary darkroom for full API verification","address":"101 Pasteur, HCMC","capacity":4,"status":"ACTIVE"}
-  Response    : {"spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","providerId":"10000000-0000-0000-0000-000000000002","name":"Temp Provider Darkroom 1795600062243","type":"DARKROOM","description":"Temporary darkroom for full API verification","address":"101 Pasteur, HCMC","capacity":4,"hourlyRate":0,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:57.806512Z","updatedAt":null,"details":{"lengthM":null,"widthM":null,"heightM":null,"artisticStyle":null,"supportedProcesses":null,"lightingConditions":null,"ventilationDetails":null,"acousticDetails":null,"usagePolicies":nu... [truncated]
-
-[#35] [PASS] GET /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632
-  Description : Get Provider creative space details by ID
-  Timestamp   : 2026-11-25T09:47:57.357Z
-  HTTP Status : 200 (Expected: 200) | Duration: 134 ms
-  Response    : {"spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","providerId":"10000000-0000-0000-0000-000000000002","name":"Temp Provider Darkroom 1795600062243","type":"DARKROOM","description":"Temporary darkroom for full API verification","address":"101 Pasteur, HCMC","capacity":4,"hourlyRate":0,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:57.806512Z","updatedAt":null,"details":{"lengthM":null,"widthM":null,"heightM":null,"artisticStyle":null,"supportedProcesses":null,"lightingConditions":null,"ventilationDetails":null,"acousticDetails":null,"usagePolicies":nu... [truncated]
-
-[#36] [PASS] PUT /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632
-  Description : Update Provider creative space
-  Timestamp   : 2026-11-25T09:47:57.491Z
-  HTTP Status : 200 (Expected: 200) | Duration: 289 ms
-  Request     : {"name":"Temp Provider Darkroom Updated 1795600062243","type":"DARKROOM","description":"Updated temporary darkroom","address":"101 Pasteur, HCMC","capacity":5,"status":"ACTIVE"}
-  Response    : {"spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","providerId":"10000000-0000-0000-0000-000000000002","name":"Temp Provider Darkroom Updated 1795600062243","type":"DARKROOM","description":"Updated temporary darkroom","address":"101 Pasteur, HCMC","capacity":5,"hourlyRate":0,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:57.806512Z","updatedAt":"2026-11-25T09:47:58.419333Z","details":{"lengthM":null,"widthM":null,"heightM":null,"artisticStyle":null,"supportedProcesses":null,"lightingConditions":null,"ventilationDetails":null,"acousticDetails":null,"us... [truncated]
-
-[#37] [PASS] POST /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/images
-  Description : Add image URL to Provider creative space
-  Timestamp   : 2026-11-25T09:47:57.780Z
-  HTTP Status : 201 (Expected: 201) | Duration: 177 ms
-  Request     : {"imageUrl":"https://images.unsplash.com/photo-1516035069371-29a1b244cc32"}
-  Response    : {"imageId":"64180932-fcc7-4e50-94cf-2202c02c0095","imageUrl":"https://images.unsplash.com/photo-1516035069371-29a1b244cc32","createdAt":"2026-11-25T09:47:58.6087452Z","imageType":"OTHER"}
-
-[#38] [PASS] DELETE /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/images/64180932-fcc7-4e50-94cf-2202c02c0095
-  Description : Delete image from Provider creative space
-  Timestamp   : 2026-11-25T09:47:57.957Z
-  HTTP Status : 204 (Expected: 204) | Duration: 198 ms
+[#044] [PASS] PUT /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/units/ea717e90-a5f2-4f25-8517-7b2df8b923dc/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Assign Hasselblad 500C/M unit to Daylight Cyclorama Studio
+  Timestamp   : 2026-12-23T09:00:20.950Z
+  HTTP Status : 204 (Expected: 204) | Duration: 185 ms
+  Request     : {"isIncludedInSpaceRate":false,"overrideRentalPrice":350000}
   Response    : (empty)
 
-[#39] [PASS] POST /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/availability
-  Description : Create availability slot for Provider space
-  Timestamp   : 2026-11-25T09:47:58.156Z
-  HTTP Status : 201 (Expected: 201) | Duration: 173 ms
-  Request     : {"availableDate":"2026-12-20","startTime":"09:00:00","endTime":"12:00:00","status":"AVAILABLE","price":500000}
-  Response    : {"availabilityId":"287efdce-6fa1-4376-9b3e-295fc4413ac5","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","availableDate":"2026-12-20","startTime":"09:00:00","endTime":"12:00:00","status":"AVAILABLE","price":500000}
+[#045] [PASS] GET /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/space-assignments
+  Description : List space assignments for Hasselblad 500C/M
+  Timestamp   : 2026-12-23T09:00:21.135Z
+  HTTP Status : 200 (Expected: 200) | Duration: 122 ms
+  Response    : [{"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","equipmentName":"Hasselblad 500C/M Editorial Kit 409693","serialNumber":"HB500CM-SG-409693","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","spaceName":"Saigon Daylight Cyclorama Studio 409693","spaceType":"STUDIO","isIncludedInSpaceRate":false,"overrideRentalPrice":350000}]
 
-[#40] [PASS] GET /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/availability
-  Description : List availability slots for Provider space
-  Timestamp   : 2026-11-25T09:47:58.329Z
-  HTTP Status : 200 (Expected: 200) | Duration: 130 ms
-  Response    : [{"availabilityId":"287efdce-6fa1-4376-9b3e-295fc4413ac5","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","availableDate":"2026-12-20","startTime":"09:00:00","endTime":"12:00:00","status":"AVAILABLE","price":500000}]
+[#046] [PASS] GET /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/equipment-assignments
+  Description : List assigned equipment units for Daylight Cyclorama Studio
+  Timestamp   : 2026-12-23T09:00:21.257Z
+  HTTP Status : 200 (Expected: 200) | Duration: 121 ms
+  Response    : [{"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","equipmentName":"Hasselblad 500C/M Editorial Kit 409693","serialNumber":"HB500CM-SG-409693","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","spaceName":"Saigon Daylight Cyclorama Studio 409693","spaceType":"STUDIO","isIncludedInSpaceRate":false,"overrideRentalPrice":350000}]
 
-[#41] [PASS] PUT /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/availability/287efdce-6fa1-4376-9b3e-295fc4413ac5
-  Description : Update availability slot for Provider space
-  Timestamp   : 2026-11-25T09:47:58.459Z
-  HTTP Status : 200 (Expected: 200) | Duration: 266 ms
-  Request     : {"availableDate":"2026-12-20","startTime":"10:00:00","endTime":"13:00:00","status":"AVAILABLE","price":550000}
-  Response    : {"availabilityId":"287efdce-6fa1-4376-9b3e-295fc4413ac5","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","availableDate":"2026-12-20","startTime":"10:00:00","endTime":"13:00:00","status":"AVAILABLE","price":550000}
+[#047] [PASS] POST /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/image
+  Description : Upload primary equipment photo (/image)
+  Timestamp   : 2026-12-23T09:00:21.379Z
+  HTTP Status : 200 (Expected: 200) | Duration: 169 ms
+  Request     : {"multipartFormData":"file=hasselblad-500cm-primary.png"}
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
 
-[#42] [PASS] DELETE /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632/availability/287efdce-6fa1-4376-9b3e-295fc4413ac5
-  Description : Delete availability slot from Provider space
-  Timestamp   : 2026-11-25T09:47:58.725Z
-  HTTP Status : 204 (Expected: 204) | Duration: 201 ms
+[#048] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/image
+  Description : Delete primary equipment photo (/image)
+  Timestamp   : 2026-12-23T09:00:21.548Z
+  HTTP Status : 204 (Expected: 204) | Duration: 173 ms
   Response    : (empty)
 
-[#43] [PASS] GET /provider/equipment?page=1&pageSize=10
-  Description : List Provider equipment catalogue
-  Timestamp   : 2026-11-25T09:47:58.926Z
+[#049] [PASS] POST /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/images
+  Description : Add multi-image gallery photo #1 (Hasselblad body & Planar lens)
+  Timestamp   : 2026-12-23T09:00:21.721Z
+  HTTP Status : 200 (Expected: 200) | Duration: 162 ms
+  Request     : {"multipartFormData":"file=hasselblad-planar-80mm.png"}
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
+
+[#050] [PASS] POST /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/images
+  Description : Add multi-image gallery photo #2 (Waist-level finder & A12 back)
+  Timestamp   : 2026-12-23T09:00:21.883Z
+  HTTP Status : 200 (Expected: 200) | Duration: 170 ms
+  Request     : {"multipartFormData":"file=hasselblad-waist-level-finder.png"}
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
+
+[#051] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/images/4eb3fc89-fa97-4a2e-ad8e-f48288ae78f6
+  Description : Remove equipment gallery photo (4eb3fc89)
+  Timestamp   : 2026-12-23T09:00:22.053Z
+  HTTP Status : 200 (Expected: 200) | Duration: 199 ms
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
+
+[#052] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/images/70811311-4fda-4a49-8c90-c3fd47114fdd
+  Description : Remove equipment gallery photo (70811311)
+  Timestamp   : 2026-12-23T09:00:22.252Z
+  HTTP Status : 200 (Expected: 200) | Duration: 166 ms
+  Response    : {"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","units":[{"unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","serialNumber":"HB500CM-SG-409693","status":"ACTIVE","conditionStatus":"GOOD","statusNote":"Leaf shutter speeds verified within +/- 3% on optical tester"}],"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","serialNumber":"HB500CM-SG-409693","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and ... [truncated]
+
+[#053] [PASS] POST /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/availability?unitId=ea717e90-a5f2-4f25-8517-7b2df8b923dc
+  Description : Create equipment availability slot targeting specific serial unit (?unitId)
+  Timestamp   : 2026-12-23T09:00:22.418Z
+  HTTP Status : 201 (Expected: 201) | Duration: 157 ms
+  Request     : {"availableDate":"2027-01-11","startTime":"09:00:00","endTime":"17:00:00","status":"AVAILABLE","price":350000}
+  Response    : {"availabilityId":"66d5df08-d187-4446-a6d8-7285c55e6379","equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","availableDate":"2027-01-11","startTime":"09:00:00","endTime":"17:00:00","status":"AVAILABLE","price":350000}
+
+[#054] [PASS] GET /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/availability?fromDate=2026-12-24&toDate=2027-01-27
+  Description : List equipment availability slots within date range
+  Timestamp   : 2026-12-23T09:00:22.575Z
+  HTTP Status : 200 (Expected: 200) | Duration: 115 ms
+  Response    : [{"availabilityId":"66d5df08-d187-4446-a6d8-7285c55e6379","equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","availableDate":"2027-01-11","startTime":"09:00:00","endTime":"17:00:00","status":"AVAILABLE","price":350000}]
+
+[#055] [PASS] PUT /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/availability/66d5df08-d187-4446-a6d8-7285c55e6379
+  Description : Update equipment availability slot hours & rental price
+  Timestamp   : 2026-12-23T09:00:22.690Z
+  HTTP Status : 200 (Expected: 200) | Duration: 203 ms
+  Request     : {"availableDate":"2027-01-11","startTime":"10:00:00","endTime":"18:00:00","status":"AVAILABLE","price":380000}
+  Response    : {"availabilityId":"66d5df08-d187-4446-a6d8-7285c55e6379","equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","unitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","availableDate":"2027-01-11","startTime":"10:00:00","endTime":"18:00:00","status":"AVAILABLE","price":380000}
+
+[#056] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/availability/66d5df08-d187-4446-a6d8-7285c55e6379
+  Description : Delete equipment availability slot
+  Timestamp   : 2026-12-23T09:00:22.893Z
+  HTTP Status : 204 (Expected: 204) | Duration: 168 ms
+  Response    : (empty)
+
+
+--------------------------------------------------------------------------------
+SECTION: 6. PROVIDER DARKROOM CHEMISTRY & ASSIGNMENTS
+--------------------------------------------------------------------------------
+[#057] [PASS] GET /provider/chemicals?page=1&pageSize=20
+  Description : List Provider darkroom chemicals inventory
+  Timestamp   : 2026-12-23T09:00:23.061Z
+  HTTP Status : 200 (Expected: 200) | Duration: 103 ms
+  Response    : {"items":[{"chemicalId":"0bd389a0-44bb-4d49-b688-a76f907f49a6","name":"Ilford Rapid Fixer Concentrate","chemicalType":"FIXER","brand":"Ilford Photo","stockQuantity":1000,"stockUnit":"ML","minimumStock":250,"isLowStock":false,"unitCost":180,"unitSellingPrice":320,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"1+4 dilution for B&W film and RC paper","createdAt":"2026-12-18T11:44:10.104196Z","updatedAt":"2026-12-23T08:55:54.19202Z"},{"chemicalId":"da757725-ec04-470d-93e4-13cd5792096e","name":"Kodak D-76 B&W Film Developer Stock","chemicalType":"DEVELOPER","brand":"Kodak Profession... [truncated]
+
+[#058] [PASS] POST /provider/chemicals
+  Description : Create Kodak Photo-Flo 200 Wetting Agent chemical entry
+  Timestamp   : 2026-12-23T09:00:23.164Z
+  HTTP Status : 201 (Expected: 201) | Duration: 112 ms
+  Request     : {"name":"Kodak Photo-Flo 200 Wetting Agent 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":100,"unitCost":140,"unitSellingPrice":240,"expiresOn":"2027-08-20","status":"ACTIVE","statusNote":"1+200 final rinse solution to prevent drying marks on 35mm/120 film"}
+  Response    : {"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","name":"Kodak Photo-Flo 200 Wetting Agent 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":100,"isLowStock":true,"unitCost":null,"unitSellingPrice":240,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"1+200 final rinse solution to prevent drying marks on 35mm/120 film","createdAt":"2026-12-23T09:00:23.3777752Z","updatedAt":"2026-12-23T09:00:23.3777752Z"}
+
+[#059] [PASS] GET /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb
+  Description : Get Kodak Photo-Flo 200 chemical details by ID
+  Timestamp   : 2026-12-23T09:00:23.276Z
+  HTTP Status : 200 (Expected: 200) | Duration: 114 ms
+  Response    : {"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","name":"Kodak Photo-Flo 200 Wetting Agent 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":100,"isLowStock":true,"unitCost":null,"unitSellingPrice":240,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"1+200 final rinse solution to prevent drying marks on 35mm/120 film","createdAt":"2026-12-23T09:00:23.377775Z","updatedAt":"2026-12-23T09:00:23.377775Z"}
+
+[#060] [PASS] PUT /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb
+  Description : Update Kodak Photo-Flo 200 dilution notes & unit pricing
+  Timestamp   : 2026-12-23T09:00:23.390Z
   HTTP Status : 200 (Expected: 200) | Duration: 132 ms
-  Response    : {"items":[{"equipmentId":"40000000-0000-0000-0000-000000000001","spaceId":"20000000-0000-0000-0000-000000000001","spaceType":"STUDIO","equipmentType":"STUDIO","name":"Canon EOS 5D Mark IV","category":"Camera","variant":"Full-frame DSLR","description":"Studio camera body with two batteries.","specificationsJson":"{\"mount\": \"EF\", \"sensor\": \"30.4MP\", \"batteryCount\": 2}","quantityTotal":2,"rentalPrice":50000,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":"No issues reported; equipment is ready to rent.","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.2... [truncated]
+  Request     : {"name":"Kodak Photo-Flo 200 Final Rinse 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":150,"unitCost":145,"unitSellingPrice":250,"expiresOn":"2027-08-20","status":"ACTIVE","statusNote":"Use distilled water at 1+200 dilution before hanging film in drying cabinet"}
+  Response    : {"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","name":"Kodak Photo-Flo 200 Final Rinse 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":150,"isLowStock":true,"unitCost":null,"unitSellingPrice":250,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"Use distilled water at 1+200 dilution before hanging film in drying cabinet","createdAt":"2026-12-23T09:00:23.377775Z","updatedAt":"2026-12-23T09:00:23.6210667Z"}
 
-[#44] [PASS] POST /provider/equipment
-  Description : Create Provider equipment
-  Timestamp   : 2026-11-25T09:47:59.059Z
-  HTTP Status : 201 (Expected: 201) | Duration: 165 ms
-  Request     : {"spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","name":"Temp Enlarger 1795600062243","category":"Enlarger","equipmentType":"DARKROOM","variant":"Beseler 23C III","description":"Temporary enlarger for API test","quantityTotal":2,"rentalPrice":200000,"conditionStatus":"GOOD","conditionNote":null,"lastCheckedAt":"2026-11-25T09:47:59.059Z","status":"ACTIVE","statusNote":null}
-  Response    : {"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","spaceType":"DARKROOM","equipmentType":"DARKROOM","name":"Temp Enlarger 1795600062243","category":"Enlarger","variant":"Beseler 23C III","description":"Temporary enlarger for API test","specificationsJson":null,"quantityTotal":2,"rentalPrice":200000,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:59.8774337Z","updatedAt":null}
+[#061] [PASS] POST /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/image
+  Description : Upload darkroom chemical bottle photo
+  Timestamp   : 2026-12-23T09:00:23.522Z
+  HTTP Status : 200 (Expected: 200) | Duration: 160 ms
+  Request     : {"multipartFormData":"file=kodak-photo-flo-200.png"}
+  Response    : {"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","name":"Kodak Photo-Flo 200 Final Rinse 409693","chemicalType":"WETTING_AGENT","brand":"Kodak Professional","stockQuantity":0,"stockUnit":"ML","minimumStock":150,"isLowStock":true,"unitCost":null,"unitSellingPrice":250,"imageUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/357cceee704e49088a222cc1f224739e.png","expiresOn":null,"status":"ACTIVE","statusNote":"Use distilled water at 1+200 dilution before hanging film in drying cabinet","createdAt":"2026-12-23T0... [truncated]
 
-[#45] [PASS] GET /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7
-  Description : Get Provider equipment detail by ID
-  Timestamp   : 2026-11-25T09:47:59.224Z
+[#062] [PASS] DELETE /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/image
+  Description : Delete darkroom chemical bottle photo
+  Timestamp   : 2026-12-23T09:00:23.682Z
+  HTTP Status : 204 (Expected: 204) | Duration: 157 ms
+  Response    : (empty)
+
+[#063] [PASS] PUT /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/darkrooms/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Assign Kodak Photo-Flo 200 to Silver Gelatin & C-41 Darkroom (included in rate)
+  Timestamp   : 2026-12-23T09:00:23.839Z
+  HTTP Status : 204 (Expected: 204) | Duration: 116 ms
+  Request     : {"isIncludedInSpaceRate":true}
+  Response    : (empty)
+
+[#064] [PASS] GET /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/darkroom-assignments
+  Description : List darkroom assignments for Kodak Photo-Flo 200
+  Timestamp   : 2026-12-23T09:00:23.955Z
+  HTTP Status : 200 (Expected: 200) | Duration: 110 ms
+  Response    : [{"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","chemicalName":"Kodak Photo-Flo 200 Final Rinse 409693","darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","darkroomName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","isIncludedInSpaceRate":true}]
+
+[#065] [PASS] GET /provider/darkrooms/90f94d68-bf38-4c25-b5e0-f38296745927/chemical-assignments
+  Description : List assigned chemicals for Silver Gelatin & C-41 Darkroom
+  Timestamp   : 2026-12-23T09:00:24.066Z
+  HTTP Status : 200 (Expected: 200) | Duration: 102 ms
+  Response    : [{"chemicalId":"5fc7eea4-07f5-4f62-bb53-272ca3e444cb","chemicalName":"Kodak Photo-Flo 200 Final Rinse 409693","darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","darkroomName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","isIncludedInSpaceRate":true}]
+
+[#066] [PASS] POST /provider/chemicals/0bd389a0-44bb-4d49-b688-a76f907f49a6/stock-adjustments
+  Description : Record +500 ML PURCHASE stock movement on Ilford Rapid Fixer Concentrate
+  Timestamp   : 2026-12-23T09:00:24.168Z
   HTTP Status : 200 (Expected: 200) | Duration: 131 ms
-  Response    : {"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","spaceType":"DARKROOM","equipmentType":"DARKROOM","name":"Temp Enlarger 1795600062243","category":"Enlarger","variant":"Beseler 23C III","description":"Temporary enlarger for API test","specificationsJson":null,"quantityTotal":2,"rentalPrice":200000,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:59.877433Z","updatedAt":null}
+  Request     : {"movementType":"PURCHASE","quantityDelta":500,"unitCost":180,"supplierOrReference":"SAIGON-FILM-SUPPLY-409693","note":"Restocked fresh darkroom chemistry batch"}
+  Response    : {"chemicalId":"0bd389a0-44bb-4d49-b688-a76f907f49a6","name":"Ilford Rapid Fixer Concentrate","chemicalType":"FIXER","brand":"Ilford Photo","stockQuantity":1500,"stockUnit":"ML","minimumStock":250,"isLowStock":false,"unitCost":180,"unitSellingPrice":320,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"1+4 dilution for B&W film and RC paper","createdAt":"2026-12-18T11:44:10.104196Z","updatedAt":"2026-12-23T09:00:24.3876609Z"}
 
-[#46] [PASS] PUT /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7
-  Description : Update Provider equipment
-  Timestamp   : 2026-11-25T09:47:59.355Z
-  HTTP Status : 200 (Expected: 200) | Duration: 288 ms
-  Request     : {"name":"Temp Enlarger Updated 1795600062243","category":"Enlarger","equipmentType":"DARKROOM","variant":"Beseler 23C III-XL","description":"Updated enlarger","quantityTotal":3,"rentalPrice":250000,"conditionStatus":"GOOD","conditionNote":"Checked OK","lastCheckedAt":"2026-11-25T09:47:59.355Z","status":"ACTIVE","statusNote":null}
-  Response    : {"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","spaceId":"bf20c398-1394-498d-a0d8-c049f78ff632","spaceType":"DARKROOM","equipmentType":"DARKROOM","name":"Temp Enlarger Updated 1795600062243","category":"Enlarger","variant":"Beseler 23C III-XL","description":"Updated enlarger","specificationsJson":null,"quantityTotal":3,"rentalPrice":250000,"status":"ACTIVE","conditionStatus":"GOOD","statusNote":null,"createdAt":"2026-11-25T09:47:59.877433Z","updatedAt":"2026-11-25T09:48:00.2716806Z"}
+[#067] [PASS] POST /provider/chemicals/0bd389a0-44bb-4d49-b688-a76f907f49a6/stock-adjustments
+  Description : Revert -500 ML ADJUSTMENT on Ilford Rapid Fixer Concentrate to preserve exact balance
+  Timestamp   : 2026-12-23T09:00:24.299Z
+  HTTP Status : 200 (Expected: 200) | Duration: 212 ms
+  Request     : {"movementType":"ADJUSTMENT","quantityDelta":-500,"unitCost":null,"supplierOrReference":"SAIGON-FILM-REVERT-409693","note":"Balanced stock quantity after automated integration check"}
+  Response    : {"chemicalId":"0bd389a0-44bb-4d49-b688-a76f907f49a6","name":"Ilford Rapid Fixer Concentrate","chemicalType":"FIXER","brand":"Ilford Photo","stockQuantity":1000,"stockUnit":"ML","minimumStock":250,"isLowStock":false,"unitCost":180,"unitSellingPrice":320,"imageUrl":"","expiresOn":null,"status":"ACTIVE","statusNote":"1+4 dilution for B&W film and RC paper","createdAt":"2026-12-18T11:44:10.104196Z","updatedAt":"2026-12-23T09:00:24.5218436Z"}
 
-[#47] [PASS] GET /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7/availability
-  Description : List Provider equipment availability
-  Timestamp   : 2026-11-25T09:47:59.643Z
+
+--------------------------------------------------------------------------------
+SECTION: 7. PROVIDER ADD-ON SERVICES & ANALOG PACKAGES
+--------------------------------------------------------------------------------
+[#068] [PASS] GET /provider/services?page=1&pageSize=20
+  Description : List Provider add-on analog lab services
+  Timestamp   : 2026-12-23T09:00:24.511Z
+  HTTP Status : 200 (Expected: 200) | Duration: 205 ms
+  Response    : {"items":[],"page":1,"pageSize":20,"totalItems":0,"totalPages":0}
+
+[#069] [PASS] POST /provider/services
+  Description : Create Noritsu HS-1800 16-bit TIFF Film Scanning service
+  Timestamp   : 2026-12-23T09:00:24.716Z
+  HTTP Status : 201 (Expected: 201) | Duration: 205 ms
+  Request     : {"name":"Noritsu HS-1800 16-bit TIFF Film Scan 409693","description":"High-resolution 16-bit TIFF & uncompressed JPEG scanning for 35mm and 120 roll film.","price":160000,"status":"ACTIVE"}
+  Response    : {"serviceId":"fa6a18ef-4f33-40fa-a933-e17c9138c8a4","name":"Noritsu HS-1800 16-bit TIFF Film Scan 409693","description":"High-resolution 16-bit TIFF & uncompressed JPEG scanning for 35mm and 120 roll film.","price":160000,"status":"ACTIVE","createdAt":"2026-12-23T09:00:24.9573224Z","updatedAt":null}
+
+[#070] [PASS] GET /provider/services/fa6a18ef-4f33-40fa-a933-e17c9138c8a4
+  Description : Get Noritsu Film Scanning service details by ID
+  Timestamp   : 2026-12-23T09:00:24.921Z
+  HTTP Status : 200 (Expected: 200) | Duration: 114 ms
+  Response    : {"serviceId":"fa6a18ef-4f33-40fa-a933-e17c9138c8a4","name":"Noritsu HS-1800 16-bit TIFF Film Scan 409693","description":"High-resolution 16-bit TIFF & uncompressed JPEG scanning for 35mm and 120 roll film.","price":160000,"status":"ACTIVE","createdAt":"2026-12-23T09:00:24.957322Z","updatedAt":null}
+
+[#071] [PASS] PUT /provider/services/fa6a18ef-4f33-40fa-a933-e17c9138c8a4
+  Description : Update Noritsu Film Scanning service to include Digital ICE dust check
+  Timestamp   : 2026-12-23T09:00:25.035Z
+  HTTP Status : 200 (Expected: 200) | Duration: 193 ms
+  Request     : {"name":"Noritsu HS-1800 Master TIFF Scan 409693","description":"16-bit archival TIFF scan for 35mm/120 film with manual color grading and dust inspection.","price":180000,"status":"ACTIVE"}
+  Response    : {"serviceId":"fa6a18ef-4f33-40fa-a933-e17c9138c8a4","name":"Noritsu HS-1800 Master TIFF Scan 409693","description":"16-bit archival TIFF scan for 35mm/120 film with manual color grading and dust inspection.","price":180000,"status":"ACTIVE","createdAt":"2026-12-23T09:00:24.957322Z","updatedAt":"2026-12-23T09:00:25.2729814Z"}
+
+[#072] [PASS] GET /provider/service-packages?page=1&pageSize=20
+  Description : List Provider analog service packages
+  Timestamp   : 2026-12-23T09:00:25.228Z
+  HTTP Status : 200 (Expected: 200) | Duration: 204 ms
+  Response    : {"items":[],"page":1,"pageSize":20,"totalItems":0,"totalPages":0}
+
+[#073] [PASS] POST /provider/service-packages
+  Description : Create Complete Analog Shoot-to-Print Monthly Pass
+  Timestamp   : 2026-12-23T09:00:25.433Z
+  HTTP Status : 201 (Expected: 201) | Duration: 205 ms
+  Request     : {"name":"Analog Shoot & Silver Gelatin Print Pass 409693","description":"Full analog workflow subscription: daylight studio portrait shoot with Hasselblad 500C/M, wet darkroom printing, and Noritsu TIFF scan.","price":2650000,"usesPerMonth":4,"validityMonths":3,"status":"ACTIVE"}
+  Response    : {"packageId":"bba69342-3f38-4c0e-864d-9a5948000041","name":"Analog Shoot & Silver Gelatin Print Pass 409693","description":"Full analog workflow subscription: daylight studio portrait shoot with Hasselblad 500C/M, wet darkroom printing, and Noritsu TIFF scan.","price":2650000,"usesPerMonth":4,"validityMonths":3,"status":"ACTIVE","itemCount":0,"createdAt":"2026-12-23T09:00:25.6456955Z","updatedAt":null}
+
+[#074] [PASS] GET /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041
+  Description : Get Analog Shoot-to-Print Package details by ID
+  Timestamp   : 2026-12-23T09:00:25.638Z
+  HTTP Status : 200 (Expected: 200) | Duration: 204 ms
+  Response    : {"packageId":"bba69342-3f38-4c0e-864d-9a5948000041","name":"Analog Shoot & Silver Gelatin Print Pass 409693","description":"Full analog workflow subscription: daylight studio portrait shoot with Hasselblad 500C/M, wet darkroom printing, and Noritsu TIFF scan.","price":2650000,"usesPerMonth":4,"validityMonths":3,"status":"ACTIVE","itemCount":0,"createdAt":"2026-12-23T09:00:25.645695Z","updatedAt":null}
+
+[#075] [PASS] PUT /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041
+  Description : Update Analog Shoot-to-Print Package pricing & monthly sessions
+  Timestamp   : 2026-12-23T09:00:25.842Z
+  HTTP Status : 200 (Expected: 200) | Duration: 139 ms
+  Request     : {"name":"Pro Analog Studio & Darkroom Pass 409693","description":"Upgraded 5-session monthly membership covering studio, medium-format camera, darkroom, and 16-bit scan.","price":2850000,"usesPerMonth":5,"validityMonths":3,"status":"ACTIVE"}
+  Response    : {"packageId":"bba69342-3f38-4c0e-864d-9a5948000041","name":"Pro Analog Studio & Darkroom Pass 409693","description":"Upgraded 5-session monthly membership covering studio, medium-format camera, darkroom, and 16-bit scan.","price":2850000,"usesPerMonth":5,"validityMonths":3,"status":"ACTIVE","itemCount":0,"createdAt":"2026-12-23T09:00:25.645695Z","updatedAt":"2026-12-23T09:00:26.0720189Z"}
+
+[#076] [PASS] POST /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items
+  Description : Attach STUDIO step #1 (2h Daylight Cyclorama session) to package
+  Timestamp   : 2026-12-23T09:00:25.981Z
+  HTTP Status : 201 (Expected: 201) | Duration: 184 ms
+  Request     : {"componentType":"STUDIO","resourceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","quantity":1,"stepOrder":1,"includedDurationMinutes":120,"includedChemicalQuantity":null,"notes":"2-hour natural daylight portrait studio session"}
+  Response    : {"packageItemId":"0d464c51-59d5-4853-8f09-bb51aa48242c","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"STUDIO","resourceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","resourceName":"Saigon Daylight Cyclorama Studio 409693","quantity":1,"stepOrder":1,"includedDurationMinutes":120,"includedChemicalQuantity":null,"notes":"2-hour natural daylight portrait studio session"}
+
+[#077] [PASS] POST /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items
+  Description : Attach EQUIPMENT step #2 (Hasselblad 500C/M Kit) to package
+  Timestamp   : 2026-12-23T09:00:26.165Z
+  HTTP Status : 201 (Expected: 201) | Duration: 292 ms
+  Request     : {"componentType":"EQUIPMENT","resourceId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","quantity":1,"stepOrder":2,"includedDurationMinutes":120,"includedChemicalQuantity":null,"notes":"Hasselblad 500C/M + 80mm Planar T* during studio shoot"}
+  Response    : {"packageItemId":"dae74fcf-1c32-4b79-b464-ae72d61e0b27","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"EQUIPMENT","resourceId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","resourceName":"Hasselblad 500C/M Editorial Kit 409693","quantity":1,"stepOrder":2,"includedDurationMinutes":120,"includedChemicalQuantity":null,"notes":"Hasselblad 500C/M + 80mm Planar T* during studio shoot"}
+
+[#078] [PASS] POST /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items
+  Description : Attach DARKROOM step #3 (3h Silver Gelatin printing) to package
+  Timestamp   : 2026-12-23T09:00:26.457Z
+  HTTP Status : 201 (Expected: 201) | Duration: 204 ms
+  Request     : {"componentType":"DARKROOM","resourceId":"90f94d68-bf38-4c25-b5e0-f38296745927","quantity":1,"stepOrder":3,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"3-hour wet darkroom developing & contact sheet printing"}
+  Response    : {"packageItemId":"ada0ea70-13fb-4c2c-9d29-c13f92d06bf6","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"DARKROOM","resourceId":"90f94d68-bf38-4c25-b5e0-f38296745927","resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","quantity":1,"stepOrder":3,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"3-hour wet darkroom developing & contact sheet printing"}
+
+[#079] [PASS] POST /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items
+  Description : Attach SERVICE step #4 (Noritsu 16-bit TIFF Scan) to package
+  Timestamp   : 2026-12-23T09:00:26.661Z
+  HTTP Status : 201 (Expected: 201) | Duration: 206 ms
+  Request     : {"componentType":"SERVICE","resourceId":"fa6a18ef-4f33-40fa-a933-e17c9138c8a4","quantity":1,"stepOrder":4,"includedDurationMinutes":null,"includedChemicalQuantity":null,"notes":"1 roll 120mm archival 16-bit TIFF Noritsu scan"}
+  Response    : {"packageItemId":"a68e48d5-9b0a-4857-b350-0655d0d49a48","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"SERVICE","resourceId":"fa6a18ef-4f33-40fa-a933-e17c9138c8a4","resourceName":"Noritsu HS-1800 Master TIFF Scan 409693","quantity":1,"stepOrder":4,"includedDurationMinutes":null,"includedChemicalQuantity":null,"notes":"1 roll 120mm archival 16-bit TIFF Noritsu scan"}
+
+[#080] [PASS] GET /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items
+  Description : List all 4 workflow steps attached to Analog Service Package
+  Timestamp   : 2026-12-23T09:00:26.867Z
+  HTTP Status : 200 (Expected: 200) | Duration: 204 ms
+  Response    : [{"packageItemId":"ada0ea70-13fb-4c2c-9d29-c13f92d06bf6","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"DARKROOM","resourceId":"90f94d68-bf38-4c25-b5e0-f38296745927","resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","quantity":1,"stepOrder":3,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"3-hour wet darkroom developing & contact sheet printing"},{"packageItemId":"dae74fcf-1c32-4b79-b464-ae72d61e0b27","packageId":"bba69342-3f38-4c0e-864d-9a5948000041","componentType":"EQUIPMENT","resourceId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","resour... [truncated]
+
+[#081] [PASS] DELETE /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items/0d464c51-59d5-4853-8f09-bb51aa48242c
+  Description : Detach package workflow step #1 (STUDIO)
+  Timestamp   : 2026-12-23T09:00:27.071Z
+  HTTP Status : 204 (Expected: 204) | Duration: 205 ms
+  Response    : (empty)
+
+[#082] [PASS] DELETE /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items/dae74fcf-1c32-4b79-b464-ae72d61e0b27
+  Description : Detach package workflow step #2 (EQUIPMENT)
+  Timestamp   : 2026-12-23T09:00:27.276Z
+  HTTP Status : 204 (Expected: 204) | Duration: 204 ms
+  Response    : (empty)
+
+[#083] [PASS] DELETE /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items/ada0ea70-13fb-4c2c-9d29-c13f92d06bf6
+  Description : Detach package workflow step #3 (DARKROOM)
+  Timestamp   : 2026-12-23T09:00:27.480Z
+  HTTP Status : 204 (Expected: 204) | Duration: 205 ms
+  Response    : (empty)
+
+[#084] [PASS] DELETE /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041/items/a68e48d5-9b0a-4857-b350-0655d0d49a48
+  Description : Detach package workflow step #4 (SERVICE)
+  Timestamp   : 2026-12-23T09:00:27.686Z
+  HTTP Status : 204 (Expected: 204) | Duration: 210 ms
+  Response    : (empty)
+
+
+--------------------------------------------------------------------------------
+SECTION: 8. PROVIDER MAINTENANCE & CLA CALIBRATION
+--------------------------------------------------------------------------------
+[#085] [PASS] GET /provider/maintenance?page=1&pageSize=20
+  Description : List Provider maintenance schedules
+  Timestamp   : 2026-12-23T09:00:27.896Z
+  HTTP Status : 200 (Expected: 200) | Duration: 199 ms
+  Response    : {"items":[{"maintenanceId":"ca54266e-8a6b-4a6d-bcbd-577eeba23417","spaceId":"4be9bd31-82b7-4f5f-bd80-95f56e2ca18b","spaceType":"DARKROOM","equipmentUnitId":null,"equipmentCatalogId":null,"serialNumber":null,"studioId":null,"darkroomId":"4be9bd31-82b7-4f5f-bd80-95f56e2ca18b","equipmentId":null,"resourceName":"Silver Gelatin & C-41 Darkroom","resourceType":"DARKROOM","maintenanceDate":"2026-12-18T11:46:05.515804Z","completedAt":"2026-12-18T11:46:06.161798Z","description":"Automatically opened because space condition is UNDER_MAINTENANCE.","repairNote":"Test","status":"COMPLETED","cost":null,"cre... [truncated]
+
+[#086] [PASS] POST /provider/maintenance
+  Description : Validate scheduling maintenance on ACTIVE space returns 409 guard
+  Timestamp   : 2026-12-23T09:00:28.095Z
+  HTTP Status : 409 (Expected: 409) | Duration: 205 ms
+  Request     : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","maintenanceDate":"2026-12-23T09:00:28.095Z","description":"Enlarger negative stage alignment check","status":"SCHEDULED","cost":300000}
+  Response    : {"message":"Set the studio, darkroom, or equipment status to INACTIVE before scheduling or starting maintenance."}
+
+[#087] [PASS] GET /provider/spaces/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Get Darkroom details prior to maintenance window
+  Timestamp   : 2026-12-23T09:00:28.300Z
+  HTTP Status : 200 (Expected: 200) | Duration: 169 ms
+  Response    : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleanin... [truncated]
+
+[#088] [PASS] PUT /provider/spaces/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Set Darkroom INACTIVE prior to scheduled enlarger optical alignment
+  Timestamp   : 2026-12-23T09:00:28.469Z
+  HTTP Status : 200 (Expected: 200) | Duration: 182 ms
+  Request     : {"name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"clea... [truncated]
+  Response    : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleanin... [truncated]
+
+[#089] [PASS] POST /provider/maintenance
+  Description : Schedule Darkroom enlarger alignment & safelight inspection
+  Timestamp   : 2026-12-23T09:00:28.651Z
+  HTTP Status : 201 (Expected: 201) | Duration: 145 ms
+  Request     : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","maintenanceDate":"2026-12-23T08:30:28.651Z","description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Check lens stage parallelism with laser alignment tool","status":"SCHEDULED","cost":450000}
+  Response    : {"maintenanceId":"d4f9e7e1-8ebc-4f65-9f85-d975895ccee0","spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","spaceType":"DARKROOM","equipmentUnitId":null,"equipmentCatalogId":null,"serialNumber":null,"studioId":null,"darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","equipmentId":null,"resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","resourceType":"DARKROOM","maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":null,"description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Check lens stage parallelism with laser align... [truncated]
+
+[#090] [PASS] GET /provider/maintenance/d4f9e7e1-8ebc-4f65-9f85-d975895ccee0
+  Description : Get Darkroom maintenance log detail by ID
+  Timestamp   : 2026-12-23T09:00:28.796Z
+  HTTP Status : 200 (Expected: 200) | Duration: 163 ms
+  Response    : {"maintenanceId":"d4f9e7e1-8ebc-4f65-9f85-d975895ccee0","spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","spaceType":"DARKROOM","equipmentUnitId":null,"equipmentCatalogId":null,"serialNumber":null,"studioId":null,"darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","equipmentId":null,"resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","resourceType":"DARKROOM","maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":null,"description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Check lens stage parallelism with laser align... [truncated]
+
+[#091] [PASS] PUT /provider/maintenance/d4f9e7e1-8ebc-4f65-9f85-d975895ccee0
+  Description : Transition Darkroom maintenance to IN_PROGRESS
+  Timestamp   : 2026-12-23T09:00:28.959Z
+  HTTP Status : 200 (Expected: 200) | Duration: 517 ms
+  Request     : {"maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":null,"description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Adjusting negative carrier stage screws and testing safelight fog threshold","status":"IN_PROGRESS","cost":450000}
+  Response    : {"maintenanceId":"d4f9e7e1-8ebc-4f65-9f85-d975895ccee0","spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","spaceType":"DARKROOM","equipmentUnitId":null,"equipmentCatalogId":null,"serialNumber":null,"studioId":null,"darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","equipmentId":null,"resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","resourceType":"DARKROOM","maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":null,"description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Adjusting negative carrier stage screws and t... [truncated]
+
+[#092] [PASS] PUT /provider/maintenance/d4f9e7e1-8ebc-4f65-9f85-d975895ccee0
+  Description : Complete Darkroom maintenance (completedAt >= maintenanceDate)
+  Timestamp   : 2026-12-23T09:00:29.477Z
+  HTTP Status : 200 (Expected: 200) | Duration: 200 ms
+  Request     : {"maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":"2026-12-23T09:00:29.477Z","description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Enlarger lens plane calibrated; 10-minute coin fog test passed with zero fogging.","status":"COMPLETED","cost":480000}
+  Response    : {"maintenanceId":"d4f9e7e1-8ebc-4f65-9f85-d975895ccee0","spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","spaceType":"DARKROOM","equipmentUnitId":null,"equipmentCatalogId":null,"serialNumber":null,"studioId":null,"darkroomId":"90f94d68-bf38-4c25-b5e0-f38296745927","equipmentId":null,"resourceName":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","resourceType":"DARKROOM","maintenanceDate":"2026-12-23T08:30:28.651Z","completedAt":"2026-12-23T09:00:29.477Z","description":"Quarterly 4x5 condenser enlarger parallel alignment and door light-trap seal inspection","repairNote":"Enlarger lens plane cal... [truncated]
+
+[#093] [PASS] DELETE /provider/maintenance/d4f9e7e1-8ebc-4f65-9f85-d975895ccee0
+  Description : Delete completed temporary Darkroom maintenance log
+  Timestamp   : 2026-12-23T09:00:29.677Z
+  HTTP Status : 204 (Expected: 204) | Duration: 161 ms
+  Response    : (empty)
+
+[#094] [PASS] PUT /provider/spaces/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Reactivate Darkroom to ACTIVE (GOOD) after enlarger alignment completion
+  Timestamp   : 2026-12-23T09:00:29.838Z
+  HTTP Status : 200 (Expected: 200) | Duration: 212 ms
+  Request     : {"name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"clea... [truncated]
+  Response    : {"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleanin... [truncated]
+
+
+--------------------------------------------------------------------------------
+SECTION: 9. PROVIDER RESERVATIONS, ALLOCATIONS & REVIEWS
+--------------------------------------------------------------------------------
+[#095] [PASS] GET /provider/bookings?page=1&pageSize=10
+  Description : List Provider studio & darkroom reservations
+  Timestamp   : 2026-12-23T09:00:30.050Z
+  HTTP Status : 200 (Expected: 200) | Duration: 195 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
+
+[#096] [PASS] PATCH /provider/bookings/00000000-0000-0000-0000-000000000001/allocations/00000000-0000-0000-0000-000000000001
+  Description : Verify Provider reallocation contract returns 404 for unknown schedule
+  Timestamp   : 2026-12-23T09:00:30.245Z
+  HTTP Status : 404 (Expected: 404) | Duration: 122 ms
+  Request     : {"availabilityId":"00000000-0000-0000-0000-000000000001"}
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-c59582654e39669212a20168c56336a8-cba3887c2d0f36b0-00"}
+
+[#097] [PASS] POST /provider/bookings/00000000-0000-0000-0000-000000000001/check-in
+  Description : Verify Provider booking check-in contract returns 404 for unknown booking
+  Timestamp   : 2026-12-23T09:00:30.367Z
+  HTTP Status : 404 (Expected: 400/404/409) | Duration: 132 ms
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-7bbe3206684c63ae7d1932e0a2ccf476-2c6d6c7cb02c1019-00"}
+
+[#098] [PASS] POST /provider/bookings/00000000-0000-0000-0000-000000000001/check-out
+  Description : Verify Provider booking check-out contract returns 404 for unknown booking
+  Timestamp   : 2026-12-23T09:00:30.499Z
+  HTTP Status : 404 (Expected: 400/404/409) | Duration: 127 ms
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-b08b97b2f61ef4e93f2bbd62084914a5-033a90ece587caa8-00"}
+
+[#099] [PASS] PATCH /provider/bookings/00000000-0000-0000-0000-000000000001/no-show
+  Description : Verify Provider booking mark No-Show contract
+  Timestamp   : 2026-12-23T09:00:30.626Z
+  HTTP Status : 404 (Expected: 400/404/409) | Duration: 153 ms
+  Request     : {"staffNote":"Photographer did not arrive within 30-minute darkroom grace window."}
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-4e751e2c4b92ca4b708f6af59331d4b7-1e84f6b37adcc931-00"}
+
+[#100] [PASS] GET /provider/reviews?page=1&pageSize=10
+  Description : List customer reviews for Provider spaces (ProviderReviewPageResponseDTO)
+  Timestamp   : 2026-12-23T09:00:30.779Z
+  HTTP Status : 200 (Expected: 200) | Duration: 169 ms
+  Response    : {"averageRating":0,"totalReviews":0,"page":1,"pageSize":10,"totalPages":0,"items":[]}
+
+[#101] [PASS] PUT /provider/reviews/00000000-0000-0000-0000-000000000001/reply
+  Description : Verify Provider review reply contract returns 404 for unknown review
+  Timestamp   : 2026-12-23T09:00:30.948Z
+  HTTP Status : 404 (Expected: 404) | Duration: 176 ms
+  Request     : {"reply":"Thank you for visiting our darkroom!"}
+  Response    : {"message":"The review was not found for a space owned by this provider."}
+
+
+--------------------------------------------------------------------------------
+SECTION: 10. FILM COMMUNITY POSTS, COMMENTS & MODERATION
+--------------------------------------------------------------------------------
+[#102] [PASS] GET /community/posts?page=1&pageSize=10
+  Description : List public film photography community discussions
+  Timestamp   : 2026-12-23T09:00:31.124Z
+  HTTP Status : 200 (Expected: 200) | Duration: 158 ms
+  Response    : {"items":[{"postId":"fe6589b9-916d-4229-8e57-5b65110611dc","userId":"1f0d181b-db42-4cde-89cd-85c19829221a","authorName":"Cuong Nguyen Manh","authorRole":"PROVIDER","authorAvatarUrl":"","title":"New studio opened!","content":"Bên mình chuẩn bị mở Studio mới với giá cực kì ưu đãi, dịch vụ chuyên nghiệp. Mọi người ghé qua trải nghiệm thử nha.","category":null,"status":"PUBLISHED","createdAt":"2026-12-10T19:52:03.282793Z","updatedAt":null,"likeCount":3,"commentCount":1,"isLiked":false,"images":[{"imageId":"23227d80-ec46-4daf-b9c4-e610d16804ec","imageUrl":"https://filmbooking-api-h7bghwcydwb8eecn.j... [truncated]
+
+[#103] [PASS] GET /community/posts/mine?page=1&pageSize=10
+  Description : List Provider's own community posts
+  Timestamp   : 2026-12-23T09:00:31.282Z
+  HTTP Status : 200 (Expected: 200) | Duration: 210 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
+
+[#104] [PASS] POST /community/posts/images/upload
+  Description : Upload contact-sheet sample image for community post
+  Timestamp   : 2026-12-23T09:00:31.492Z
+  HTTP Status : 201 (Expected: 200/201) | Duration: 197 ms
+  Request     : {"multipartFormData":"file=ilford-hp5-contact-sheet.png"}
+  Response    : {"imageUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/community-posts/1ae254c0-c4b2-443c-b3fa-47c42d6e8e05/273c2c51aad54bd4a092f58ec6f04e32.png"}
+
+[#105] [PASS] POST /community/posts
+  Description : Publish darkroom technique post (Pushing Ilford HP5+ 400 to EI 1600)
+  Timestamp   : 2026-12-23T09:00:31.689Z
+  HTTP Status : 201 (Expected: 201) | Duration: 263 ms
+  Request     : {"title":"Pushing Ilford HP5 Plus 400 to EI 1600 in Kodak D-76 (409693)","content":"Lab notes from developing 120 Ilford HP5+ shot during night street sessions in District 1: D-76 stock at 20C for 13m30s with 4 gentle inversions every 60s.","category":"DARKROOM_TECHNIQUE","images":[{"imageUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/community-posts/1ae254c0-c4b2-443c-b3fa-47c4... [truncated]
+  Response    : {"postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","title":"Pushing Ilford HP5 Plus 400 to EI 1600 in Kodak D-76 (409693)","content":"Lab notes from developing 120 Ilford HP5+ shot during night street sessions in District 1: D-76 stock at 20C for 13m30s with 4 gentle inversions every 60s.","category":"DARKROOM_TECHNIQUE","status":"PUBLISHED","createdAt":"2026-12-23T09:00:31.944555Z","updatedAt":null,"likeCount":0,"commentCount":0,"isLiked":false,"images":[{"imageId":"49226498-... [truncated]
+
+[#106] [PASS] GET /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa
+  Description : Get community post detail by ID
+  Timestamp   : 2026-12-23T09:00:31.952Z
+  HTTP Status : 200 (Expected: 200) | Duration: 212 ms
+  Response    : {"postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","title":"Pushing Ilford HP5 Plus 400 to EI 1600 in Kodak D-76 (409693)","content":"Lab notes from developing 120 Ilford HP5+ shot during night street sessions in District 1: D-76 stock at 20C for 13m30s with 4 gentle inversions every 60s.","category":"DARKROOM_TECHNIQUE","status":"PUBLISHED","createdAt":"2026-12-23T09:00:31.944555Z","updatedAt":null,"likeCount":0,"commentCount":0,"isLiked":false,"images":[{"imageId":"49226498-... [truncated]
+
+[#107] [PASS] PUT /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa
+  Description : Update community post with Microphen contrast comparison
+  Timestamp   : 2026-12-23T09:00:32.164Z
+  HTTP Status : 200 (Expected: 200) | Duration: 217 ms
+  Request     : {"title":"Pushing Ilford HP5 Plus 400 to EI 1600: D-76 vs Microphen (409693)","content":"Updated darkroom notes comparing shadow speed and highlight grain between Kodak D-76 stock and Ilford Microphen 1+1.","category":"DARKROOM_TECHNIQUE","images":[]}
+  Response    : {"postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","title":"Pushing Ilford HP5 Plus 400 to EI 1600: D-76 vs Microphen (409693)","content":"Updated darkroom notes comparing shadow speed and highlight grain between Kodak D-76 stock and Ilford Microphen 1+1.","category":"DARKROOM_TECHNIQUE","status":"PUBLISHED","createdAt":"2026-12-23T09:00:31.944555Z","updatedAt":"2026-12-23T09:00:32.408245Z","likeCount":0,"commentCount":0,"isLiked":false,"images":[]}
+
+[#108] [PASS] PUT /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/like
+  Description : Like film community post
+  Timestamp   : 2026-12-23T09:00:32.382Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 147 ms
+  Response    : (empty)
+
+[#109] [PASS] DELETE /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/like
+  Description : Unlike film community post
+  Timestamp   : 2026-12-23T09:00:32.529Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 155 ms
+  Response    : (empty)
+
+[#110] [PASS] POST /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/comments
+  Description : Add darkroom discussion comment on community post
+  Timestamp   : 2026-12-23T09:00:32.684Z
+  HTTP Status : 201 (Expected: 201) | Duration: 246 ms
+  Request     : {"content":"At EI 1600, semi-stand agitation in Rodinal 1+100 for 60 minutes also holds street-lamp highlights nicely!"}
+  Response    : {"commentId":"04e25d12-6523-42bd-925c-d41954ae28d5","postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","parentCommentId":null,"content":"At EI 1600, semi-stand agitation in Rodinal 1+100 for 60 minutes also holds street-lamp highlights nicely!","createdAt":"2026-12-23T09:00:33.001505Z","isMine":true}
+
+[#111] [PASS] GET /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/comments?page=1&pageSize=10
+  Description : List comments on community post
+  Timestamp   : 2026-12-23T09:00:32.930Z
+  HTTP Status : 200 (Expected: 200) | Duration: 202 ms
+  Response    : {"items":[{"commentId":"04e25d12-6523-42bd-925c-d41954ae28d5","postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","parentCommentId":null,"content":"At EI 1600, semi-stand agitation in Rodinal 1+100 for 60 minutes also holds street-lamp highlights nicely!","createdAt":"2026-12-23T09:00:33.001505Z","isMine":true}],"page":1,"pageSize":10,"totalItems":1,"totalPages":1}
+
+[#112] [PASS] PUT /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/comments/04e25d12-6523-42bd-925c-d41954ae28d5
+  Description : Update comment on community post
+  Timestamp   : 2026-12-23T09:00:33.132Z
+  HTTP Status : 200 (Expected: 200) | Duration: 236 ms
+  Request     : {"content":"Tested both: Microphen 1+1 gives about 1/3 stop better shadow detail than D-76 at EI 1600."}
+  Response    : {"commentId":"04e25d12-6523-42bd-925c-d41954ae28d5","postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","userId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","authorAvatarUrl":"","parentCommentId":null,"content":"Tested both: Microphen 1+1 gives about 1/3 stop better shadow detail than D-76 at EI 1600.","createdAt":"2026-12-23T09:00:33.001505Z","isMine":true}
+
+[#113] [PASS] DELETE /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/comments/04e25d12-6523-42bd-925c-d41954ae28d5
+  Description : Delete comment from community post
+  Timestamp   : 2026-12-23T09:00:33.368Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 283 ms
+  Response    : (empty)
+
+[#114] [PASS] PATCH /admin/content/community-posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/status
+  Description : Admin moderate community post status -> HIDDEN
+  Timestamp   : 2026-12-23T09:00:33.651Z
+  HTTP Status : 200 (Expected: 200) | Duration: 362 ms
+  Request     : {"status":"HIDDEN"}
+  Response    : {"postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","authorUserId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","title":"Pushing Ilford HP5 Plus 400 to EI 1600: D-76 vs Microphen (409693)","category":"DARKROOM_TECHNIQUE","status":"HIDDEN","commentCount":0,"likeCount":0,"createdAt":"2026-12-23T09:00:31.944555Z","updatedAt":"2026-12-23T09:00:34.0781084Z"}
+
+[#115] [PASS] PATCH /admin/content/community-posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa/status
+  Description : Admin restore community post status -> PUBLISHED
+  Timestamp   : 2026-12-23T09:00:34.013Z
+  HTTP Status : 200 (Expected: 200) | Duration: 125 ms
+  Request     : {"status":"PUBLISHED"}
+  Response    : {"postId":"7f5c9f66-df95-4cdc-b797-1e3ee9a408aa","authorUserId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","authorName":"VinhProvider","authorRole":"PROVIDER","title":"Pushing Ilford HP5 Plus 400 to EI 1600: D-76 vs Microphen (409693)","category":"DARKROOM_TECHNIQUE","status":"PUBLISHED","commentCount":0,"likeCount":0,"createdAt":"2026-12-23T09:00:31.944555Z","updatedAt":"2026-12-23T09:00:34.238719Z"}
+
+[#116] [PASS] DELETE /community/posts/7f5c9f66-df95-4cdc-b797-1e3ee9a408aa
+  Description : Delete temporary community post
+  Timestamp   : 2026-12-23T09:00:34.138Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 148 ms
+  Response    : (empty)
+
+
+--------------------------------------------------------------------------------
+SECTION: 11. ADMIN CORE (DASHBOARD, USERS, PROVIDERS, SPACES)
+--------------------------------------------------------------------------------
+[#117] [PASS] GET /admin/dashboard
+  Description : Get Admin platform dashboard statistics
+  Timestamp   : 2026-12-23T09:00:34.286Z
+  HTTP Status : 200 (Expected: 200) | Duration: 144 ms
+  Response    : {"totalUsers":15,"activeUsers":15,"totalPhotographers":4,"pendingProviders":1,"totalBookings":0,"pendingBookings":0,"totalSpaces":6,"activeSpaces":6,"pendingPayments":0}
+
+[#118] [PASS] GET /admin/users?page=1&pageSize=20
+  Description : List Admin users filtered by role & pagination
+  Timestamp   : 2026-12-23T09:00:34.430Z
+  HTTP Status : 200 (Expected: 200) | Duration: 165 ms
+  Response    : {"items":[{"userId":"658354a9-98c9-455a-86ec-646e5912d07a","fullName":"Thanh Tung Da Lat Film Lab","username":"dalat_grain_409693","email":"dalat.grain.lab.409693@saigonfilmlab.vn","role":"PROVIDER","status":"ACTIVE","createdAt":"2026-12-23T09:00:16.024955Z"},{"userId":"de836f9d-ff1d-4e71-9faa-fcc766665bab","fullName":"Duc Thinh Silver Gelatin Master Printer","username":"ducthinh_expert_409693","email":"duc.thinh.darkroom.409693@saigonfilmlab.vn","role":"EXPERT","status":"ACTIVE","createdAt":"2026-12-23T09:00:15.309432Z"},{"userId":"9a659d51-c038-4bad-8c8b-9b3e388c2b01","fullName":"Quang Huy 3... [truncated]
+
+[#119] [PASS] DELETE /admin/providers/658354a9-98c9-455a-86ec-646e5912d07a
+  Description : Delete PENDING registered Da Lat Film Lab provider from Section 1
+  Timestamp   : 2026-12-23T09:00:34.595Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 273 ms
+  Response    : (empty)
+
+[#120] [PASS] DELETE /admin/users/de836f9d-ff1d-4e71-9faa-fcc766665bab
+  Description : Delete registered EXPERT test account (ducthinh_expert_409693)
+  Timestamp   : 2026-12-23T09:00:34.868Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 294 ms
+  Response    : (empty)
+
+[#121] [PASS] POST /admin/users
+  Description : Create Analog Film Photographer account via Admin Users API
+  Timestamp   : 2026-12-23T09:00:35.162Z
+  HTTP Status : 201 (Expected: 201) | Duration: 1006 ms
+  Request     : {"fullName":"Lan Anh Medium Format Photographer 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","password":"***","role":"PHOTOGRAPHER","status":"ACTIVE"}
+  Response    : {"userId":"854ac7b8-c4f6-42dc-abc2-82b7ea9fc047","fullName":"Lan Anh Medium Format Photographer 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-12-23T09:00:36.2683583Z"}
+
+[#122] [PASS] GET /admin/users/854ac7b8-c4f6-42dc-abc2-82b7ea9fc047
+  Description : Get Admin user profile details by ID
+  Timestamp   : 2026-12-23T09:00:36.169Z
+  HTTP Status : 200 (Expected: 200) | Duration: 108 ms
+  Response    : {"userId":"854ac7b8-c4f6-42dc-abc2-82b7ea9fc047","fullName":"Lan Anh Medium Format Photographer 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","role":"PHOTOGRAPHER","status":"ACTIVE","createdAt":"2026-12-23T09:00:36.268358Z"}
+
+[#123] [PASS] PUT /admin/users/854ac7b8-c4f6-42dc-abc2-82b7ea9fc047
+  Description : Promote user role from PHOTOGRAPHER to Analog Camera EXPERT
+  Timestamp   : 2026-12-23T09:00:36.278Z
+  HTTP Status : 200 (Expected: 200) | Duration: 181 ms
+  Request     : {"fullName":"Lan Anh Vintage Camera Expert 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","role":"EXPERT","status":"ACTIVE"}
+  Response    : {"userId":"854ac7b8-c4f6-42dc-abc2-82b7ea9fc047","fullName":"Lan Anh Vintage Camera Expert 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","role":"EXPERT","status":"ACTIVE","createdAt":"2026-12-23T09:00:36.268358Z"}
+
+[#124] [PASS] PATCH /admin/users/854ac7b8-c4f6-42dc-abc2-82b7ea9fc047/status
+  Description : Suspend Admin user status (ACTIVE -> INACTIVE)
+  Timestamp   : 2026-12-23T09:00:36.459Z
+  HTTP Status : 200 (Expected: 200) | Duration: 122 ms
+  Request     : {"status":"INACTIVE"}
+  Response    : {"userId":"854ac7b8-c4f6-42dc-abc2-82b7ea9fc047","fullName":"Lan Anh Vintage Camera Expert 409693","username":"lananh_120film_409693","email":"lananh.120film.409693@saigonfilmlab.vn","role":"EXPERT","status":"INACTIVE","createdAt":"2026-12-23T09:00:36.268358Z"}
+
+[#125] [PASS] DELETE /admin/users/854ac7b8-c4f6-42dc-abc2-82b7ea9fc047
+  Description : Delete temporary Admin-created user account
+  Timestamp   : 2026-12-23T09:00:36.581Z
+  HTTP Status : 204 (Expected: 204) | Duration: 297 ms
+  Response    : (empty)
+
+[#126] [PASS] GET /admin/providers?page=1&pageSize=20
+  Description : List Admin film lab & studio providers
+  Timestamp   : 2026-12-23T09:00:36.878Z
+  HTTP Status : 200 (Expected: 200) | Duration: 118 ms
+  Response    : {"items":[{"providerId":"f4c3caa6-9729-4e42-ac2e-727df5299c2e","businessName":"Saigon Analog Studio & Darkroom Lab","description":"Analog film photography studio, wet B&W/C-41 darkroom, and medium-format camera rental space in Ho Chi Minh City.","address":"42 Nguyen Hue, Ben Nghe Ward, District 1, Ho Chi Minh City","phone":"0909351200","username":"provider","email":"provider@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"APPROVED","approvedByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","approvedAt":"2026-12-18T11:42:34.605362Z","rejectionReason":null,"createdAt":"2026-12-18T11:... [truncated]
+
+[#127] [PASS] POST /admin/providers
+  Description : Create Hanoi Old Quarter Silver Lab provider via Admin API
+  Timestamp   : 2026-12-23T09:00:36.996Z
+  HTTP Status : 201 (Expected: 201) | Duration: 884 ms
+  Request     : {"fullName":"Bao Long Hanoi Film Lab 409693","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","password":"***","businessName":"Hanoi Old Quarter Silver Lab 409693","description":"Traditional B&W darkroom, ECN-2 cinema film developing, and rangefinder rental.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456789"}
+  Response    : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","businessName":"Hanoi Old Quarter Silver Lab 409693","description":"Traditional B&W darkroom, ECN-2 cinema film developing, and rangefinder rental.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456789","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"PENDING","approvedByUserId":null,"approvedAt":null,"rejectionReason":null,"createdAt":"2026-12-23T09:00:37.97222Z","updatedAt":null}
+
+[#128] [PASS] GET /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3
+  Description : Get Admin provider details by ID
+  Timestamp   : 2026-12-23T09:00:37.880Z
+  HTTP Status : 200 (Expected: 200) | Duration: 102 ms
+  Response    : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","businessName":"Hanoi Old Quarter Silver Lab 409693","description":"Traditional B&W darkroom, ECN-2 cinema film developing, and rangefinder rental.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456789","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"PENDING","approvedByUserId":null,"approvedAt":null,"rejectionReason":null,"createdAt":"2026-12-23T09:00:37.97222Z","updatedAt":null}
+
+[#129] [PASS] PUT /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3
+  Description : Update Admin provider business profile & darkroom specialization
+  Timestamp   : 2026-12-23T09:00:37.982Z
+  HTTP Status : 200 (Expected: 200) | Duration: 122 ms
+  Request     : {"businessName":"Hanoi Silver Halide & ECN-2 Lab 409693","description":"B&W, C-41, and ECN-2 motion-picture film processing lab & studio.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456799"}
+  Response    : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","businessName":"Hanoi Silver Halide & ECN-2 Lab 409693","description":"B&W, C-41, and ECN-2 motion-picture film processing lab & studio.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456799","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"PENDING","approvedByUserId":null,"approvedAt":null,"rejectionReason":null,"createdAt":"2026-12-23T09:00:37.97222Z","updatedAt":"2026-12-23T09:00:38.2057999Z"}
+
+[#130] [PASS] PATCH /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3/approval
+  Description : Validate rejecting provider WITHOUT rejectionReason returns 400
+  Timestamp   : 2026-12-23T09:00:38.105Z
+  HTTP Status : 400 (Expected: 400) | Duration: 94 ms
+  Request     : {"approvalStatus":"REJECTED"}
+  Response    : {"message":"ApprovalStatus must be APPROVED or REJECTED, and rejectionReason is required when REJECTED (max 1000 chars)."}
+
+[#131] [PASS] PATCH /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3/approval
+  Description : Reject provider application with compliance reason
+  Timestamp   : 2026-12-23T09:00:38.199Z
+  HTTP Status : 200 (Expected: 200) | Duration: 121 ms
+  Request     : {"approvalStatus":"REJECTED","rejectionReason":"Please upload chemical exhaust ventilation & silver-recovery disposal documentation."}
+  Response    : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","businessName":"Hanoi Silver Halide & ECN-2 Lab 409693","description":"B&W, C-41, and ECN-2 motion-picture film processing lab & studio.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456799","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"REJECTED","approvedByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","approvedAt":"2026-12-23T09:00:38.4393421Z","rejectionReason":"Please upload chemical exhaust ventilation & silver-recovery disposal documentation.... [truncated]
+
+[#132] [PASS] PATCH /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3/approval
+  Description : Approve provider application after compliance verification
+  Timestamp   : 2026-12-23T09:00:38.320Z
+  HTTP Status : 200 (Expected: 200) | Duration: 4008 ms
+  Request     : {"approvalStatus":"APPROVED"}
+  Response    : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","businessName":"Hanoi Silver Halide & ECN-2 Lab 409693","description":"B&W, C-41, and ECN-2 motion-picture film processing lab & studio.","address":"18 Hang Da, Hoan Kiem District, Hanoi","phone":"0912456799","username":"hanoi_silver_409693","email":"hanoi.silver.409693@saigonfilmlab.vn","accountStatus":"ACTIVE","approvalStatus":"APPROVED","approvedByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","approvedAt":"2026-12-23T09:00:38.5487858Z","rejectionReason":null,"createdAt":"2026-12-23T09:00:37.97222Z","updatedAt":"2026-12-23T09:00:38.548785... [truncated]
+
+[#133] [PASS] GET /admin/spaces?page=1&pageSize=20
+  Description : List all creative spaces across platform as Admin
+  Timestamp   : 2026-12-23T09:00:42.328Z
+  HTTP Status : 200 (Expected: 200) | Duration: 187 ms
+  Response    : {"items":[{"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","providerBusinessName":"The Analog Studio","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","type":"DARKROOM","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,... [truncated]
+
+[#134] [PASS] GET /admin/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Inspect Provider's Daylight Cyclorama Studio detail as Admin
+  Timestamp   : 2026-12-23T09:00:42.515Z
+  HTTP Status : 200 (Expected: 200) | Duration: 375 ms
+  Response    : {"providerApprovalStatus":"APPROVED","details":{"lengthM":9.5,"widthM":6.2,"heightM":3.8,"artisticStyle":"Editorial Portrait & Fine Art Daylight","supportedProcesses":null,"hasNaturalLight":true,"hasBlackoutCurtains":true,"backdropTypes":"Seamless Savage Paper (Pure White, Warm Grey), Hand-dyed Canvas","powerCapacityAmps":40,"hasThreePhasePower":true,"hasMakeupRoom":true,"supportedFilmFormats":null,"isTotalLightTight":true,"safelightTypes":null,"enlargerStationCount":0,"waterSupplyDetails":null,"hasTempControlledWater":false,"chemicalPolicy":null,"safetyEquipment":null,"lightingConditions":"Fl... [truncated]
+
+[#135] [PASS] PATCH /admin/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/status
+  Description : Admin suspend space status -> INACTIVE (community standards check)
+  Timestamp   : 2026-12-23T09:00:42.890Z
+  HTTP Status : 200 (Expected: 200) | Duration: 155 ms
+  Request     : {"status":"INACTIVE"}
+  Response    : {"spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","providerBusinessName":"The Analog Studio","name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio with freshly coated matte-white infinity cove.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":10,"hourlyRate":480000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":10... [truncated]
+
+[#136] [PASS] PATCH /admin/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/status
+  Description : Admin reactivate space status -> ACTIVE
+  Timestamp   : 2026-12-23T09:00:43.045Z
+  HTTP Status : 200 (Expected: 200) | Duration: 153 ms
+  Request     : {"status":"ACTIVE"}
+  Response    : {"spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","providerId":"1ae254c0-c4b2-443c-b3fa-47c42d6e8e05","providerBusinessName":"The Analog Studio","name":"Saigon Daylight Cyclorama Studio 409693","type":"STUDIO","description":"North-facing natural daylight studio with freshly coated matte-white infinity cove.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","latitude":10.7758,"longitude":106.7031,"floorNumber":3,"hasElevator":true,"capacity":10,"hourlyRate":480000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":10... [truncated]
+
+[#137] [PASS] POST /admin/spaces
+  Description : Create Hanoi B&W Wet Darkroom for approved provider via Admin Spaces API
+  Timestamp   : 2026-12-23T09:00:43.199Z
+  HTTP Status : 201 (Expected: 201) | Duration: 149 ms
+  Request     : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","name":"Hoan Kiem B&W Community Darkroom 409693","type":"DARKROOM","description":"2-station B&W 35mm/120 community darkroom with Kaiser enlargers.","address":"18 Hang Da, Hoan Kiem District, Hanoi","city":"Hanoi","district":"Hoan Kiem","floorNumber":2,"hasElevator":false,"capacity":3,"hourlyRate":220000,"minBookingHours":2,"securityDeposit":200000,"cleaningFee":500... [truncated]
+  Response    : {"spaceId":"f3c4b9a2-318f-45de-8943-22f2537fb392","providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","providerBusinessName":"Hanoi Silver Halide & ECN-2 Lab 409693","name":"Hoan Kiem B&W Community Darkroom 409693","type":"DARKROOM","description":"2-station B&W 35mm/120 community darkroom with Kaiser enlargers.","address":"18 Hang Da, Hoan Kiem District, Hanoi","city":"Hanoi","district":"Hoan Kiem","latitude":null,"longitude":null,"floorNumber":2,"hasElevator":false,"capacity":3,"hourlyRate":220000,"minBookingHours":2,"securityDeposit":200000,"cleaningFee":50000,"conditionStatus":"GOOD","statu... [truncated]
+
+[#138] [PASS] PUT /admin/spaces/f3c4b9a2-318f-45de-8943-22f2537fb392
+  Description : Update Admin-created darkroom supported processes
+  Timestamp   : 2026-12-23T09:00:43.348Z
+  HTTP Status : 200 (Expected: 200) | Duration: 163 ms
+  Request     : {"providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","name":"Hoan Kiem Silver Gelatin & Cyanotype Darkroom 409693","type":"DARKROOM","description":"Updated darkroom supporting B&W silver gelatin and UV cyanotype printing.","address":"18 Hang Da, Hoan Kiem District, Hanoi","city":"Hanoi","district":"Hoan Kiem","capacity":4,"hourlyRate":240000,"minBookingHours":2,"conditionStatus":"GOOD","status":"ACTIVE","details":{"s... [truncated]
+  Response    : {"spaceId":"f3c4b9a2-318f-45de-8943-22f2537fb392","providerId":"26414b46-8c2f-4a29-b0d2-6015347448e3","providerBusinessName":"Hanoi Silver Halide & ECN-2 Lab 409693","name":"Hoan Kiem Silver Gelatin & Cyanotype Darkroom 409693","type":"DARKROOM","description":"Updated darkroom supporting B&W silver gelatin and UV cyanotype printing.","address":"18 Hang Da, Hoan Kiem District, Hanoi","city":"Hanoi","district":"Hoan Kiem","latitude":null,"longitude":null,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":240000,"minBookingHours":2,"securityDeposit":200000,"cleaningFee":50000,"conditio... [truncated]
+
+[#139] [PASS] DELETE /admin/spaces/f3c4b9a2-318f-45de-8943-22f2537fb392
+  Description : Delete temporary Admin-created darkroom space
+  Timestamp   : 2026-12-23T09:00:43.511Z
+  HTTP Status : 204 (Expected: 204) | Duration: 180 ms
+  Response    : (empty)
+
+[#140] [PASS] DELETE /admin/providers/26414b46-8c2f-4a29-b0d2-6015347448e3
+  Description : Delete temporary Hanoi Silver Lab provider
+  Timestamp   : 2026-12-23T09:00:43.691Z
+  HTTP Status : 204 (Expected: 204) | Duration: 269 ms
+  Response    : (empty)
+
+
+--------------------------------------------------------------------------------
+SECTION: 12. ADMIN GOVERNANCE, FINANCE, AI & SYSTEM REPORTS
+--------------------------------------------------------------------------------
+[#141] [PASS] GET /admin/bookings?page=1&pageSize=10
+  Description : List platform bookings as Admin
+  Timestamp   : 2026-12-23T09:00:43.960Z
+  HTTP Status : 200 (Expected: 200) | Duration: 107 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
+
+[#142] [PASS] PATCH /admin/bookings/00000000-0000-0000-0000-000000000001/no-show
+  Description : Verify Admin booking mark No-Show contract
+  Timestamp   : 2026-12-23T09:00:44.067Z
+  HTTP Status : 404 (Expected: 400/404/409) | Duration: 127 ms
+  Request     : {"staffNote":"Verified studio no-show policy threshold"}
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-bcab97bc26cd21c6407c94994f94acbc-3d15b21d61dc007f-00"}
+
+[#143] [PASS] GET /admin/categories?page=1&pageSize=20
+  Description : List platform taxonomy categories
+  Timestamp   : 2026-12-23T09:00:44.194Z
+  HTTP Status : 200 (Expected: 200) | Duration: 107 ms
+  Response    : {"items":[],"page":1,"pageSize":20,"totalItems":0,"totalPages":0}
+
+[#144] [PASS] POST /admin/categories
+  Description : Create Large Format 4x5 & 8x10 View Cameras equipment category
+  Timestamp   : 2026-12-23T09:00:44.301Z
+  HTTP Status : 201 (Expected: 201) | Duration: 109 ms
+  Request     : {"categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format 4x5 & 8x10 View Cameras 409693","description":"Monorail and folding field sheet-film cameras, bellows, film holders, and large-format lenses.","displayOrder":95,"status":"ACTIVE"}
+  Response    : {"categoryId":"c05bac13-080c-4546-8d80-763d52f99836","categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format 4x5 & 8x10 View Cameras 409693","description":"Monorail and folding field sheet-film cameras, bellows, film holders, and large-format lenses.","displayOrder":95,"status":"ACTIVE","createdByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","createdAt":"2026-12-23T09:00:44.5142045Z","updatedAt":null}
+
+[#145] [PASS] GET /admin/categories/c05bac13-080c-4546-8d80-763d52f99836
+  Description : Get category details by ID
+  Timestamp   : 2026-12-23T09:00:44.411Z
+  HTTP Status : 200 (Expected: 200) | Duration: 97 ms
+  Response    : {"categoryId":"c05bac13-080c-4546-8d80-763d52f99836","categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format 4x5 & 8x10 View Cameras 409693","description":"Monorail and folding field sheet-film cameras, bellows, film holders, and large-format lenses.","displayOrder":95,"status":"ACTIVE","createdByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","createdAt":"2026-12-23T09:00:44.514204Z","updatedAt":null}
+
+[#146] [PASS] PUT /admin/categories/c05bac13-080c-4546-8d80-763d52f99836
+  Description : Update Large Format equipment category description
+  Timestamp   : 2026-12-23T09:00:44.508Z
+  HTTP Status : 200 (Expected: 200) | Duration: 136 ms
+  Request     : {"categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format Sheet-Film Cameras 409693","description":"4x5, 5x7, and 8x10 view cameras, Graflok backs, and Copal-shutter lenses.","displayOrder":94,"status":"ACTIVE"}
+  Response    : {"categoryId":"c05bac13-080c-4546-8d80-763d52f99836","categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format Sheet-Film Cameras 409693","description":"4x5, 5x7, and 8x10 view cameras, Graflok backs, and Copal-shutter lenses.","displayOrder":94,"status":"ACTIVE","createdByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","createdAt":"2026-12-23T09:00:44.514204Z","updatedAt":"2026-12-23T09:00:44.7477897Z"}
+
+[#147] [PASS] PATCH /admin/categories/c05bac13-080c-4546-8d80-763d52f99836/status
+  Description : Toggle category status -> INACTIVE
+  Timestamp   : 2026-12-23T09:00:44.644Z
+  HTTP Status : 200 (Expected: 200) | Duration: 133 ms
+  Request     : {"status":"INACTIVE"}
+  Response    : {"categoryId":"c05bac13-080c-4546-8d80-763d52f99836","categoryType":"EQUIPMENT","slug":"large-format-view-cameras-409693","name":"Large Format Sheet-Film Cameras 409693","description":"4x5, 5x7, and 8x10 view cameras, Graflok backs, and Copal-shutter lenses.","displayOrder":94,"status":"INACTIVE","createdByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","createdAt":"2026-12-23T09:00:44.514204Z","updatedAt":"2026-12-23T09:00:44.8771755Z"}
+
+[#148] [PASS] DELETE /admin/categories/c05bac13-080c-4546-8d80-763d52f99836
+  Description : Delete temporary Large Format category
+  Timestamp   : 2026-12-23T09:00:44.777Z
+  HTTP Status : 204 (Expected: 204) | Duration: 112 ms
+  Response    : (empty)
+
+[#149] [PASS] GET /admin/content/articles?page=1&pageSize=10
+  Description : List expert film articles for Admin moderation
+  Timestamp   : 2026-12-23T09:00:44.889Z
+  HTTP Status : 200 (Expected: 200) | Duration: 113 ms
+  Response    : {"items":[{"articleId":"3c06fce3-8165-4c17-a3bf-c07b95620ff7","expertUserId":"4e3f8441-79de-44f0-89fe-617bc23bb363","expertName":"Lê Quang Vinh - Chuyên Gia Phòng Tối","title":"Cẩm nang Push Film Ilford HP5 Plus 400 lên ISO 1600 với Kodak D-76","summary":"Hướng dẫn kiểm soát nhiệt độ 20°C, chu kỳ đảo tank Paterson và giữ chi tiết vùng tối theo Zone System.","category":null,"status":"PUBLISHED","publishedAt":"2026-12-18T12:51:31.204342Z","createdAt":"2026-12-18T12:51:28.83494Z","updatedAt":"2026-12-23T08:56:23.78237Z"},{"articleId":"b4b67c50-e7c6-49d9-a5ad-2783296bb7cc","expertUserId":"e1000000... [truncated]
+
+[#150] [PASS] PATCH /admin/content/articles/3c06fce3-8165-4c17-a3bf-c07b95620ff7/status
+  Description : Verify Admin article moderation status update (preserving current status)
+  Timestamp   : 2026-12-23T09:00:45.002Z
+  HTTP Status : 200 (Expected: 200) | Duration: 122 ms
+  Request     : {"status":"PUBLISHED"}
+  Response    : {"articleId":"3c06fce3-8165-4c17-a3bf-c07b95620ff7","expertUserId":"4e3f8441-79de-44f0-89fe-617bc23bb363","expertName":"Lê Quang Vinh - Chuyên Gia Phòng Tối","title":"Cẩm nang Push Film Ilford HP5 Plus 400 lên ISO 1600 với Kodak D-76","summary":"Hướng dẫn kiểm soát nhiệt độ 20°C, chu kỳ đảo tank Paterson và giữ chi tiết vùng tối theo Zone System.","category":null,"status":"PUBLISHED","publishedAt":"2026-12-18T12:51:31.204342Z","createdAt":"2026-12-18T12:51:28.83494Z","updatedAt":"2026-12-23T09:00:45.2189119Z"}
+
+[#151] [PASS] GET /admin/content/community-posts?page=1&pageSize=10
+  Description : List community posts for Admin moderation
+  Timestamp   : 2026-12-23T09:00:45.124Z
+  HTTP Status : 200 (Expected: 200) | Duration: 106 ms
+  Response    : {"items":[{"postId":"fe6589b9-916d-4229-8e57-5b65110611dc","authorUserId":"1f0d181b-db42-4cde-89cd-85c19829221a","authorName":"Cuong Nguyen Manh","authorRole":"PROVIDER","title":"New studio opened!","category":null,"status":"PUBLISHED","commentCount":1,"likeCount":3,"createdAt":"2026-12-10T19:52:03.282793Z","updatedAt":null}],"page":1,"pageSize":10,"totalItems":1,"totalPages":1}
+
+[#152] [PASS] GET /admin/content/reviews?page=1&pageSize=10
+  Description : List space & equipment reviews for Admin moderation
+  Timestamp   : 2026-12-23T09:00:45.230Z
+  HTTP Status : 200 (Expected: 200) | Duration: 147 ms
+  Response    : {"items":[{"reviewId":"e6000000-0000-4000-8000-000000000002","orderId":null,"customerUserId":"e1000000-0000-4000-8000-000000000002","customerName":"Tran Hoang Nam","isExpertReview":true,"targetType":"EQUIPMENT","targetId":"e3000000-0000-4000-8000-000000000001","targetName":"Canon AE-1 Film Camera","rating":4,"comment":"Good build quality and reliable performance for analog photography. Suitable for beginners and experienced photographers.","reply":null,"createdAt":"2026-12-15T16:47:48.248689Z"},{"reviewId":"e6000000-0000-4000-8000-000000000001","orderId":null,"customerUserId":"e1000000-0000-40... [truncated]
+
+[#153] [PASS] DELETE /admin/content/reviews/00000000-0000-0000-0000-000000000001
+  Description : Verify Admin delete review returns 404 for unknown review ID
+  Timestamp   : 2026-12-23T09:00:45.377Z
+  HTTP Status : 404 (Expected: 404) | Duration: 111 ms
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-50411d056b299cb9d009ac3ad1809a83-b647fa0f9b9882c1-00"}
+
+[#154] [PASS] GET /admin/transactions?page=1&pageSize=10
+  Description : List platform payment & refund transactions
+  Timestamp   : 2026-12-23T09:00:45.488Z
+  HTTP Status : 200 (Expected: 200) | Duration: 112 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
+
+[#155] [PASS] GET /admin/transactions/summary
+  Description : Get platform financial transaction volume summary
+  Timestamp   : 2026-12-23T09:00:45.601Z
   HTTP Status : 200 (Expected: 200) | Duration: 131 ms
+  Response    : {"fromDate":null,"toDate":null,"totalCount":0,"successCount":0,"pendingCount":0,"failedCount":0,"totalSuccessfulInflow":0,"totalRefunded":0,"netPaymentVolume":0,"byType":[],"byStatus":[]}
+
+[#156] [PASS] GET /admin/disputes?page=1&pageSize=10
+  Description : List booking & equipment-damage disputes
+  Timestamp   : 2026-12-23T09:00:45.733Z
+  HTTP Status : 200 (Expected: 200) | Duration: 111 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
+
+[#157] [PASS] GET /admin/disputes/00000000-0000-0000-0000-000000000001
+  Description : Verify dispute detail returns 404 for unknown dispute ID
+  Timestamp   : 2026-12-23T09:00:45.845Z
+  HTTP Status : 404 (Expected: 404) | Duration: 108 ms
+  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-068e720383b0aca22f6dffbf6fc3d2d7-8d7950eccf2c426e-00"}
+
+[#158] [PASS] GET /admin/configurations
+  Description : List system & booking configurations
+  Timestamp   : 2026-12-23T09:00:45.953Z
+  HTTP Status : 200 (Expected: 200) | Duration: 105 ms
   Response    : []
 
-[#48] [PASS] POST /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7/availability
-  Description : Create Provider equipment availability slot
-  Timestamp   : 2026-11-25T09:47:59.774Z
-  HTTP Status : 201 (Expected: 200/201) | Duration: 145 ms
-  Request     : {"availableDate":"2026-12-31","startTime":"09:00:00","endTime":"17:00:00","status":"AVAILABLE","price":300000}
-  Response    : {"availabilityId":"98470bcf-16c8-445c-a337-a0d17b6daeba","equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","availableDate":"2026-12-31","startTime":"09:00:00","endTime":"17:00:00","status":"AVAILABLE","price":300000}
+[#159] [PASS] PUT /admin/configurations/darkroom_deposit_hold_minutes_409693
+  Description : Upsert booking deposit hold window configuration
+  Timestamp   : 2026-12-23T09:00:46.058Z
+  HTTP Status : 200 (Expected: 200) | Duration: 110 ms
+  Request     : {"configGroup":"BOOKING","configValue":{"holdMinutes":15,"requireDepositForDarkroom":true},"description":"Minutes a darkroom slot is held awaiting VNPay deposit confirmation"}
+  Response    : {"configKey":"darkroom_deposit_hold_minutes_409693","configGroup":"BOOKING","configValue":{"holdMinutes":15,"requireDepositForDarkroom":true},"description":"Minutes a darkroom slot is held awaiting VNPay deposit confirmation","updatedByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","updatedAt":"2026-12-23T09:00:46.2744935Z"}
 
-[#49] [PASS] PUT /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7/availability/98470bcf-16c8-445c-a337-a0d17b6daeba
-  Description : Update Provider equipment availability slot
-  Timestamp   : 2026-11-25T09:47:59.920Z
-  HTTP Status : 200 (Expected: 200/204) | Duration: 284 ms
-  Request     : {"availableDate":"2026-12-31","startTime":"09:00:00","endTime":"18:00:00","status":"AVAILABLE","price":350000}
-  Response    : {"availabilityId":"98470bcf-16c8-445c-a337-a0d17b6daeba","equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","availableDate":"2026-12-31","startTime":"09:00:00","endTime":"18:00:00","status":"AVAILABLE","price":350000}
+[#160] [PASS] GET /admin/configurations/darkroom_deposit_hold_minutes_409693
+  Description : Get configuration by key
+  Timestamp   : 2026-12-23T09:00:46.168Z
+  HTTP Status : 200 (Expected: 200) | Duration: 97 ms
+  Response    : {"configKey":"darkroom_deposit_hold_minutes_409693","configGroup":"BOOKING","configValue":{"holdMinutes":15,"requireDepositForDarkroom":true},"description":"Minutes a darkroom slot is held awaiting VNPay deposit confirmation","updatedByUserId":"c7305590-17dc-4ffc-8119-3676e2e1304c","updatedAt":"2026-12-23T09:00:46.274493Z"}
 
-[#50] [PASS] DELETE /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7/availability/98470bcf-16c8-445c-a337-a0d17b6daeba
-  Description : Delete Provider equipment availability slot
-  Timestamp   : 2026-11-25T09:48:00.204Z
-  HTTP Status : 204 (Expected: 200/204) | Duration: 228 ms
+[#161] [PASS] DELETE /admin/configurations/darkroom_deposit_hold_minutes_409693
+  Description : Delete temporary configuration key
+  Timestamp   : 2026-12-23T09:00:46.265Z
+  HTTP Status : 204 (Expected: 204) | Duration: 109 ms
   Response    : (empty)
 
-[#51] [PASS] GET /provider/chemicals?page=1&pageSize=20
-  Description : List Provider darkroom chemicals
-  Timestamp   : 2026-11-25T09:48:00.432Z
-  HTTP Status : 200 (Expected: 200) | Duration: 268 ms
-  Response    : {"items":[{"chemicalId":"50000000-0000-0000-0000-000000000001","darkroomId":"30000000-0000-0000-0000-000000000001","name":"Developer","chemicalType":"B&W developer","brand":"Kodak","stockQuantity":5000,"stockUnit":"ml","minimumStock":500,"isLowStock":false,"unitCost":0.08,"expiresOn":"2027-05-19","status":"ACTIVE","statusNote":"Fresh stock; above the minimum level.","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-21T01:36:10.987144Z"},{"chemicalId":"50000000-0000-0000-0000-000000000002","darkroomId":"30000000-0000-0000-0000-000000000002","name":"C-41 Developer","chemicalType":"C... [truncated]
+[#162] [PASS] GET /admin/ai/overview
+  Description : Get Admin AI services overview (Gemini photography assistant & restoration)
+  Timestamp   : 2026-12-23T09:00:46.374Z
+  HTTP Status : 200 (Expected: 200) | Duration: 122 ms
+  Response    : {"geminiApiKeyConfigured":true,"activeGeminiModel":"gemini-3.5-flash","totalChatSessions":0,"totalChatMessages":0,"totalRestorationJobs":0,"pendingRestorationJobs":0,"completedRestorationJobs":0,"failedRestorationJobs":0,"averageRestorationMs":null,"aiConfigurations":[]}
 
-[#52] [PASS] POST /provider/chemicals
-  Description : Create Provider darkroom chemical
-  Timestamp   : 2026-11-25T09:48:00.700Z
-  HTTP Status : 201 (Expected: 201) | Duration: 589 ms
-  Request     : {"darkroomId":"bf20c398-1394-498d-a0d8-c049f78ff632","name":"Temp Ilford ID-11 1795600062243","chemicalType":"DEVELOPER","brand":"Ilford","stockQuantity":4,"stockUnit":"L","minimumStock":1,"unitCost":300000,"expiresOn":"2027-06-30","status":"ACTIVE","statusNote":null}
-  Response    : {"chemicalId":"18efb01f-9452-4b58-94b0-cf01a942bce0","darkroomId":"bf20c398-1394-498d-a0d8-c049f78ff632","name":"Temp Ilford ID-11 1795600062243","chemicalType":"DEVELOPER","brand":"Ilford","stockQuantity":4,"stockUnit":"L","minimumStock":1,"isLowStock":false,"unitCost":300000,"expiresOn":"2027-06-30","status":"ACTIVE","statusNote":null,"createdAt":"2026-11-25T09:48:01.58073Z","updatedAt":null}
+[#163] [PASS] GET /admin/ai/restoration-jobs?page=1&pageSize=10
+  Description : List AI film photo restoration jobs
+  Timestamp   : 2026-12-23T09:00:46.496Z
+  HTTP Status : 200 (Expected: 200) | Duration: 105 ms
+  Response    : {"items":[],"page":1,"pageSize":10,"totalItems":0,"totalPages":0}
 
-[#53] [PASS] GET /provider/chemicals/18efb01f-9452-4b58-94b0-cf01a942bce0
-  Description : Get Provider darkroom chemical detail by ID
-  Timestamp   : 2026-11-25T09:48:01.289Z
-  HTTP Status : 200 (Expected: 200) | Duration: 321 ms
-  Response    : {"chemicalId":"18efb01f-9452-4b58-94b0-cf01a942bce0","darkroomId":"bf20c398-1394-498d-a0d8-c049f78ff632","name":"Temp Ilford ID-11 1795600062243","chemicalType":"DEVELOPER","brand":"Ilford","stockQuantity":4,"stockUnit":"L","minimumStock":1,"isLowStock":false,"unitCost":300000,"expiresOn":"2027-06-30","status":"ACTIVE","statusNote":null,"createdAt":"2026-11-25T09:48:01.58073Z","updatedAt":null}
+[#164] [PASS] GET /admin/reports/overview?fromDate=2026-11-23&toDate=2026-12-23
+  Description : Get Admin system operational & revenue report overview
+  Timestamp   : 2026-12-23T09:00:46.601Z
+  HTTP Status : 200 (Expected: 200) | Duration: 173 ms
+  Response    : {"fromDateUtc":"2026-11-23T00:00:00Z","toDateUtc":"2026-12-24T00:00:00Z","newUsersCount":13,"totalActiveUsers":13,"usersByRole":[{"key":"ADMIN","count":1},{"key":"EXPERT","count":4},{"key":"PHOTOGRAPHER","count":4},{"key":"PROVIDER","count":4}],"totalOrdersInPeriod":0,"ordersByStatus":[],"grossPaymentVolume":0,"refundedVolume":0,"netPaymentVolume":0,"activeStudios":3,"activeDarkrooms":3,"activeEquipmentItems":12,"openDisputesCount":0,"resolvedDisputesInPeriod":0,"openDamageReportsCount":0,"workshopsInPeriod":5,"communityPostsInPeriod":1,"articlesPublishedInPeriod":4,"topProviders":[]}
 
-[#54] [PASS] PUT /provider/chemicals/18efb01f-9452-4b58-94b0-cf01a942bce0
-  Description : Update Provider darkroom chemical
-  Timestamp   : 2026-11-25T09:48:01.611Z
-  HTTP Status : 200 (Expected: 200) | Duration: 430 ms
-  Request     : {"name":"Temp Ilford ID-11 Updated 1795600062243","chemicalType":"DEVELOPER","brand":"Ilford","stockQuantity":5,"stockUnit":"L","minimumStock":1.5,"unitCost":320000,"expiresOn":"2027-06-30","status":"ACTIVE","statusNote":null}
-  Response    : {"chemicalId":"18efb01f-9452-4b58-94b0-cf01a942bce0","darkroomId":"bf20c398-1394-498d-a0d8-c049f78ff632","name":"Temp Ilford ID-11 Updated 1795600062243","chemicalType":"DEVELOPER","brand":"Ilford","stockQuantity":5,"stockUnit":"L","minimumStock":1.5,"isLowStock":false,"unitCost":320000,"expiresOn":"2027-06-30","status":"ACTIVE","statusNote":null,"createdAt":"2026-11-25T09:48:01.58073Z","updatedAt":"2026-11-25T09:48:02.636812Z"}
 
-[#55] [PASS] POST /provider/chemicals/50000000-0000-0000-0000-000000000001/stock-adjustments
-  Description : Adjust chemical stock (+1 PURCHASE movement)
-  Timestamp   : 2026-11-25T09:48:02.041Z
-  HTTP Status : 200 (Expected: 200) | Duration: 1132 ms
-  Request     : {"movementType":"PURCHASE","quantityDelta":1,"unitCost":300000,"supplierOrReference":"PO-VERIFY-1","note":"Added 1 unit in API test"}
-  Response    : {"chemicalId":"50000000-0000-0000-0000-000000000001","darkroomId":"30000000-0000-0000-0000-000000000001","name":"Developer","chemicalType":"B&W developer","brand":"Kodak","stockQuantity":5001,"stockUnit":"ml","minimumStock":500,"isLowStock":false,"unitCost":0.08,"expiresOn":"2027-05-19","status":"ACTIVE","statusNote":"Fresh stock; above the minimum level.","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-25T09:48:03.0111206Z"}
+--------------------------------------------------------------------------------
+SECTION: 13. PHOTOGRAPHER SPACE & ARTICLE CATALOG DISCOVERY
+--------------------------------------------------------------------------------
+[#165] [PASS] POST /auth/login
+  Description : Sign in as registered 35mm Film Photographer to verify catalog discovery
+  Timestamp   : 2026-12-23T09:00:46.774Z
+  HTTP Status : 200 (Expected: 200) | Duration: 777 ms
+  Request     : {"username":"quanghuy_35mm_409693","password":"***"}
+  Response    : {"success":true,"message":"Login successful","token":"eyJhbGciOiJIUzI1NiIsInR5...[REDACTED]","expiresAtUtc":"2026-12-23T13:00:47.5817773Z","user":{"userId":"9a659d51-c038-4bad-8c8b-9b3e388c2b01","fullName":"Quang Huy 35mm Street Photographer","username":"quanghuy_35mm_409693","email":"quang.huy.35mm.409693@saigonfilmlab.vn","role":"PHOTOGRAPHER","status":"ACTIVE","avatarUrl":"","createdAt":"2026-12-23T09:00:14.51452Z"}}
 
-[#56] [PASS] POST /provider/chemicals/50000000-0000-0000-0000-000000000001/stock-adjustments
-  Description : Adjust chemical stock (-1 ADJUSTMENT revert)
-  Timestamp   : 2026-11-25T09:48:03.173Z
-  HTTP Status : 200 (Expected: 200) | Duration: 184 ms
-  Request     : {"movementType":"ADJUSTMENT","quantityDelta":-1,"unitCost":null,"supplierOrReference":"PO-VERIFY-1-REVERT","note":"Reverted 1 unit in API test"}
-  Response    : {"chemicalId":"50000000-0000-0000-0000-000000000001","darkroomId":"30000000-0000-0000-0000-000000000001","name":"Developer","chemicalType":"B&W developer","brand":"Kodak","stockQuantity":5000,"stockUnit":"ml","minimumStock":500,"isLowStock":false,"unitCost":0.08,"expiresOn":"2027-05-19","status":"ACTIVE","statusNote":"Fresh stock; above the minimum level.","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-25T09:48:04.0043506Z"}
+[#166] [PASS] GET /photographer/studios?page=1&pageSize=10
+  Description : Browse analog photography studios catalog as Photographer
+  Timestamp   : 2026-12-23T09:00:47.551Z
+  HTTP Status : 200 (Expected: 200) | Duration: 205 ms
+  Response    : [{"resourceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","resourceType":"STUDIO","name":"Saigon Daylight Cyclorama Studio 409693","description":"North-facing natural daylight studio with freshly coated matte-white infinity cove.","address":"88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 1","floorNumber":3,"hasElevator":true,"capacity":10,"hourlyRate":480000,"minBookingHours":2,"securityDeposit":500000,"cleaningFee":100000,"providerName":"The Analog Studio","details":{"lengthM":9.5,"widthM":6.2,"heightM":3.8,"artisticStyle":"Editorial Port... [truncated]
 
-[#57] [PASS] GET /provider/maintenance?page=1&pageSize=10
-  Description : List Provider maintenance schedules
-  Timestamp   : 2026-11-25T09:48:03.358Z
-  HTTP Status : 200 (Expected: 200) | Duration: 696 ms
-  Response    : {"items":[{"maintenanceId":"87000000-0000-0000-0000-000000000003","studioId":null,"darkroomId":null,"equipmentId":"40000000-0000-0000-0000-000000000001","resourceName":"Canon EOS 5D Mark IV","resourceType":"EQUIPMENT","maintenanceDate":"2026-11-10T20:27:05.179415Z","completedAt":"2026-11-10T22:27:05.179415Z","description":"Camera sensor cleaning","repairNote":"Sensor cleaned and tested.","status":"COMPLETED","cost":100000,"createdAt":"2026-11-20T20:27:05.179415Z"},{"maintenanceId":"87000000-0000-0000-0000-000000000002","studioId":null,"darkroomId":"30000000-0000-0000-0000-000000000001","equipm... [truncated]
-
-[#58] [PASS] POST /provider/maintenance
-  Description : Create Provider maintenance schedule
-  Timestamp   : 2026-11-25T09:48:04.054Z
-  HTTP Status : 201 (Expected: 201) | Duration: 617 ms
-  Request     : {"studioId":null,"darkroomId":null,"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","maintenanceDate":"2026-11-25T09:48:04.054Z","description":"Routine alignment check","repairNote":"Initial inspection","status":"SCHEDULED","cost":100000}
-  Response    : {"maintenanceId":"8f12b64b-73f0-4ba9-8e21-2a7587f0fb83","studioId":null,"darkroomId":null,"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","resourceName":"Temp Enlarger Updated 1795600062243","resourceType":"EQUIPMENT","maintenanceDate":"2026-11-25T09:48:04.054Z","completedAt":null,"description":"Routine alignment check","repairNote":"Initial inspection","status":"SCHEDULED","cost":100000,"createdAt":"2026-11-25T09:48:05.1401666Z"}
-
-[#59] [PASS] GET /provider/maintenance/8f12b64b-73f0-4ba9-8e21-2a7587f0fb83
-  Description : Get Provider maintenance detail by ID
-  Timestamp   : 2026-11-25T09:48:04.671Z
-  HTTP Status : 200 (Expected: 200) | Duration: 165 ms
-  Response    : {"maintenanceId":"8f12b64b-73f0-4ba9-8e21-2a7587f0fb83","studioId":null,"darkroomId":null,"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","resourceName":"Temp Enlarger Updated 1795600062243","resourceType":"EQUIPMENT","maintenanceDate":"2026-11-25T09:48:04.054Z","completedAt":null,"description":"Routine alignment check","repairNote":"Initial inspection","status":"SCHEDULED","cost":100000,"createdAt":"2026-11-25T09:48:05.140166Z"}
-
-[#60] [PASS] PUT /provider/maintenance/8f12b64b-73f0-4ba9-8e21-2a7587f0fb83
-  Description : Update Provider maintenance schedule to COMPLETED
-  Timestamp   : 2026-11-25T09:48:04.836Z
-  HTTP Status : 200 (Expected: 200) | Duration: 548 ms
-  Request     : {"maintenanceDate":"2026-11-25T09:48:04.836Z","completedAt":"2026-11-25T09:48:04.836Z","description":"Routine alignment check completed","repairNote":"Lens stage calibrated","status":"COMPLETED","cost":120000}
-  Response    : {"maintenanceId":"8f12b64b-73f0-4ba9-8e21-2a7587f0fb83","studioId":null,"darkroomId":null,"equipmentId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","resourceName":"Temp Enlarger Updated 1795600062243","resourceType":"EQUIPMENT","maintenanceDate":"2026-11-25T09:48:04.836Z","completedAt":"2026-11-25T09:48:04.836Z","description":"Routine alignment check completed","repairNote":"Lens stage calibrated","status":"COMPLETED","cost":120000,"createdAt":"2026-11-25T09:48:05.140166Z"}
-
-[#61] [PASS] DELETE /provider/maintenance/8f12b64b-73f0-4ba9-8e21-2a7587f0fb83
-  Description : Delete Provider maintenance schedule
-  Timestamp   : 2026-11-25T09:48:05.384Z
-  HTTP Status : 204 (Expected: 204) | Duration: 175 ms
-  Response    : (empty)
-
-[#62] [PASS] GET /provider/services?page=1&pageSize=10
-  Description : List Provider standalone services
-  Timestamp   : 2026-11-25T09:48:05.559Z
-  HTTP Status : 200 (Expected: 200) | Duration: 174 ms
-  Response    : {"items":[{"serviceId":"60000000-0000-0000-0000-000000000001","name":"35mm Film Developing","description":"Standard black-and-white processing.","price":90000,"status":"ACTIVE","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.26243Z"},{"serviceId":"60000000-0000-0000-0000-000000000002","name":"Film Scanning","description":"High-resolution scan delivery for one roll.","price":120000,"status":"ACTIVE","createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.26243Z"},{"serviceId":"60000000-0000-0000-0000-000000000003","name":"Contact Sheet Printing","de... [truncated]
-
-[#63] [PASS] POST /provider/services
-  Description : Create Provider standalone service
-  Timestamp   : 2026-11-25T09:48:05.733Z
-  HTTP Status : 201 (Expected: 201) | Duration: 343 ms
-  Request     : {"name":"Temp B&W Film Push Processing 1795600062243","description":"+1 to +3 stop push processing","price":150000,"status":"ACTIVE"}
-  Response    : {"serviceId":"e155301f-b7b5-4854-98b4-3474a2f5d791","name":"Temp B&W Film Push Processing 1795600062243","description":"+1 to +3 stop push processing","price":150000,"status":"ACTIVE","createdAt":"2026-11-25T09:48:06.5913865Z","updatedAt":null}
-
-[#64] [PASS] GET /provider/services/e155301f-b7b5-4854-98b4-3474a2f5d791
-  Description : Get Provider standalone service detail by ID
-  Timestamp   : 2026-11-25T09:48:06.076Z
-  HTTP Status : 200 (Expected: 200) | Duration: 171 ms
-  Response    : {"serviceId":"e155301f-b7b5-4854-98b4-3474a2f5d791","name":"Temp B&W Film Push Processing 1795600062243","description":"+1 to +3 stop push processing","price":150000,"status":"ACTIVE","createdAt":"2026-11-25T09:48:06.591386Z","updatedAt":null}
-
-[#65] [PASS] PUT /provider/services/e155301f-b7b5-4854-98b4-3474a2f5d791
-  Description : Update Provider standalone service
-  Timestamp   : 2026-11-25T09:48:06.247Z
-  HTTP Status : 200 (Expected: 200) | Duration: 213 ms
-  Request     : {"name":"Temp B&W Film Push Processing Updated 1795600062243","description":"Updated push processing service","price":175000,"status":"ACTIVE"}
-  Response    : {"serviceId":"e155301f-b7b5-4854-98b4-3474a2f5d791","name":"Temp B&W Film Push Processing Updated 1795600062243","description":"Updated push processing service","price":175000,"status":"ACTIVE","createdAt":"2026-11-25T09:48:06.591386Z","updatedAt":"2026-11-25T09:48:07.0959062Z"}
-
-[#66] [PASS] GET /provider/service-packages?page=1&pageSize=10
-  Description : List Provider service packages
-  Timestamp   : 2026-11-25T09:48:06.460Z
-  HTTP Status : 200 (Expected: 200) | Duration: 161 ms
-  Response    : {"items":[{"packageId":"70000000-0000-0000-0000-000000000001","name":"Studio Starter","description":"Three monthly studio sessions.","price":450000,"usesPerMonth":3,"validityMonths":1,"status":"ACTIVE","itemCount":1,"createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.26243Z"},{"packageId":"70000000-0000-0000-0000-000000000002","name":"Darkroom Starter","description":"Three monthly darkroom sessions.","price":360000,"usesPerMonth":3,"validityMonths":1,"status":"ACTIVE","itemCount":1,"createdAt":"2026-11-20T20:27:05.179415Z","updatedAt":"2026-11-20T20:45:43.26243Z"},{"pack... [truncated]
-
-[#67] [PASS] POST /provider/service-packages
-  Description : Create Provider service package
-  Timestamp   : 2026-11-25T09:48:06.621Z
-  HTTP Status : 201 (Expected: 201) | Duration: 278 ms
-  Request     : {"name":"Temp Complete Analog Pass 1795600062243","description":"Temporary package testing package items","price":2500000,"usesPerMonth":4,"validityMonths":1,"status":"ACTIVE"}
-  Response    : {"packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","name":"Temp Complete Analog Pass 1795600062243","description":"Temporary package testing package items","price":2500000,"usesPerMonth":4,"validityMonths":1,"status":"ACTIVE","itemCount":0,"createdAt":"2026-11-25T09:48:07.4627935Z","updatedAt":null}
-
-[#68] [PASS] GET /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f
-  Description : Get Provider service package detail by ID
-  Timestamp   : 2026-11-25T09:48:06.899Z
-  HTTP Status : 200 (Expected: 200) | Duration: 191 ms
-  Response    : {"packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","name":"Temp Complete Analog Pass 1795600062243","description":"Temporary package testing package items","price":2500000,"usesPerMonth":4,"validityMonths":1,"status":"ACTIVE","itemCount":0,"createdAt":"2026-11-25T09:48:07.462793Z","updatedAt":null}
-
-[#69] [PASS] PUT /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f
-  Description : Update Provider service package
-  Timestamp   : 2026-11-25T09:48:07.090Z
+[#167] [PASS] GET /photographer/darkrooms?page=1&pageSize=10
+  Description : Browse wet darkrooms catalog as Photographer
+  Timestamp   : 2026-12-23T09:00:47.756Z
   HTTP Status : 200 (Expected: 200) | Duration: 204 ms
-  Request     : {"name":"Temp Complete Analog Pass Updated 1795600062243","description":"Updated temporary package","price":2600000,"usesPerMonth":5,"validityMonths":2,"status":"ACTIVE"}
-  Response    : {"packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","name":"Temp Complete Analog Pass Updated 1795600062243","description":"Updated temporary package","price":2600000,"usesPerMonth":5,"validityMonths":2,"status":"ACTIVE","itemCount":0,"createdAt":"2026-11-25T09:48:07.462793Z","updatedAt":"2026-11-25T09:48:07.9377303Z"}
+  Response    : []
 
-[#70] [PASS] POST /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items
-  Description : Attach DARKROOM item to Service Package
-  Timestamp   : 2026-11-25T09:48:07.294Z
-  HTTP Status : 201 (Expected: 201) | Duration: 431 ms
-  Request     : {"componentType":"DARKROOM","resourceId":"bf20c398-1394-498d-a0d8-c049f78ff632","quantity":1,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"3 hours darkroom session"}
-  Response    : {"packageItemId":"d2b3776e-d071-43d3-be73-120bfecefa85","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"DARKROOM","resourceId":"bf20c398-1394-498d-a0d8-c049f78ff632","resourceName":"Temp Provider Darkroom Updated 1795600062243","quantity":1,"stepOrder":1,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"3 hours darkroom session"}
+[#168] [PASS] GET /photographer/spaces/search?city=Ho%20Chi%20Minh%20City&page=1&pageSize=10
+  Description : Search & filter creative spaces in Ho Chi Minh City
+  Timestamp   : 2026-12-23T09:00:47.960Z
+  HTTP Status : 200 (Expected: 200) | Duration: 820 ms
+  Response    : {"items":[{"spaceId":"90f94d68-bf38-4c25-b5e0-f38296745927","spaceType":"DARKROOM","name":"Cho Lon Silver Gelatin & C-41 Darkroom 409693","description":"Total light-tight wet darkroom equipped for 35mm, 120, and 4x5 film processing and fiber-base archival silver gelatin printing.","address":"215 Tran Hung Dao, Ward 10, District 5, Ho Chi Minh City","city":"Ho Chi Minh City","district":"District 5","latitude":10.7542,"longitude":106.6634,"floorNumber":2,"hasElevator":false,"capacity":4,"hourlyRate":320000,"minBookingHours":2,"securityDeposit":300000,"cleaningFee":80000,"providerUserId":"1ae254c... [truncated]
 
-[#71] [PASS] POST /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items
-  Description : Attach EQUIPMENT item to Service Package
-  Timestamp   : 2026-11-25T09:48:07.725Z
-  HTTP Status : 201 (Expected: 201) | Duration: 194 ms
-  Request     : {"componentType":"EQUIPMENT","resourceId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","quantity":1,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"Includes enlarger"}
-  Response    : {"packageItemId":"dbb3c224-0ab4-486b-a3cc-abe37c53a7f0","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"EQUIPMENT","resourceId":"6c65db40-c8fa-41e0-855e-76b1ae8371c7","resourceName":"Temp Enlarger Updated 1795600062243","quantity":1,"stepOrder":1,"includedDurationMinutes":180,"includedChemicalQuantity":null,"notes":"Includes enlarger"}
+[#169] [PASS] GET /photographer/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/availability?fromDate=2026-12-24&toDate=2027-01-27
+  Description : Inspect availability slots of Provider's Daylight Cyclorama Studio as Photographer
+  Timestamp   : 2026-12-23T09:00:48.780Z
+  HTTP Status : 200 (Expected: 200) | Duration: 204 ms
+  Response    : [{"availabilityId":"cde10105-4b98-4838-b5e9-66b7d616d9bd","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","availableDate":"2027-01-10","startTime":"13:30:00","endTime":"17:30:00","status":"AVAILABLE","price":1920000}]
 
-[#72] [PASS] POST /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items
-  Description : Attach CHEMICAL item to Service Package
-  Timestamp   : 2026-11-25T09:48:07.919Z
-  HTTP Status : 201 (Expected: 201) | Duration: 169 ms
-  Request     : {"componentType":"CHEMICAL","resourceId":"18efb01f-9452-4b58-94b0-cf01a942bce0","quantity":1,"includedDurationMinutes":null,"includedChemicalQuantity":0.5,"notes":"Includes 0.5L developer"}
-  Response    : {"packageItemId":"8ee6ba48-3746-454f-a1b5-41bd9c540d42","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"CHEMICAL","resourceId":"18efb01f-9452-4b58-94b0-cf01a942bce0","resourceName":"Temp Ilford ID-11 Updated 1795600062243","quantity":1,"stepOrder":1,"includedDurationMinutes":null,"includedChemicalQuantity":0.5,"notes":"Includes 0.5L developer"}
+[#170] [PASS] GET /photographer/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/equipment
+  Description : Inspect assigned equipment on Daylight Cyclorama Studio as Photographer
+  Timestamp   : 2026-12-23T09:00:48.984Z
+  HTTP Status : 200 (Expected: 200) | Duration: 512 ms
+  Response    : {"items":[{"equipmentId":"7c421eae-b9ef-4cb0-881a-7074ea7a18bd","equipmentUnitId":"ea717e90-a5f2-4f25-8517-7b2df8b923dc","spaceId":"733b7f75-9ab7-449e-b15b-ce56ad56d1d3","spaceType":"STUDIO","equipmentAvailabilityId":null,"equipmentType":"STUDIO","name":"Hasselblad 500C/M Editorial Kit 409693","category":"Camera","variant":"80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X","description":"Complete medium-format portrait kit including two A12 backs, lens hood, and incident light meter.","specificationsJson":"{\"Mount\": \"Hasselblad V\", \"Format\": \"120 Roll Film (6x6 cm)\", \"Accessories\... [truncated]
 
-[#73] [PASS] POST /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items
-  Description : Attach SERVICE item to Service Package
-  Timestamp   : 2026-11-25T09:48:08.089Z
-  HTTP Status : 201 (Expected: 201) | Duration: 196 ms
-  Request     : {"componentType":"SERVICE","resourceId":"e155301f-b7b5-4854-98b4-3474a2f5d791","quantity":1,"includedDurationMinutes":null,"includedChemicalQuantity":null,"notes":"Includes push processing service"}
-  Response    : {"packageItemId":"42e48c1f-ea39-4869-9864-99cc12d2206a","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"SERVICE","resourceId":"e155301f-b7b5-4854-98b4-3474a2f5d791","resourceName":"Temp B&W Film Push Processing Updated 1795600062243","quantity":1,"stepOrder":1,"includedDurationMinutes":null,"includedChemicalQuantity":null,"notes":"Includes push processing service"}
+[#171] [PASS] GET /photographer/darkrooms/90f94d68-bf38-4c25-b5e0-f38296745927/chemicals
+  Description : Inspect assigned chemicals on Silver Gelatin Darkroom as Photographer
+  Timestamp   : 2026-12-23T09:00:49.496Z
+  HTTP Status : 200 (Expected: 200) | Duration: 271 ms
+  Response    : []
 
-[#74] [PASS] GET /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items
-  Description : List attached items of Service Package
-  Timestamp   : 2026-11-25T09:48:08.285Z
-  HTTP Status : 200 (Expected: 200) | Duration: 161 ms
-  Response    : [{"packageItemId":"8ee6ba48-3746-454f-a1b5-41bd9c540d42","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"CHEMICAL","resourceId":"18efb01f-9452-4b58-94b0-cf01a942bce0","resourceName":"Temp Ilford ID-11 Updated 1795600062243","quantity":1,"stepOrder":1,"includedDurationMinutes":null,"includedChemicalQuantity":0.5,"notes":"Includes 0.5L developer"},{"packageItemId":"d2b3776e-d071-43d3-be73-120bfecefa85","packageId":"2b56363c-4bea-4262-8d19-1d572fe1638f","componentType":"DARKROOM","resourceId":"bf20c398-1394-498d-a0d8-c049f78ff632","resourceName":"Temp Provider Darkroom Updated... [truncated]
+[#172] [PASS] GET /articles?page=1&pageSize=10
+  Description : Browse published expert film photography articles
+  Timestamp   : 2026-12-23T09:00:49.767Z
+  HTTP Status : 200 (Expected: 200) | Duration: 139 ms
+  Response    : {"items":[{"articleId":"3c06fce3-8165-4c17-a3bf-c07b95620ff7","expertUserId":"4e3f8441-79de-44f0-89fe-617bc23bb363","expertName":"Lê Quang Vinh - Chuyên Gia Phòng Tối","expertAvatarUrl":"https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net/uploads/avatars/4e3f8441-79de-44f0-89fe-617bc23bb363/686332b71c0a431189284685fdaac33e.png","expertExpertise":"Đo sáng Zone System, Tráng film Đen Trắng (D-76/HC-110), Tráng màu C-41 & Rọi ảnh Silver Gelatin","title":"Cẩm nang Push Film Ilford HP5 Plus 400 lên ISO 1600 với Kodak D-76","summary":"Hướng dẫn kiểm soát nhiệt độ 20°C, chu kỳ đảo... [truncated]
 
-[#75] [PASS] DELETE /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items/d2b3776e-d071-43d3-be73-120bfecefa85
-  Description : Remove package item #1 (DARKROOM) from Service Package
-  Timestamp   : 2026-11-25T09:48:08.447Z
-  HTTP Status : 204 (Expected: 204) | Duration: 257 ms
+[#173] [PASS] GET /photographer/workshops?page=1&pageSize=10
+  Description : Browse upcoming analog photography & darkroom workshops
+  Timestamp   : 2026-12-23T09:00:49.906Z
+  HTTP Status : 200 (Expected: 200) | Duration: 410 ms
+  Response    : {"items":[{"workshopId":"e5000000-0000-4000-8000-000000000001","expertUserId":"e1000000-0000-4000-8000-000000000001","expertName":"Nguyen Minh Anh Updated","expertAvatarUrl":"","title":"Film Photography for Beginners","description":"A practical workshop introducing analog photography, camera settings and film exposure.","category":"EDUCATION","coverImageUrl":"","price":200000,"spaceId":null,"spaceName":null,"spaceType":null,"startsAt":"2026-12-29T16:47:48.248689+00:00","endsAt":"2026-12-29T19:47:48.248689+00:00","location":"Ho Chi Minh City","capacity":20,"registeredCount":0,"remainingSpots":2... [truncated]
+
+
+--------------------------------------------------------------------------------
+SECTION: 14. TEARDOWN & ZERO-LEFTOVER DATABASE CLEANUP
+--------------------------------------------------------------------------------
+[#174] [PASS] DELETE /admin/users/9a659d51-c038-4bad-8c8b-9b3e388c2b01
+  Description : Delete registered PHOTOGRAPHER test account (quanghuy_35mm_409693)
+  Timestamp   : 2026-12-23T09:00:50.316Z
+  HTTP Status : 204 (Expected: 200/204) | Duration: 397 ms
   Response    : (empty)
 
-[#76] [PASS] DELETE /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items/dbb3c224-0ab4-486b-a3cc-abe37c53a7f0
-  Description : Remove package item #2 (EQUIPMENT) from Service Package
-  Timestamp   : 2026-11-25T09:48:08.705Z
-  HTTP Status : 204 (Expected: 204) | Duration: 130 ms
-  Response    : (empty)
-
-[#77] [PASS] DELETE /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items/8ee6ba48-3746-454f-a1b5-41bd9c540d42
-  Description : Remove package item #3 (CHEMICAL) from Service Package
-  Timestamp   : 2026-11-25T09:48:08.835Z
-  HTTP Status : 204 (Expected: 204) | Duration: 156 ms
-  Response    : (empty)
-
-[#78] [PASS] DELETE /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f/items/42e48c1f-ea39-4869-9864-99cc12d2206a
-  Description : Remove package item #4 (SERVICE) from Service Package
-  Timestamp   : 2026-11-25T09:48:08.991Z
-  HTTP Status : 204 (Expected: 204) | Duration: 171 ms
-  Response    : (empty)
-
-[#79] [PASS] DELETE /provider/service-packages/2b56363c-4bea-4262-8d19-1d572fe1638f
-  Description : Delete Provider service package
-  Timestamp   : 2026-11-25T09:48:09.162Z
-  HTTP Status : 204 (Expected: 204) | Duration: 367 ms
-  Response    : (empty)
-
-[#80] [PASS] DELETE /provider/services/e155301f-b7b5-4854-98b4-3474a2f5d791
-  Description : Delete Provider standalone service
-  Timestamp   : 2026-11-25T09:48:09.529Z
+[#175] [PASS] DELETE /provider/service-packages/bba69342-3f38-4c0e-864d-9a5948000041
+  Description : Delete temporary Analog Shoot-to-Print Service Package
+  Timestamp   : 2026-12-23T09:00:50.713Z
   HTTP Status : 204 (Expected: 204) | Duration: 217 ms
   Response    : (empty)
 
-[#81] [PASS] DELETE /provider/chemicals/18efb01f-9452-4b58-94b0-cf01a942bce0
-  Description : Delete Provider darkroom chemical
-  Timestamp   : 2026-11-25T09:48:09.746Z
-  HTTP Status : 204 (Expected: 204) | Duration: 265 ms
+[#176] [PASS] DELETE /provider/services/fa6a18ef-4f33-40fa-a933-e17c9138c8a4
+  Description : Delete temporary Noritsu HS-1800 Film Scanning service
+  Timestamp   : 2026-12-23T09:00:50.930Z
+  HTTP Status : 204 (Expected: 204) | Duration: 204 ms
   Response    : (empty)
 
-[#82] [PASS] DELETE /provider/equipment/6c65db40-c8fa-41e0-855e-76b1ae8371c7
-  Description : Delete Provider equipment
-  Timestamp   : 2026-11-25T09:48:10.012Z
-  HTTP Status : 204 (Expected: 204) | Duration: 278 ms
+[#177] [PASS] DELETE /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb/darkrooms/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Unassign Kodak Photo-Flo 200 from Silver Gelatin Darkroom before deletion
+  Timestamp   : 2026-12-23T09:00:51.134Z
+  HTTP Status : 204 (Expected: 204) | Duration: 214 ms
   Response    : (empty)
 
-[#83] [PASS] DELETE /provider/spaces/bf20c398-1394-498d-a0d8-c049f78ff632
-  Description : Delete Provider Darkroom space
-  Timestamp   : 2026-11-25T09:48:10.290Z
-  HTTP Status : 204 (Expected: 204) | Duration: 405 ms
+[#178] [PASS] DELETE /provider/chemicals/5fc7eea4-07f5-4f62-bb53-272ca3e444cb
+  Description : Delete temporary Kodak Photo-Flo 200 chemical
+  Timestamp   : 2026-12-23T09:00:51.349Z
+  HTTP Status : 204 (Expected: 204) | Duration: 201 ms
   Response    : (empty)
 
-[#84] [PASS] GET /provider/bookings?page=1&pageSize=10
-  Description : List Provider bookings
-  Timestamp   : 2026-11-25T09:48:10.695Z
-  HTTP Status : 200 (Expected: 200) | Duration: 175 ms
-  Response    : {"items":[{"bookingId":"80000000-0000-0000-0000-000000000001","photographerId":"10000000-0000-0000-0000-000000000003","providerId":"10000000-0000-0000-0000-000000000002","spaceId":"20000000-0000-0000-0000-000000000001","packageId":"70000000-0000-0000-0000-000000000001","bookingDate":"2026-11-18","startTime":"09:00:00","endTime":"10:00:00","totalAmount":100000,"depositAmount":30000,"depositDueAt":"2026-11-17T20:27:05.179415Z","depositStatus":"SUCCESS","status":"COMPLETED","qrCode":"96000000000000000000000000000101","photographerName":"Nguyen Minh Anh","providerName":"Analog House Studio","space... [truncated]
+[#179] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd/units/ea717e90-a5f2-4f25-8517-7b2df8b923dc/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Unassign Hasselblad 500C/M unit from Daylight Studio before deletion
+  Timestamp   : 2026-12-23T09:00:51.550Z
+  HTTP Status : 204 (Expected: 204) | Duration: 139 ms
+  Response    : (empty)
 
-[#85] [PASS] GET /provider/bookings/80000000-0000-0000-0000-000000000001
-  Description : Get Provider booking detail by ID
-  Timestamp   : 2026-11-25T09:48:10.870Z
-  HTTP Status : 200 (Expected: 200) | Duration: 163 ms
-  Response    : {"bookingId":"80000000-0000-0000-0000-000000000001","photographerId":"10000000-0000-0000-0000-000000000003","providerId":"10000000-0000-0000-0000-000000000002","spaceId":"20000000-0000-0000-0000-000000000001","packageId":"70000000-0000-0000-0000-000000000001","bookingDate":"2026-11-18","startTime":"09:00:00","endTime":"10:00:00","totalAmount":100000,"depositAmount":30000,"depositDueAt":"2026-11-17T20:27:05.179415Z","depositStatus":"SUCCESS","status":"COMPLETED","qrCode":"96000000000000000000000000000101","photographerName":"Nguyen Minh Anh","providerName":"Analog House Studio","spaceName":"Stu... [truncated]
+[#180] [PASS] DELETE /provider/equipment/7c421eae-b9ef-4cb0-881a-7074ea7a18bd
+  Description : Delete temporary Hasselblad 500C/M equipment
+  Timestamp   : 2026-12-23T09:00:51.689Z
+  HTTP Status : 204 (Expected: 204) | Duration: 224 ms
+  Response    : (empty)
 
-[#86] [PASS] GET /provider/bookings/80000000-0000-0000-0000-000000000001/allocations
-  Description : List resource allocations for Provider booking
-  Timestamp   : 2026-11-25T09:48:11.033Z
-  HTTP Status : 200 (Expected: 200) | Duration: 162 ms
-  Response    : [{"scheduleId":"82000000-0000-0000-0000-000000000001","availabilityId":"74000000-0000-0000-0000-000000000001","resourceType":"STUDIO","resourceId":"20000000-0000-0000-0000-000000000001","resourceName":"Studio Daylight","startAt":"2026-11-18T09:00:00Z","endAt":"2026-11-18T10:00:00Z","quantity":1,"status":"COMPLETED"}]
+[#181] [PASS] DELETE /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3/availability/cde10105-4b98-4838-b5e9-66b7d616d9bd
+  Description : Delete temporary studio availability slot before removing studio
+  Timestamp   : 2026-12-23T09:00:51.913Z
+  HTTP Status : 204 (Expected: 204) | Duration: 152 ms
+  Response    : (empty)
 
-[#87] [PASS] PATCH /provider/bookings/11111111-1111-1111-1111-111111111111/allocations/11111111-1111-1111-1111-111111111111
-  Description : Verify Provider booking schedule reallocation endpoint contract
-  Timestamp   : 2026-11-25T09:48:11.195Z
-  HTTP Status : 404 (Expected: 404) | Duration: 245 ms
-  Request     : {"availabilityId":"11111111-1111-1111-1111-111111111111"}
-  Response    : {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-d3347052f14e9b158bd0316b8630add7-b90c75925cb1ecf7-00"}
+[#182] [PASS] DELETE /provider/spaces/90f94d68-bf38-4c25-b5e0-f38296745927
+  Description : Delete temporary Cho Lon Silver Gelatin & C-41 Darkroom
+  Timestamp   : 2026-12-23T09:00:52.066Z
+  HTTP Status : 204 (Expected: 204) | Duration: 233 ms
+  Response    : (empty)
+
+[#183] [PASS] DELETE /provider/spaces/733b7f75-9ab7-449e-b15b-ce56ad56d1d3
+  Description : Delete temporary Saigon Daylight Cyclorama Studio
+  Timestamp   : 2026-12-23T09:00:52.299Z
+  HTTP Status : 204 (Expected: 204) | Duration: 236 ms
+  Response    : (empty)

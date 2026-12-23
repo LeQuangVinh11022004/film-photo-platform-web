@@ -162,14 +162,14 @@ POST {{baseUrl}}/auth/register/provider
 Content-Type: application/json
 
 {
-  "fullName": "API Test Provider",
-  "username": "api-test-provider",
-  "email": "replace-with-a-new-email@example.com",
+  "fullName": "Hoang Nam Film Lab Owner",
+  "username": "cholon_analog_lab",
+  "email": "cholon.lab@saigonfilmlab.vn",
   "password": "replace-with-a-valid-password",
-  "businessName": "API Test Studio",
-  "description": "Temporary account for API testing",
-  "address": "Replace with a valid address",
-  "phone": "0900000000"
+  "businessName": "Cho Lon Silver Halide Lab",
+  "description": "Wet B&W/C-41 darkroom, silver gelatin printing, and medium-format camera studio.",
+  "address": "215 Tran Hung Dao, District 5, Ho Chi Minh City",
+  "phone": "0908351200"
 }
 
 ### Register photographer (creates an account)
@@ -177,9 +177,9 @@ POST {{baseUrl}}/auth/register/photographer
 Content-Type: application/json
 
 {
-  "fullName": "API Test Photographer",
-  "username": "api-test-photographer",
-  "email": "replace-with-a-new-photographer-email@example.com",
+  "fullName": "Minh Khoa 35mm Film Photographer",
+  "username": "minhkhoa_35mm",
+  "email": "minhkhoa.film@saigonfilmlab.vn",
   "password": "replace-with-a-valid-password"
 }
 
@@ -201,7 +201,7 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "staffNote": "API test"
+  "staffNote": "Photographer did not arrive within 30-minute studio grace window"
 }
 
 ### Admin providers list
@@ -218,14 +218,14 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "fullName": "API Test Provider",
-  "username": "api-test-admin-provider",
-  "email": "replace-with-a-new-email@example.com",
+  "fullName": "Bao Long Hanoi Film Lab",
+  "username": "hanoi_silver_lab",
+  "email": "hanoi.silver@saigonfilmlab.vn",
   "password": "replace-with-a-valid-password",
-  "businessName": "API Test Studio",
-  "description": "Temporary provider for API testing",
-  "address": "Replace with a valid address",
-  "phone": "0900000000"
+  "businessName": "Hanoi Old Quarter Silver Lab",
+  "description": "Traditional B&W hand-developing darkroom and daylight portrait studio.",
+  "address": "18 Hang Da, Hoan Kiem District, Hanoi",
+  "phone": "0912456789"
 }
 
 ### Update admin provider
@@ -234,10 +234,10 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "businessName": "API Test Studio Updated",
-  "description": "Updated by API test",
-  "address": "Replace with a valid address",
-  "phone": "0900000000"
+  "businessName": "Hanoi Old Quarter Silver & ECN-2 Lab",
+  "description": "Expanded B&W, C-41, and ECN-2 motion-picture film processing lab.",
+  "address": "18 Hang Da, Hoan Kiem District, Hanoi",
+  "phone": "0912456799"
 }
 
 ### Delete admin provider (permanent)
@@ -267,9 +267,9 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "fullName": "API Test User",
-  "username": "api-test-user",
-  "email": "replace-with-a-new-email@example.com",
+  "fullName": "Lan Anh Medium Format Photographer",
+  "username": "lananh_120film",
+  "email": "lananh.120film@saigonfilmlab.vn",
   "password": "replace-with-a-valid-password",
   "role": "PHOTOGRAPHER",
   "status": "ACTIVE"
@@ -281,10 +281,10 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "fullName": "API Test User Updated",
+  "fullName": "Lan Anh Vintage Camera Expert",
   "username": "{{adminUserUsername}}",
   "email": "{{testEmail}}",
-  "role": "PHOTOGRAPHER",
+  "role": "EXPERT",
   "status": "ACTIVE"
 }
 
@@ -325,11 +325,12 @@ Content-Type: application/json
 
 {
   "providerId": "{{providerId}}",
-  "name": "API Test Space",
+  "name": "Saigon Daylight Cyclorama Studio",
   "type": "STUDIO",
-  "description": "Temporary space for API testing",
-  "address": "Replace with a valid address",
-  "capacity": 4,
+  "description": "North-facing natural daylight studio for 35mm and 120 medium-format portrait shoots.",
+  "address": "88 Dong Khoi, District 1, Ho Chi Minh City",
+  "capacity": 6,
+  "hourlyRate": 450000,
   "status": "ACTIVE"
 }
 
@@ -340,11 +341,12 @@ Content-Type: application/json
 
 {
   "providerId": "{{providerId}}",
-  "name": "API Test Space Updated",
+  "name": "Saigon Daylight Cyclorama Studio A",
   "type": "STUDIO",
-  "description": "Updated by API test",
-  "address": "Replace with a valid address",
-  "capacity": 4,
+  "description": "Updated daylight studio with blackout curtains and Savage paper backdrops.",
+  "address": "88 Dong Khoi, District 1, Ho Chi Minh City",
+  "capacity": 8,
+  "hourlyRate": 480000,
   "status": "ACTIVE"
 }
 
@@ -362,10 +364,10 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "businessName": "API Test Studio",
-  "businessDescription": "Updated by API test",
-  "businessAddress": "Replace with a valid address",
-  "businessPhone": "0900000000"
+  "businessName": "Saigon Silver Halide Studio & Darkroom",
+  "businessDescription": "Analog portrait studio, B&W/C-41 darkroom, and medium-format camera rental lab.",
+  "businessAddress": "42 Nguyen Hue, Ben Nghe Ward, District 1, Ho Chi Minh City",
+  "businessPhone": "0909351200"
 }
 
 ### List provider spaces
@@ -382,11 +384,12 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Space",
+  "name": "District 1 Daylight Portrait Studio",
   "type": "STUDIO",
-  "description": "Temporary space for API testing",
-  "address": "Replace with a valid address",
-  "capacity": 4,
+  "description": "Natural window-light studio equipped with film changing tent and C-stands.",
+  "address": "88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City",
+  "capacity": 6,
+  "hourlyRate": 450000,
   "details": null
 }
 
@@ -396,11 +399,12 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Space Updated",
+  "name": "District 1 Daylight & Strobe Portrait Studio",
   "type": "STUDIO",
-  "description": "Updated by API test",
-  "address": "Replace with a valid address",
-  "capacity": 4,
+  "description": "Updated portrait studio with 32A strobe power and matte-white infinity cove.",
+  "address": "88 Dong Khoi, Ben Nghe Ward, District 1, Ho Chi Minh City",
+  "capacity": 8,
+  "hourlyRate": 480000,
   "status": "ACTIVE",
   "details": null
 }
@@ -483,13 +487,13 @@ Content-Type: application/json
 
 {
   "equipmentType": "STUDIO",
-  "name": "API Test Camera",
-  "category": "Film Camera",
-  "serialNumber": "SN-TEST-001",
-  "variant": "35mm SLR",
-  "description": "Temporary equipment for API testing",
-  "specificationsJson": null,
-  "rentalPrice": 250000
+  "name": "Hasselblad 500C/M Medium Format Kit",
+  "category": "Camera",
+  "serialNumber": "HB500CM-SG-001",
+  "variant": "Carl Zeiss Planar 80mm f/2.8 T* + A12 Back",
+  "description": "Mechanical 6x6 120 medium-format SLR camera with waist-level finder.",
+  "specificationsJson": "{\"Mount\":\"Hasselblad V\",\"Format\":\"120 (6x6)\"}",
+  "rentalPrice": 350000
 }
 
 ### List provider equipment space assignments
@@ -521,16 +525,16 @@ Content-Type: application/json
 
 {
   "equipmentType": "STUDIO",
-  "name": "API Test Camera Updated",
-  "category": "Film Camera",
-  "serialNumber": "SN-TEST-001",
-  "variant": "35mm SLR",
-  "description": "Updated by API test",
-  "specificationsJson": null,
-  "rentalPrice": 300000,
+  "name": "Hasselblad 500C/M Editorial Portrait Kit",
+  "category": "Camera",
+  "serialNumber": "HB500CM-SG-001",
+  "variant": "80mm f/2.8 Planar T* + 2x A12 Backs + Sekonic L-308X",
+  "description": "CLA-verified 6x6 medium-format camera kit with dual film backs.",
+  "specificationsJson": "{\"Mount\":\"Hasselblad V\",\"Format\":\"120 (6x6)\"}",
+  "rentalPrice": 380000,
   "status": "ACTIVE",
   "conditionStatus": "GOOD",
-  "statusNote": null
+  "statusNote": "Shutter speeds verified on optical tester"
 }
 
 ### Delete provider equipment (permanent)
@@ -617,9 +621,9 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Developer",
+  "name": "Ilford ID-11 Fine-Grain B&W Developer",
   "chemicalType": "DEVELOPER",
-  "brand": "Ilford",
+  "brand": "Ilford Photo",
   "stockQuantity": 5,
   "stockUnit": "L",
   "minimumStock": 1,
@@ -627,7 +631,7 @@ Content-Type: application/json
   "unitSellingPrice": 400000,
   "expiresOn": "2027-06-30",
   "status": "ACTIVE",
-  "statusNote": null
+  "statusNote": "Stock solution stored in amber glass bottles"
 }
 
 ### List provider chemical darkroom assignments
@@ -657,9 +661,9 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Developer Updated",
+  "name": "Ilford ID-11 B&W Film Developer (1+1 Working Stock)",
   "chemicalType": "DEVELOPER",
-  "brand": "Ilford",
+  "brand": "Ilford Photo",
   "stockQuantity": 5,
   "stockUnit": "L",
   "minimumStock": 2,
@@ -667,7 +671,7 @@ Content-Type: application/json
   "unitSellingPrice": 420000,
   "expiresOn": "2027-06-30",
   "status": "ACTIVE",
-  "statusNote": null
+  "statusNote": "Recommended 1+1 single-shot for Ilford HP5+ and FP4+"
 }
 
 ### Adjust provider chemical stock
@@ -679,8 +683,8 @@ Content-Type: application/json
   "movementType": "PURCHASE",
   "quantityDelta": 2,
   "unitCost": 380000,
-  "supplierOrReference": "PO-TEST-01",
-  "note": "Restocked by API test"
+  "supplierOrReference": "SAIGON-FILM-SUPPLY-2026",
+  "note": "Restocked fresh 5L Ilford ID-11 powder kits"
 }
 
 ### Delete provider chemical (permanent)
@@ -717,9 +721,9 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Darkroom Pass",
-  "description": "Temporary service package for API testing",
-  "price": 1200000,
+  "name": "Monthly B&W Darkroom & Contact Print Pass",
+  "description": "4 wet-darkroom sessions per month including enlarger station and drying cabinet.",
+  "price": 1600000,
   "usesPerMonth": 4,
   "validityMonths": 1,
   "status": "ACTIVE"
@@ -731,9 +735,9 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Darkroom Pass Updated",
-  "description": "Updated by API test",
-  "price": 1500000,
+  "name": "Quarterly Silver Gelatin Master Print Pass",
+  "description": "6 darkroom & studio sessions per month including 120 film scan.",
+  "price": 2400000,
   "usesPerMonth": 6,
   "validityMonths": 3,
   "status": "ACTIVE"
@@ -784,14 +788,13 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "studioId": null,
-  "darkroomId": null,
-  "equipmentId": "{{equipmentId}}",
+  "spaceId": null,
+  "equipmentUnitId": "{{equipmentUnitId}}",
   "maintenanceDate": "2026-12-01T10:00:00Z",
-  "description": "Routine sensor cleaning and calibration",
+  "description": "Annual Synchro-Compur leaf-shutter speed calibration & A12 light-seal replacement",
   "repairNote": null,
   "status": "SCHEDULED",
-  "cost": 150000
+  "cost": 450000
 }
 
 ### Update provider maintenance log
@@ -802,10 +805,10 @@ Content-Type: application/json
 {
   "maintenanceDate": "2026-12-01T10:00:00Z",
   "completedAt": "2026-12-01T12:00:00Z",
-  "description": "Routine sensor cleaning and calibration completed",
-  "repairNote": "All shutter speeds verified",
+  "description": "Annual Synchro-Compur leaf-shutter speed calibration & A12 light-seal replacement",
+  "repairNote": "All shutter speeds verified within +/- 3% on optical shutter tester",
   "status": "COMPLETED",
-  "cost": 150000
+  "cost": 480000
 }
 
 ### Delete provider maintenance log
@@ -826,8 +829,8 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Film Developing & High-Res Scan",
-  "description": "C-41 / B&W development and 35mm high-res scan",
+  "name": "Noritsu HS-1800 16-bit TIFF Film Developing & Scan",
+  "description": "C-41 / B&W roll development and 16-bit archival TIFF scan for 35mm & 120 film",
   "price": 180000,
   "status": "ACTIVE"
 }
@@ -838,9 +841,9 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "API Test Film Developing & High-Res Scan Updated",
-  "description": "Updated standalone service description",
-  "price": 200000,
+  "name": "Noritsu HS-1800 Master TIFF Scan + Contact Sheet",
+  "description": "C-41 / B&W development, 16-bit TIFF scan, and 8x10 contact sheet print",
+  "price": 240000,
   "status": "ACTIVE"
 }
 
