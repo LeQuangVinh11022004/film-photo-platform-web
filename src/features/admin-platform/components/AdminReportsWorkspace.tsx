@@ -3,35 +3,28 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
-import { AdminPagination } from "@/shared/components/AdminPagination";
 import { Button, ModalActions } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
-import type { PagedResponse } from "@/types";
 import {
 	deleteAdminConfiguration,
-	getAdminAiOverview,
 	getAdminSystemReport,
 	listAdminConfigurations,
-	listAdminRestorationJobs,
 	upsertAdminConfiguration,
 } from "@/features/admin-platform/api";
 import type {
-	AdminAiOverview,
 	AdminConfigGroup,
 	AdminConfiguration,
-	AdminPhotoRestorationJob,
 	AdminSystemReport,
 } from "@/features/admin-platform/types";
 
-type Tab = "report" | "ai" | "config";
-const pageSize = 10;
+type Tab = "report" | "config";
 const fieldClass =
 	"h-10 w-full rounded-md border border-[#d8d8d1] bg-white px-3 text-sm text-[#343630] outline-none focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15";
 
-const CONFIG_GROUPS: AdminConfigGroup[] = ["GENERAL", "BOOKING", "PAYMENT", "AI", "NOTIFICATION"];
+const CONFIG_GROUPS: AdminConfigGroup[] = ["GENERAL", "BOOKING", "PAYMENT", "NOTIFICATION"];
 
 function errorMessage(error: unknown) {
 	if (axios.isAxiosError(error)) {
@@ -45,12 +38,12 @@ function money(amount: number) {
 	return `${new Intl.NumberFormat("vi-VN").format(Math.round(amount))} VND`;
 }
 
-export type AdminReportsMode = "all" | "report" | "ai";
+export type AdminReportsMode = "all" | "report";
 
-export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMode }) {
+export function AdminReportsWorkspace({ mode = "report" }: { mode?: AdminReportsMode }) {
 	const { messages } = useAdminLanguage();
 	const rev = useApiRevalidationVersion();
-	const [tab, setTab] = useState<Tab>(mode === "ai" ? "ai" : "report");
+	const [tab, setTab] = useState<Tab>("report");
 	const [error, setError] = useState("");
 
 	// Report state
@@ -60,16 +53,8 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 	const [reportLoading, setReportLoading] = useState(true);
 	const [report, setReport] = useState<AdminSystemReport | null>(null);
 
-	// AI state
-	const [aiLoading, setAiLoading] = useState(false);
-	const [aiOverview, setAiOverview] = useState<AdminAiOverview | null>(null);
-	const [jobStatus, setJobStatus] = useState("");
-	const [jobType, setJobType] = useState("");
-	const [jobPage, setJobPage] = useState(1);
-	const [jobs, setJobs] = useState<PagedResponse<AdminPhotoRestorationJob> | null>(null);
-
 	// Config state
-	const [configGroupFilter, setConfigGroupFilter] = useState(mode === "ai" ? "AI" : "");
+	const [configGroupFilter, setConfigGroupFilter] = useState("");
 	const [configLoading, setConfigLoading] = useState(false);
 	const [configs, setConfigs] = useState<AdminConfiguration[]>([]);
 	const [configModal, setConfigModal] = useState<"create" | "edit" | null>(null);
@@ -103,36 +88,6 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 			cancelled = true;
 		};
 	}, [tab, appliedRange, rev]);
-
-	useEffect(() => {
-		if (tab !== "ai") return;
-		let cancelled = false;
-		Promise.all([
-			getAdminAiOverview(),
-			listAdminRestorationJobs({
-				status: jobStatus || undefined,
-				enhancementType: jobType.trim() || undefined,
-				page: jobPage,
-				pageSize,
-			}),
-		])
-			.then(([ov, jb]) => {
-				if (!cancelled) {
-					setAiOverview(ov);
-					setJobs(jb);
-					setError("");
-				}
-			})
-			.catch((e) => {
-				if (!cancelled) setError(errorMessage(e));
-			})
-			.finally(() => {
-				if (!cancelled) setAiLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [tab, jobStatus, jobType, jobPage, rev]);
 
 	useEffect(() => {
 		if (tab !== "config") return;
@@ -265,8 +220,8 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 			<div className="flex flex-wrap items-start justify-between gap-4">
 				<PageHeader
 					eyebrow={messages.common.adminWorkspace}
-					title={mode === "ai" ? messages.nav.aiManagement : mode === "report" ? messages.nav.reports : "Reports, AI & System Config"}
-					description={mode === "ai" ? "Monitor Gemini AI chat & photo restoration jobs and manage AI configurations." : "Monitor system-wide reports and platform configurations."}
+					title={mode === "report" ? messages.nav.reports : "Reports & System Config"}
+					description="Monitor system-wide reports and platform configurations."
 				/>
 				{tab === "config" && (
 					<button
@@ -283,9 +238,8 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 			<div className="mt-5 flex flex-wrap gap-2 border-b border-[#e5e5df] pb-3">
 				{(
 					[
-						...(mode !== "ai" ? ([["report", "System Report"]] as const) : []),
-						...(mode !== "report" ? ([["ai", "AI Services"]] as const) : []),
-						["config", mode === "ai" ? "AI & System Config" : "System Configurations"],
+						["report", "System Report"],
+						["config", "System Configurations"],
 					] as const
 				).map(([key, label]) => (
 					<button
@@ -419,112 +373,6 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 				</div>
 			)}
 
-			{tab === "ai" && (
-				<div className="mt-5 space-y-5">
-					{aiOverview && (
-						<section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-							{[
-								["Gemini Status", aiOverview.geminiApiKeyConfigured ? "Configured" : "Not configured", aiOverview.activeGeminiModel],
-								["Chat Sessions", String(aiOverview.totalChatSessions), `${aiOverview.totalChatMessages} messages`],
-								["Restoration Jobs", String(aiOverview.totalRestorationJobs), `${aiOverview.completedRestorationJobs} completed`],
-								[
-									"Avg Processing",
-									aiOverview.averageRestorationMs != null ? `${Math.round(aiOverview.averageRestorationMs)} ms` : "—",
-									`${aiOverview.pendingRestorationJobs} pending · ${aiOverview.failedRestorationJobs} failed`,
-								],
-							].map(([label, value, sub]) => (
-								<article key={label} className="rounded-lg border border-[#e0e0da] bg-white p-4">
-									<p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">{label}</p>
-									<p className="mt-2 text-xl font-semibold text-[#20221f]">{value}</p>
-									<p className="mt-1 text-xs text-[#64665f]">{sub}</p>
-								</article>
-							))}
-						</section>
-					)}
-
-					<section className="overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
-						<div className="flex flex-col gap-3 border-b border-[#e8e8e2] p-4 sm:flex-row sm:items-center sm:justify-between">
-							<p className="text-sm font-semibold text-[#20221f]">{jobs?.totalItems ?? 0} restoration jobs</p>
-							<div className="grid gap-2 sm:grid-cols-2">
-								<input
-									value={jobType}
-									onChange={(e) => {
-										setJobType(e.target.value);
-										setJobPage(1);
-									}}
-									placeholder="Enhancement type…"
-									className={fieldClass}
-								/>
-								<select
-									value={jobStatus}
-									onChange={(e) => {
-										setJobStatus(e.target.value);
-										setJobPage(1);
-									}}
-									className={fieldClass}
-								>
-									<option value="">All statuses</option>
-									<option value="PENDING">PENDING</option>
-									<option value="PROCESSING">PROCESSING</option>
-									<option value="COMPLETED">COMPLETED</option>
-									<option value="FAILED">FAILED</option>
-								</select>
-							</div>
-						</div>
-						<div className="overflow-x-auto">
-							<table className="w-full min-w-200 border-collapse text-left text-sm">
-								<thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.08em] text-[#64665f]">
-									<tr>
-										<th className="px-5 py-3">User</th>
-										<th className="px-4 py-3">Enhancement</th>
-										<th className="px-4 py-3">Status</th>
-										<th className="px-4 py-3">Duration</th>
-										<th className="px-5 py-3 text-right">Created</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-[#eeeeea]">
-									{aiLoading && (
-										<tr>
-											<td colSpan={5} className="px-5 py-10 text-center text-[#64665f]">
-												Loading…
-											</td>
-										</tr>
-									)}
-									{!aiLoading &&
-										(jobs?.items ?? []).map((job) => (
-											<tr key={job.jobId}>
-												<td className="px-5 py-3 font-medium text-[#20221f]">{job.userName}</td>
-												<td className="px-4 py-3 text-[#4c4e48]">{job.enhancementType}</td>
-												<td className="px-4 py-3 text-xs font-semibold">{job.status}</td>
-												<td className="px-4 py-3 text-xs text-[#686a64]">
-													{job.processingTimeMs != null ? `${job.processingTimeMs} ms` : "—"}
-												</td>
-												<td className="px-5 py-3 text-right text-xs text-[#686a64]">
-													{new Date(job.createdAt).toLocaleString()}
-												</td>
-											</tr>
-										))}
-									{!aiLoading && (jobs?.items.length ?? 0) === 0 && (
-										<tr>
-											<td colSpan={5} className="px-5 py-10 text-center text-[#64665f]">
-												No restoration jobs found.
-											</td>
-										</tr>
-									)}
-								</tbody>
-							</table>
-						</div>
-						<AdminPagination
-							page={jobPage}
-							pageSize={pageSize}
-							total={jobs?.totalItems ?? 0}
-							onPageChange={setJobPage}
-							messages={messages.common}
-						/>
-					</section>
-				</div>
-			)}
-
 			{tab === "config" && (
 				<section className="mt-5 overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
 					<div className="flex flex-col gap-3 border-b border-[#e8e8e2] p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -631,7 +479,6 @@ export function AdminReportsWorkspace({ mode = "all" }: { mode?: AdminReportsMod
 									<div className="mt-1.5 flex flex-wrap gap-1.5">
 										{[
 											{ label: "Deposit %", key: "booking.deposit_percent", group: "BOOKING" as AdminConfigGroup, val: "30", desc: "Default booking deposit percentage" },
-											{ label: "AI Model", key: "ai.default_model", group: "AI" as AdminConfigGroup, val: "\"gemini-2.5-flash\"", desc: "Active Gemini model name" },
 											{ label: "Email Alerts", key: "notification.email_enabled", group: "NOTIFICATION" as AdminConfigGroup, val: "true", desc: "Enable system notification emails" },
 										].map((preset) => (
 											<button

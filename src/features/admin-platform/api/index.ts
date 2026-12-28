@@ -2,7 +2,6 @@ import { endpoints } from "@/services/endpoints";
 import { httpClient } from "@/services/httpClient";
 import type { PagedResponse } from "@/types";
 import type {
-	AdminAiOverview,
 	AdminArticle,
 	AdminArticleStatus,
 	AdminCategory,
@@ -14,7 +13,6 @@ import type {
 	AdminConfigurationUpsertRequest,
 	AdminDispute,
 	AdminDisputeStatus,
-	AdminPhotoRestorationJob,
 	AdminReviewModeration,
 	AdminSystemReport,
 	AdminTransaction,
@@ -217,26 +215,7 @@ export async function deleteAdminConfiguration(configKey: string) {
 	await httpClient.delete(`${endpoints.admin.configurations}/${encodeURIComponent(configKey)}`);
 }
 
-// 6. AI Services
-export async function getAdminAiOverview() {
-	const response = await httpClient.get<AdminAiOverview>(`${endpoints.admin.ai}/overview`);
-	return response.data;
-}
-
-export async function listAdminRestorationJobs(params: {
-	status?: string;
-	enhancementType?: string;
-	page?: number;
-	pageSize?: number;
-} = {}) {
-	const response = await httpClient.get<PagedResponse<AdminPhotoRestorationJob>>(
-		`${endpoints.admin.ai}/restoration-jobs`,
-		{ params },
-	);
-	return response.data;
-}
-
-// 7. System-wide Reports
+// 6. System-wide Reports
 export async function getAdminSystemReport(params: { fromDate?: string; toDate?: string } = {}) {
 	const response = await httpClient.get<AdminSystemReport>(`${endpoints.admin.reports}/overview`, { params });
 	return response.data;

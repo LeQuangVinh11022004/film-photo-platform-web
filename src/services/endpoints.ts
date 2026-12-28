@@ -33,7 +33,6 @@ export const endpoints = {
     transactions: "/admin/transactions",
     disputes: "/admin/disputes",
     configurations: "/admin/configurations",
-    ai: "/admin/ai",
     reports: "/admin/reports",
   },
   provider: {
