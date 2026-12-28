@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ProviderSpaceAvailability } from "@/features/provider-space";
 import type {
   ProviderBooking,
@@ -295,10 +296,24 @@ export function ReservationDetailsModal({
                           </button>
                         </div>
                       )}
-                    {(alloc.canCheckIn || alloc.canCheckOut) && (
-                      <div className="mt-2 flex gap-2">
+                    {(alloc.canCheckIn ||
+                      alloc.canCheckOut ||
+                      ["IN_PROGRESS", "COMPLETED"].includes(
+                        reservation.status.toUpperCase(),
+                      )) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
                         {alloc.canCheckIn && <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => onSegmentAction("check-in", alloc.scheduleId)} className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">{res.checkIn}</button>}
                         {alloc.canCheckOut && <button type="button" disabled={savingAction || reallocatingId !== null || actionNeedsRefresh} onClick={() => onSegmentAction("check-out", alloc.scheduleId)} className="rounded bg-[#39724b] px-3 py-1.5 font-semibold text-white hover:bg-[#2f603e] disabled:opacity-50">{res.checkOut}</button>}
+                        {["IN_PROGRESS", "COMPLETED"].includes(
+                          reservation.status.toUpperCase(),
+                        ) && (
+                          <Link
+                            href={`/provider/cases?tab=damage&bookingId=${encodeURIComponent(reservation.bookingId)}&scheduleId=${encodeURIComponent(alloc.scheduleId)}`}
+                            onClick={onClose}
+                            className="rounded border border-[#d8d8d1] bg-white px-2.5 py-1 font-semibold text-[#9c4339] hover:border-[#9c4339] hover:bg-[#fdf1ef]">
+                            Report damage
+                          </Link>
+                        )}
                       </div>
                     )}
                   </li>
@@ -340,6 +355,12 @@ export function ReservationDetailsModal({
         )}
 
         <ModalActions className="mt-6 flex-wrap">
+          <Link
+            href={`/provider/cases?tab=disputes&bookingId=${encodeURIComponent(reservation.bookingId)}`}
+            onClick={onClose}
+            className="inline-flex h-10 items-center justify-center rounded-md border border-[#d8d8d1] bg-white px-4 text-sm font-semibold text-[#343630] hover:bg-[#f8f8f5]">
+            Open dispute
+          </Link>
           {["AWAITING_DEPOSIT", "CONFIRMED"].includes(
             reservation.status.toUpperCase(),
           ) &&

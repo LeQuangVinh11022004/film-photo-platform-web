@@ -1207,6 +1207,7 @@ async function main() {
             movementType: "PURCHASE",
             quantityDelta: 500,
             unitCost: existingStockedChem.unitCost || 120,
+            expiresOn: dateOffsetStr(180),
             supplierOrReference: `SAIGON-FILM-SUPPLY-${suffix}`,
             note: "Restocked fresh darkroom chemistry batch",
           },

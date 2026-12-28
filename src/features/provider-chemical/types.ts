@@ -13,6 +13,7 @@ export type ProviderChemical = {
 	chemicalType: string;
 	brand: string | null;
 	stockQuantity: number;
+	usableStockQuantity?: number;
 	stockUnit: string;
 	minimumStock: number;
 	isLowStock: boolean;
@@ -46,7 +47,56 @@ export type ProviderChemicalStockAdjustmentRequest = {
 	movementType: ProviderChemicalMovementType;
 	quantityDelta: number;
 	unitCost?: number | null;
+	expiresOn?: string | null;
+	batchNumber?: string | null;
+	openedAt?: string | null;
+	openedShelfLifeDays?: number | null;
 	supplierOrReference?: string | null;
+	note?: string | null;
+};
+
+export type ProviderChemicalBatchStatus = "ACTIVE" | "INACTIVE" | "EXPIRED";
+
+export type ProviderChemicalBatch = {
+	batchId: string;
+	batchNumber: string;
+	initialQuantity: number;
+	remainingQuantity: number;
+	unitCost: number;
+	expiresOn: string;
+	effectiveExpiresOn: string;
+	isExpired: boolean;
+	openedAt: string | null;
+	openedShelfLifeDays: number | null;
+	status: ProviderChemicalBatchStatus | string;
+	statusNote: string | null;
+	createdAt: string;
+};
+
+export type ProviderChemicalBatchCreateRequest = {
+	batchNumber?: string | null;
+	quantity: number;
+	unitCost: number;
+	expiresOn: string;
+	openedAt?: string | null;
+	openedShelfLifeDays?: number | null;
+	supplierOrReference?: string | null;
+	note?: string | null;
+};
+
+export type ProviderChemicalBatchUpdateRequest = {
+	expiresOn: string;
+	openedAt?: string | null;
+	openedShelfLifeDays?: number | null;
+	status: ProviderChemicalBatchStatus;
+	statusNote?: string | null;
+};
+
+export type ProviderChemicalBatchMovementType = "CONSUMPTION" | "WASTE";
+
+export type ProviderChemicalBatchMovementRequest = {
+	movementType: ProviderChemicalBatchMovementType;
+	quantity: number;
 	note?: string | null;
 };
 

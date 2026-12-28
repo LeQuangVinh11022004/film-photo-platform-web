@@ -34,6 +34,7 @@ const iconByPath: Record<string, LucideIcon> = {
   "/provider/chemicals": FlaskConical,
   "/provider/maintenance": Wrench,
   "/provider/reservations": CalendarDays,
+  "/provider/cases": MessageSquareWarning,
   "/provider/packages": Package,
   "/provider/addon-services": Layers,
   "/provider/community": MessageCircle,
@@ -101,6 +102,7 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
             items: [
               { label: providerMessages.nav.dashboard, href: "/provider/dashboard" },
               { label: providerMessages.nav.reservations, href: "/provider/reservations" },
+              { label: providerMessages.nav.cases, href: "/provider/cases" },
               { label: providerMessages.nav.maintenance, href: "/provider/maintenance" },
             ],
           },

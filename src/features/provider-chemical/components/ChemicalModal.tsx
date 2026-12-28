@@ -296,7 +296,30 @@ export function ChemicalModal({
         : "Select a valid status.",
     );
     addError(errors, "brand", optionalText(values.brand, "Brand", 100));
-    addError(errors, "expiresOn", dateError(values.expiresOn, "Expiry date"));
+    const parsedStock = Number(values.stockQuantity);
+    const existingStock = chemical?.stockQuantity ?? 0;
+    const requiresUnexpiredDate =
+      Number.isFinite(parsedStock) &&
+      (chemical ? parsedStock > existingStock : parsedStock > 0);
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    if (requiresUnexpiredDate && !values.expiresOn.trim()) {
+      addError(
+        errors,
+        "expiresOn",
+        "An unexpired expiry date is required when adding opening or additional stock.",
+      );
+    } else if (
+      requiresUnexpiredDate &&
+      values.expiresOn.trim() < todayUtc
+    ) {
+      addError(
+        errors,
+        "expiresOn",
+        "Expiry date cannot be in the past when adding stock.",
+      );
+    } else {
+      addError(errors, "expiresOn", dateError(values.expiresOn, "Expiry date"));
+    }
     addError(
       errors,
       "statusNote",
@@ -421,6 +444,11 @@ export function ChemicalModal({
                         key={preset.label}
                         type="button"
                         onClick={() => {
+                          const defaultFutureExpiry = new Date(
+                            Date.now() + 180 * 86_400_000,
+                          )
+                            .toISOString()
+                            .slice(0, 10);
                           onChange({
                             ...values,
                             name: preset.name,
@@ -429,6 +457,7 @@ export function ChemicalModal({
                             stockUnit: preset.stockUnit,
                             stockQuantity: preset.stockQuantity,
                             minimumStock: preset.minimumStock,
+                            expiresOn: values.expiresOn || defaultFutureExpiry,
                           });
                           setFieldErrors({});
                         }}
@@ -520,9 +549,13 @@ export function ChemicalModal({
                       className="text-sm font-medium text-[#343630]"
                     >
                       Expires on{" "}
-                      <span className="font-normal text-[#64665f]">
-                        (optional)
-                      </span>
+                      {Number(values.stockQuantity) > (chemical?.stockQuantity ?? 0) ? (
+                        <span className="text-[#a34d42]">*</span>
+                      ) : (
+                        <span className="font-normal text-[#64665f]">
+                          (optional if stock is 0)
+                        </span>
+                      )}
                     </label>
                     <input
                       id="chemical-expires-on"

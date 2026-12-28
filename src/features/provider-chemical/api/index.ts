@@ -8,6 +8,10 @@ import type {
 	ProviderChemical,
 	ProviderChemicalAssignment,
 	ProviderChemicalAssignmentRequest,
+	ProviderChemicalBatch,
+	ProviderChemicalBatchCreateRequest,
+	ProviderChemicalBatchMovementRequest,
+	ProviderChemicalBatchUpdateRequest,
 	ProviderChemicalCreateRequest,
 	ProviderChemicalRequest,
 	ProviderChemicalStockAdjustmentRequest,
@@ -54,6 +58,58 @@ export async function adjustMyProviderChemicalStock(
 		input,
 	);
 	return normalizeChemical(response.data);
+}
+
+export async function listMyProviderChemicalBatches(chemicalId: string) {
+	const response = await httpClient.get<ProviderChemicalBatch[]>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/batches`,
+	);
+	return response.data;
+}
+
+export async function getMyProviderChemicalBatch(
+	chemicalId: string,
+	batchId: string,
+) {
+	const response = await httpClient.get<ProviderChemicalBatch>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/batches/${encodeURIComponent(batchId)}`,
+	);
+	return response.data;
+}
+
+export async function createMyProviderChemicalBatch(
+	chemicalId: string,
+	input: ProviderChemicalBatchCreateRequest,
+) {
+	const response = await httpClient.post<ProviderChemicalBatch>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/batches`,
+		input,
+	);
+	return response.data;
+}
+
+export async function updateMyProviderChemicalBatch(
+	chemicalId: string,
+	batchId: string,
+	input: ProviderChemicalBatchUpdateRequest,
+) {
+	const response = await httpClient.put<ProviderChemicalBatch>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/batches/${encodeURIComponent(batchId)}`,
+		input,
+	);
+	return response.data;
+}
+
+export async function applyMyProviderChemicalBatchMovement(
+	chemicalId: string,
+	batchId: string,
+	input: ProviderChemicalBatchMovementRequest,
+) {
+	const response = await httpClient.post<ProviderChemicalBatch>(
+		`${endpoints.provider.chemicals}/${encodeURIComponent(chemicalId)}/batches/${encodeURIComponent(batchId)}/movements`,
+		input,
+	);
+	return response.data;
 }
 
 export async function uploadMyProviderChemicalImage(chemicalId: string, file: File) {
