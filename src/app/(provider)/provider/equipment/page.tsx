@@ -9,6 +9,7 @@ import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
   addMyProviderEquipmentImage,
+  addMyProviderEquipmentUnit,
   createMyProviderEquipment,
   deleteAllMyProviderEquipmentImages,
   deleteMyProviderEquipment,
@@ -17,6 +18,8 @@ import {
   getMyProviderEquipment,
   listMyProviderEquipment,
   updateMyProviderEquipment,
+  updateMyProviderEquipmentCatalog,
+  updateMyProviderEquipmentUnit,
 } from "@/features/provider-equipment/api";
 import type {
   ProviderEquipment,
@@ -268,25 +271,35 @@ export default function ProviderEquipmentPage() {
     items: ProviderEquipmentCreateRequest[],
     imageOptions?: EquipmentModalImageOptions,
   ) {
+    if (items.length === 0) return;
     setSavingEquipment(true);
     setEquipmentError("");
     try {
       const files = imageOptions?.newImageFiles ?? [];
-      for (const input of items) {
-        const created = await createMyProviderEquipment(input);
-        if (files.length > 0) {
-          try {
-            for (const file of files) {
-              await addMyProviderEquipmentImage(created.equipmentId, file);
-            }
-          } catch (uploadErr) {
-            setEquipmentModalOpen(false);
-            setEquipmentReloadKey((k) => k + 1);
-            setEquipmentError(
-              `Equipment created, but image upload failed: ${getResourceErrorMessage(uploadErr)}`,
-            );
-            return;
+      const [primary, ...additionalUnits] = items;
+      const created = await createMyProviderEquipment(primary);
+
+      for (const extra of additionalUnits) {
+        await addMyProviderEquipmentUnit(created.equipmentId, {
+          serialNumber: extra.serialNumber,
+          status: "ACTIVE",
+          conditionStatus: "GOOD",
+          statusNote: null,
+        });
+      }
+
+      if (files.length > 0) {
+        try {
+          for (const file of files) {
+            await addMyProviderEquipmentImage(created.equipmentId, file);
           }
+        } catch (uploadErr) {
+          setEquipmentModalOpen(false);
+          setEquipmentReloadKey((k) => k + 1);
+          setEquipmentError(
+            `Equipment created, but image upload failed: ${getResourceErrorMessage(uploadErr)}`,
+          );
+          return;
         }
       }
       setEquipmentModalOpen(false);
@@ -306,9 +319,17 @@ export default function ProviderEquipmentPage() {
     setSavingEquipment(true);
     setEquipmentError("");
     try {
-      let updated = await updateMyProviderEquipment(
+      let updated = await updateMyProviderEquipmentCatalog(
         editingEquipment.equipmentId,
-        input,
+        {
+          equipmentType: input.equipmentType,
+          name: input.name,
+          category: input.category,
+          variant: input.variant ?? null,
+          description: input.description ?? null,
+          specificationsJson: input.specificationsJson ?? null,
+          rentalPrice: input.rentalPrice ?? null,
+        },
       );
       if (imageOptions?.removedImageIds?.length) {
         for (const imageId of imageOptions.removedImageIds) {
@@ -351,22 +372,37 @@ export default function ProviderEquipmentPage() {
     setDeactivating(true);
     setEquipmentError("");
     try {
-      const updated = await updateMyProviderEquipment(
-        deactivatingEquipment.equipmentId,
-        {
-          equipmentType: deactivatingEquipment.equipmentType,
-          name: deactivatingEquipment.name,
-          category: deactivatingEquipment.category,
-          serialNumber: deactivatingEquipment.serialNumber ?? "",
-          variant: deactivatingEquipment.variant ?? null,
-          description: deactivatingEquipment.description ?? null,
-          specificationsJson: deactivatingEquipment.specificationsJson ?? null,
-          rentalPrice: deactivatingEquipment.rentalPrice ?? null,
-          status: "INACTIVE",
-          conditionStatus: data.conditionStatus,
-          statusNote: data.statusNote,
-        },
-      );
+      const units = deactivatingEquipment.units ?? [];
+      let updated: ProviderEquipment;
+      if (units.length > 0) {
+        for (const u of units) {
+          const targetEqId = u.equipmentId ?? deactivatingEquipment.equipmentId;
+          await updateMyProviderEquipmentUnit(targetEqId, u.unitId, {
+            serialNumber: u.serialNumber ?? deactivatingEquipment.serialNumber ?? "",
+            status: "INACTIVE",
+            conditionStatus: data.conditionStatus,
+            statusNote: data.statusNote,
+          });
+        }
+        updated = await getMyProviderEquipment(deactivatingEquipment.equipmentId);
+      } else {
+        updated = await updateMyProviderEquipment(
+          deactivatingEquipment.equipmentId,
+          {
+            equipmentType: deactivatingEquipment.equipmentType,
+            name: deactivatingEquipment.name,
+            category: deactivatingEquipment.category,
+            serialNumber: deactivatingEquipment.serialNumber ?? "",
+            variant: deactivatingEquipment.variant ?? null,
+            description: deactivatingEquipment.description ?? null,
+            specificationsJson: deactivatingEquipment.specificationsJson ?? null,
+            rentalPrice: deactivatingEquipment.rentalPrice ?? null,
+            status: "INACTIVE",
+            conditionStatus: data.conditionStatus,
+            statusNote: data.statusNote,
+          },
+        );
+      }
       if (selectedEquipment?.equipmentId === updated.equipmentId) {
         setSelectedEquipment(updated);
       }

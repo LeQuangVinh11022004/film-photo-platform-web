@@ -16,7 +16,10 @@ import type {
 	ProviderEquipmentAssignmentRequest,
 	ProviderEquipmentAvailability,
 	ProviderEquipmentAvailabilityRequest,
+	ProviderEquipmentCatalogRequest,
 	ProviderEquipmentCreateRequest,
+	ProviderEquipmentUnit,
+	ProviderEquipmentUnitRequest,
 	ProviderEquipmentUpdateRequest,
 } from "../types";
 
@@ -62,6 +65,66 @@ export async function updateMyProviderEquipment(equipmentId: string, input: Prov
 		input,
 	);
 	return normalizeEquipment(response.data);
+}
+
+export async function updateMyProviderEquipmentCatalog(
+	equipmentId: string,
+	input: ProviderEquipmentCatalogRequest,
+) {
+	const response = await httpClient.put<ProviderEquipment>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/catalog`,
+		input,
+	);
+	return normalizeEquipment(response.data);
+}
+
+export async function listMyProviderEquipmentUnits(equipmentId: string) {
+	const response = await httpClient.get<ProviderEquipmentUnit[]>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units`,
+	);
+	return response.data;
+}
+
+export async function getMyProviderEquipmentUnit(
+	equipmentId: string,
+	unitId: string,
+) {
+	const response = await httpClient.get<ProviderEquipmentUnit>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}`,
+	);
+	return response.data;
+}
+
+export async function addMyProviderEquipmentUnit(
+	equipmentId: string,
+	input: ProviderEquipmentUnitRequest,
+) {
+	const response = await httpClient.post<ProviderEquipmentUnit>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units`,
+		input,
+	);
+	return response.data;
+}
+
+export async function updateMyProviderEquipmentUnit(
+	equipmentId: string,
+	unitId: string,
+	input: ProviderEquipmentUnitRequest,
+) {
+	const response = await httpClient.put<ProviderEquipmentUnit>(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}`,
+		input,
+	);
+	return response.data;
+}
+
+export async function deleteMyProviderEquipmentUnit(
+	equipmentId: string,
+	unitId: string,
+) {
+	await httpClient.delete(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}`,
+	);
 }
 
 export async function deleteMyProviderEquipment(equipmentId: string) {

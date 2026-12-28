@@ -27,6 +27,7 @@ import type { MaintenanceStatusAction } from "@/features/provider-maintenance/co
 import {
   getMyProviderEquipment,
   updateMyProviderEquipment,
+  updateMyProviderEquipmentUnit,
 } from "@/features/provider-equipment/api";
 import {
   getMyProviderSpace,
@@ -527,25 +528,45 @@ export default function MaintenancePage() {
 
       if (maintenance.equipmentId) {
         const eqItem = await getMyProviderEquipment(maintenance.equipmentId);
-        await updateMyProviderEquipment(eqItem.equipmentId, {
-          equipmentType: eqItem.equipmentType,
-          name: eqItem.name,
-          category: eqItem.category,
-          serialNumber: eqItem.serialNumber ?? "",
-          variant: eqItem.variant ?? null,
-          description: eqItem.description ?? null,
-          specificationsJson: eqItem.specificationsJson ?? null,
-          rentalPrice: eqItem.rentalPrice ?? null,
-          status:
-            action === "start"
-              ? eqItem.status.toUpperCase() === "ACTIVE"
-                ? "ACTIVE"
-                : "INACTIVE"
-              : "ACTIVE",
-          conditionStatus:
-            action === "start" ? "UNDER_MAINTENANCE" : "GOOD",
-          statusNote: eqItem.statusNote ?? null,
-        });
+        const units = eqItem.units ?? [];
+        const matchedUnit =
+          (maintenance.equipmentUnitId
+            ? units.find((u) => u.unitId === maintenance.equipmentUnitId)
+            : undefined) ?? (units.length === 1 ? units[0] : undefined);
+        const nextEqStatus =
+          action === "start"
+            ? (matchedUnit?.status ?? eqItem.status).toUpperCase() === "ACTIVE"
+              ? "ACTIVE"
+              : "INACTIVE"
+            : "ACTIVE";
+        const nextCondition = action === "start" ? "UNDER_MAINTENANCE" : "GOOD";
+
+        if (matchedUnit) {
+          await updateMyProviderEquipmentUnit(
+            eqItem.equipmentId,
+            matchedUnit.unitId,
+            {
+              serialNumber: matchedUnit.serialNumber ?? eqItem.serialNumber ?? "",
+              status: nextEqStatus,
+              conditionStatus: nextCondition,
+              statusNote: matchedUnit.statusNote ?? eqItem.statusNote ?? null,
+            },
+          );
+        } else if (units.length <= 1) {
+          await updateMyProviderEquipment(eqItem.equipmentId, {
+            equipmentType: eqItem.equipmentType,
+            name: eqItem.name,
+            category: eqItem.category,
+            serialNumber: eqItem.serialNumber ?? "",
+            variant: eqItem.variant ?? null,
+            description: eqItem.description ?? null,
+            specificationsJson: eqItem.specificationsJson ?? null,
+            rentalPrice: eqItem.rentalPrice ?? null,
+            status: nextEqStatus,
+            conditionStatus: nextCondition,
+            statusNote: eqItem.statusNote ?? null,
+          });
+        }
       } else if (maintenance.spaceId || maintenance.studioId || maintenance.darkroomId) {
         const targetSpaceId = maintenance.spaceId ?? maintenance.studioId ?? maintenance.darkroomId!;
         const spaceItem = await getMyProviderSpace(targetSpaceId);

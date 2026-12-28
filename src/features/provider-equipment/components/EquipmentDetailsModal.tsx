@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
-import { Ban, ImagePlus, Link2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Ban, ImagePlus, Link2, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import type {
   ProviderEquipment,
   ProviderEquipmentAssignment,
@@ -12,14 +12,17 @@ import type {
 } from "@/features/provider-equipment";
 import {
   addMyProviderEquipmentImage,
+  addMyProviderEquipmentUnit,
   assignMyProviderEquipmentUnitToSpace,
-  createMyProviderEquipment,
   deleteMyProviderEquipmentImage,
   deleteMyProviderEquipmentImageById,
+  deleteMyProviderEquipmentUnit,
   deleteMyProviderEquipmentWithImages,
+  getMyProviderEquipmentUnit,
   listMyProviderEquipmentAssignments,
+  listMyProviderEquipmentUnits,
   removeMyProviderEquipmentUnitFromSpace,
-  updateMyProviderEquipment,
+  updateMyProviderEquipmentUnit,
 } from "@/features/provider-equipment/api";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
 import type { ProviderSpace } from "@/features/provider-space";
@@ -29,7 +32,6 @@ import {
   getStatusTone,
 } from "@/features/provider-equipment/utils";
 import { ResolvedImage } from "@/shared/components/ResolvedImage";
-import { resolveImageUrl } from "@/shared/utils/imageUrl";
 import { Button, ModalActions } from "@/shared/components/Button";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
 
@@ -138,6 +140,9 @@ export function EquipmentDetailsModal({
 
   const [editingUnit, setEditingUnit] = useState<ProviderEquipmentUnit | null>(null);
   const [editSerial, setEditSerial] = useState("");
+  const [editStatus, setEditStatus] = useState<ProviderEquipmentStatus>("ACTIVE");
+  const [editCondition, setEditCondition] =
+    useState<ProviderEquipmentConditionStatus>("GOOD");
   const [editStatusNote, setEditStatusNote] = useState("");
   const [savingUnit, setSavingUnit] = useState(false);
 
@@ -384,81 +389,31 @@ export function EquipmentDetailsModal({
     setCreatingUnit(true);
     setUnitError("");
     try {
-      const created = await createMyProviderEquipment({
-        equipmentType: equipment.equipmentType,
-        name: equipment.name,
-        category: equipment.category,
+      await addMyProviderEquipmentUnit(equipment.equipmentId, {
         serialNumber: trimmedSerial,
-        variant: equipment.variant ?? null,
-        description: equipment.description ?? null,
-        specificationsJson: equipment.specificationsJson ?? null,
-        rentalPrice: equipment.rentalPrice ?? null,
+        status: "ACTIVE",
+        conditionStatus: "GOOD",
+        statusNote: null,
       });
-
-      // Copy shared equipment images to the newly created equipment record
-      const sourceImageUrls =
-        galleryImages.length > 0
-          ? [...galleryImages]
-              .sort((a, b) => a.displayOrder - b.displayOrder)
-              .map((img) => img.imageUrl)
-          : equipment.imageUrl
-            ? [equipment.imageUrl]
-            : [];
-
-      if (sourceImageUrls.length > 0) {
-        let failedCopies = 0;
-        for (let idx = 0; idx < sourceImageUrls.length; idx += 1) {
-          const rawUrl = sourceImageUrls[idx];
-          try {
-            const resolvedUrl = resolveImageUrl(rawUrl);
-            const fetchUrl = /^(data:|blob:|\/)/i.test(resolvedUrl)
-              ? resolvedUrl
-              : `/api/image-proxy?url=${encodeURIComponent(resolvedUrl)}`;
-            const res = await fetch(fetchUrl);
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const blob = await res.blob();
-            const mimeType = blob.type || "image/jpeg";
-            const ext = mimeType.split("/")[1]?.split(";")[0] || "jpg";
-            const file = new File([blob], `equipment-image-${idx + 1}.${ext}`, {
-              type: mimeType,
-            });
-            await addMyProviderEquipmentImage(created.equipmentId, file);
-          } catch {
-            failedCopies += 1;
-          }
-        }
-        if (failedCopies > 0) {
-          setUnitError(
-            `Serial "${trimmedSerial}" created, but ${failedCopies}/${sourceImageUrls.length} image(s) could not be copied.`,
-          );
-        }
-      }
-
-      const mergedMap = new Map(unitList.map((u) => [u.unitId, u]));
-      if (created.units && created.units.length > 0) {
-        for (const u of created.units) {
-          mergedMap.set(u.unitId, {
-            ...u,
-            equipmentId: u.equipmentId ?? created.equipmentId,
-          });
-        }
-      } else {
-        const createdUnitId = created.unitId ?? created.equipmentId;
-        mergedMap.set(createdUnitId, {
-          unitId: createdUnitId,
-          equipmentId: created.equipmentId,
-          serialNumber: created.serialNumber ?? trimmedSerial,
-          status: created.status,
-          conditionStatus: created.conditionStatus,
-          statusNote: created.statusNote ?? null,
-        });
-      }
+      const freshPrimaryUnits = await listMyProviderEquipmentUnits(
+        equipment.equipmentId,
+      );
+      const siblingUnits = unitList.filter(
+        (u) => u.equipmentId && u.equipmentId !== equipment.equipmentId,
+      );
+      const nextUnits = [
+        ...freshPrimaryUnits.map((u) => ({
+          ...u,
+          equipmentId: equipment.equipmentId,
+        })),
+        ...siblingUnits,
+      ];
 
       setAddingUnit(false);
       setNewSerial("");
       onUpdated?.({
         ...equipment,
-        units: Array.from(mergedMap.values()),
+        units: nextUnits,
       });
     } catch (err) {
       setUnitError(errorMessage(err, "Could not add serial unit. Please try again."));
@@ -471,7 +426,20 @@ export function EquipmentDetailsModal({
     setUnitError("");
     setEditingUnit(unit);
     setEditSerial(unit.serialNumber ?? "");
+    setEditStatus(normalizeStatus(unit.status));
+    setEditCondition(normalizeCondition(unit.conditionStatus));
     setEditStatusNote(unit.statusNote ?? "");
+    if (equipment) {
+      const targetEqId = unit.equipmentId ?? equipment.equipmentId;
+      void getMyProviderEquipmentUnit(targetEqId, unit.unitId)
+        .then((latest) => {
+          setEditSerial(latest.serialNumber ?? "");
+          setEditStatus(normalizeStatus(latest.status));
+          setEditCondition(normalizeCondition(latest.conditionStatus));
+          setEditStatusNote(latest.statusNote ?? "");
+        })
+        .catch(() => undefined);
+    }
   }
 
   async function handleSaveUnitEdit(event: FormEvent<HTMLFormElement>) {
@@ -486,19 +454,18 @@ export function EquipmentDetailsModal({
     setSavingUnit(true);
     setUnitError("");
     try {
-      const updated = await updateMyProviderEquipment(targetEquipmentId, {
-        equipmentType: equipment.equipmentType,
-        name: equipment.name,
-        category: equipment.category,
-        serialNumber: trimmedSerial,
-        variant: equipment.variant ?? null,
-        description: equipment.description ?? null,
-        specificationsJson: equipment.specificationsJson ?? null,
-        rentalPrice: equipment.rentalPrice ?? null,
-        status: normalizeStatus(editingUnit.status),
-        conditionStatus: normalizeCondition(editingUnit.conditionStatus),
-        statusNote: editStatusNote.trim() || null,
-      });
+      const effectiveStatus: ProviderEquipmentStatus =
+        editCondition !== "GOOD" ? "INACTIVE" : editStatus;
+      const updated = await updateMyProviderEquipmentUnit(
+        targetEquipmentId,
+        editingUnit.unitId,
+        {
+          serialNumber: trimmedSerial,
+          status: effectiveStatus,
+          conditionStatus: editCondition,
+          statusNote: editStatusNote.trim() || null,
+        },
+      );
       const nextUnits = unitList.map((u) =>
         u.unitId === editingUnit.unitId
           ? {
@@ -506,20 +473,53 @@ export function EquipmentDetailsModal({
               serialNumber: updated.serialNumber ?? trimmedSerial,
               status: updated.status,
               conditionStatus: updated.conditionStatus,
-              statusNote: updated.statusNote ?? (editStatusNote.trim() || null),
+              statusNote: updated.statusNote ?? null,
             }
           : u,
       );
       setEditingUnit(null);
       onUpdated?.({
         ...equipment,
-        ...(targetEquipmentId === equipment.equipmentId ? updated : {}),
         units: nextUnits,
       });
     } catch (err) {
       setUnitError(errorMessage(err, "Could not update unit. Please try again."));
     } finally {
       setSavingUnit(false);
+    }
+  }
+
+  async function handleReactivateUnit(unit: ProviderEquipmentUnit) {
+    if (!equipment) return;
+    const targetEquipmentId = unit.equipmentId ?? equipment.equipmentId;
+    setUnitError("");
+    try {
+      const updated = await updateMyProviderEquipmentUnit(
+        targetEquipmentId,
+        unit.unitId,
+        {
+          serialNumber: unit.serialNumber ?? equipment.serialNumber ?? "",
+          status: "ACTIVE",
+          conditionStatus: "GOOD",
+          statusNote: unit.statusNote ?? null,
+        },
+      );
+      const nextUnits = unitList.map((u) =>
+        u.unitId === unit.unitId
+          ? {
+              ...u,
+              status: updated.status,
+              conditionStatus: updated.conditionStatus,
+              statusNote: updated.statusNote ?? null,
+            }
+          : u,
+      );
+      onUpdated?.({
+        ...equipment,
+        units: nextUnits,
+      });
+    } catch (err) {
+      setUnitError(errorMessage(err, "Could not reactivate unit."));
     }
   }
 
@@ -538,33 +538,30 @@ export function EquipmentDetailsModal({
     setDeactivatingBusy(true);
     setUnitError("");
     try {
-      const updated = await updateMyProviderEquipment(targetEquipmentId, {
-        equipmentType: equipment.equipmentType,
-        name: equipment.name,
-        category: equipment.category,
-        serialNumber: deactivatingUnit.serialNumber ?? equipment.serialNumber ?? "",
-        variant: equipment.variant ?? null,
-        description: equipment.description ?? null,
-        specificationsJson: equipment.specificationsJson ?? null,
-        rentalPrice: equipment.rentalPrice ?? null,
-        status: "INACTIVE",
-        conditionStatus: deactivateCondition,
-        statusNote: deactivateNote.trim() || null,
-      });
+      const updated = await updateMyProviderEquipmentUnit(
+        targetEquipmentId,
+        deactivatingUnit.unitId,
+        {
+          serialNumber:
+            deactivatingUnit.serialNumber ?? equipment.serialNumber ?? "",
+          status: "INACTIVE",
+          conditionStatus: deactivateCondition,
+          statusNote: deactivateNote.trim() || null,
+        },
+      );
       const nextUnits = unitList.map((u) =>
         u.unitId === deactivatingUnit.unitId
           ? {
               ...u,
-              status: "INACTIVE",
-              conditionStatus: deactivateCondition,
-              statusNote: deactivateNote.trim() || null,
+              status: updated.status,
+              conditionStatus: updated.conditionStatus,
+              statusNote: updated.statusNote ?? null,
             }
           : u,
       );
       setDeactivatingUnit(null);
       onUpdated?.({
         ...equipment,
-        ...(targetEquipmentId === equipment.equipmentId ? updated : {}),
         units: nextUnits,
       });
     } catch (err) {
@@ -577,14 +574,41 @@ export function EquipmentDetailsModal({
   async function handleConfirmDeleteUnit() {
     if (!equipment || !deletingUnit) return;
     const targetEquipmentId = deletingUnit.equipmentId ?? equipment.equipmentId;
+    const unitsInSameCatalog = unitList.filter(
+      (u) => (u.equipmentId ?? equipment.equipmentId) === targetEquipmentId,
+    );
     setDeletingBusy(true);
     setUnitError("");
     try {
-      await deleteMyProviderEquipmentWithImages(targetEquipmentId);
+      const assigned = assignmentByUnitId.get(deletingUnit.unitId);
+      if (assigned) {
+        await removeMyProviderEquipmentUnitFromSpace(
+          targetEquipmentId,
+          deletingUnit.unitId,
+          assigned.spaceId,
+        );
+      }
+      if (unitsInSameCatalog.length > 1) {
+        await deleteMyProviderEquipmentUnit(
+          targetEquipmentId,
+          deletingUnit.unitId,
+        );
+      } else {
+        await deleteMyProviderEquipmentWithImages(targetEquipmentId);
+      }
       const remainingUnits = unitList.filter(
         (u) => u.unitId !== deletingUnit.unitId,
       );
       setDeletingUnit(null);
+      if (remainingUnits.length === 0) {
+        onUpdated?.({
+          ...equipment,
+          units: [],
+        });
+        onClose();
+        return;
+      }
+      await reloadAssignments();
       onUpdated?.({
         ...equipment,
         units: remainingUnits,
@@ -955,7 +979,7 @@ export function EquipmentDetailsModal({
                               >
                                 <Pencil size={14} />
                               </button>
-                              {unit.status.toUpperCase() === "ACTIVE" && (
+                              {unit.status.toUpperCase() === "ACTIVE" ? (
                                 <button
                                   type="button"
                                   onClick={() => startDeactivateUnit(unit)}
@@ -964,6 +988,16 @@ export function EquipmentDetailsModal({
                                   className="flex h-8 w-8 items-center justify-center rounded-md text-[#93651e] hover:bg-[#f8edd9]"
                                 >
                                   <Ban size={14} />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleReactivateUnit(unit)}
+                                  title="Reactivate unit (GOOD)"
+                                  aria-label={`Reactivate unit ${unit.serialNumber || unit.unitId}`}
+                                  className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]"
+                                >
+                                  <RotateCcw size={14} />
                                 </button>
                               )}
                               <button
@@ -1166,6 +1200,52 @@ export function EquipmentDetailsModal({
                     placeholder="e.g. SN-HB500-001"
                     className={`${inputClassName} font-mono uppercase`}
                   />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="unit-edit-condition"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Condition
+                    </label>
+                    <select
+                      id="unit-edit-condition"
+                      value={editCondition}
+                      onChange={(event) => {
+                        const next =
+                          event.target.value as ProviderEquipmentConditionStatus;
+                        setEditCondition(next);
+                        if (next !== "GOOD") setEditStatus("INACTIVE");
+                      }}
+                      className={inputClassName}
+                    >
+                      <option value="GOOD">GOOD</option>
+                      <option value="UNDER_MAINTENANCE">UNDER_MAINTENANCE</option>
+                      <option value="NEEDS_REPAIR">NEEDS_REPAIR</option>
+                      <option value="DAMAGED">DAMAGED</option>
+                    </select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="unit-edit-status"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Status
+                    </label>
+                    <select
+                      id="unit-edit-status"
+                      disabled={editCondition !== "GOOD"}
+                      value={editCondition !== "GOOD" ? "INACTIVE" : editStatus}
+                      onChange={(event) =>
+                        setEditStatus(event.target.value as ProviderEquipmentStatus)
+                      }
+                      className={`${inputClassName} disabled:bg-[#f5f5f1]`}
+                    >
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="INACTIVE">INACTIVE</option>
+                    </select>
+                  </div>
                 </div>
                 <div className="grid gap-1.5">
                   <label

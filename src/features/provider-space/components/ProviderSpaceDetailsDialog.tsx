@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import axios from "axios";
-import { Calendar, Check, Clock, Link2, MapPin, Trash2, Upload, X } from "lucide-react";
+import { BadgeDollarSign, Calendar, Check, Clock, Link2, MapPin, Trash2, Upload, X } from "lucide-react";
 import {
     addMyProviderSpaceImage,
     deleteMyProviderSpaceImage,
@@ -930,6 +931,13 @@ export function ProviderSpaceDetailsDialog({
                         <Trash2 size={15} />
                         Delete space
                     </Button>
+                    <Link
+                        href={`/provider/pricing-policies?spaceId=${encodeURIComponent(space.spaceId)}`}
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-[#39724b] bg-white px-4 text-sm font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0]"
+                    >
+                        <BadgeDollarSign size={15} />
+                        Pricing rules
+                    </Link>
                     {onManageAvailability && (
                         <Button
                             type="button"

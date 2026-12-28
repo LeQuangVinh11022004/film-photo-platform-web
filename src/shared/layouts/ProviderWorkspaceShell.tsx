@@ -76,6 +76,7 @@ function ProviderToolbar({
   const pages = [
     { label: messages.nav.dashboard, href: "/provider/dashboard" },
     { label: messages.nav.reservations, href: "/provider/reservations" },
+    { label: messages.nav.cases, href: "/provider/cases" },
     { label: messages.nav.maintenance, href: "/provider/maintenance" },
     { label: messages.nav.studios, href: "/provider/studios" },
     { label: messages.nav.darkrooms, href: "/provider/darkrooms" },

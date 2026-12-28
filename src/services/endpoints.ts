@@ -17,12 +17,14 @@ export const endpoints = {
   reports: "/reports",
   communityPosts: "/community/posts",
   notifications: "/notifications",
+  bookingCases: "/booking-cases",
   admin: {
     auth: {
       login: "/auth/login",
     },
     dashboard: "/admin/dashboard",
     bookings: "/admin/bookings",
+    bookingCases: "/admin/booking-cases",
     providers: "/admin/providers",
     users: "/admin/users",
     spaces: "/admin/spaces",

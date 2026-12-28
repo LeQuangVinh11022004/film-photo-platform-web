@@ -64,11 +64,11 @@ const INITIAL_CHEMICAL_FORM: ChemicalFormValues = {
   name: "",
   chemicalType: "DEVELOPER",
   brand: "",
-  stockQuantity: "1",
+  stockQuantity: "0",
   stockUnit: "L",
   minimumStock: "0.5",
   unitCost: "",
-  unitSellingPrice: "",
+  unitSellingPrice: "150000",
   expiresOn: "",
   status: "ACTIVE",
   statusNote: "",
@@ -78,6 +78,9 @@ const INITIAL_STOCK_FORM: StockAdjustmentFormValues = {
   movementType: "PURCHASE",
   quantityDelta: "1",
   unitCost: "",
+  expiresOn: "",
+  batchNumber: "",
+  openedShelfLifeDays: "",
   supplierOrReference: "",
   note: "",
 };
@@ -309,9 +312,13 @@ export default function ProviderChemicalsPage() {
   function startAdjustStock(item: ProviderChemical) {
     setChemicalError("");
     setAdjustingChemical(item);
+    const defaultExpiry =
+      item.expiresOn ||
+      new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10);
     setStockForm({
       ...INITIAL_STOCK_FORM,
       unitCost: item.unitCost != null ? String(item.unitCost) : "",
+      expiresOn: defaultExpiry,
     });
   }
 

@@ -70,6 +70,23 @@ export type ProviderEquipmentUpdateRequest = {
 	statusNote?: string | null;
 };
 
+export type ProviderEquipmentCatalogRequest = {
+	equipmentType: string;
+	name: string;
+	category: string;
+	variant?: string | null;
+	description?: string | null;
+	specificationsJson?: string | null;
+	rentalPrice?: number | null;
+};
+
+export type ProviderEquipmentUnitRequest = {
+	serialNumber: string;
+	status: ProviderEquipmentStatus;
+	conditionStatus: ProviderEquipmentConditionStatus;
+	statusNote?: string | null;
+};
+
 export type ListProviderEquipmentParams = {
 	status?: string;
 	category?: string;

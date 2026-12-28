@@ -96,7 +96,16 @@ export function ChemicalTable({
                   <p className="text-xs text-[#858680]">{item.brand || "—"}</p>
                 </td>
                 <td className="px-4 py-3.5 text-sm font-semibold text-[#20221f]">
-                  {item.stockQuantity} {item.stockUnit}
+                  <p>
+                    {item.usableStockQuantity ?? item.stockQuantity}{" "}
+                    {item.stockUnit}
+                  </p>
+                  {item.usableStockQuantity !== undefined &&
+                    item.usableStockQuantity !== item.stockQuantity && (
+                      <p className="text-xs font-normal text-[#858680]">
+                        Total: {item.stockQuantity} {item.stockUnit}
+                      </p>
+                    )}
                 </td>
                 <td className="px-4 py-3.5 text-sm text-[#686a64]">
                   {item.minimumStock} {item.stockUnit}

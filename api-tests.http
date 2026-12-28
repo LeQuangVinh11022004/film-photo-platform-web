@@ -1186,3 +1186,243 @@ Authorization: Bearer {{adminLogin.response.body.$.token}}
 ### Get admin system-wide report overview
 GET {{baseUrl}}/admin/reports/overview
 Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+
+# ============================================================================
+# DEC 28 ADDITIONS: SEASONAL PRICING, EQUIPMENT UNITS, CHEMICAL LOTS & CASES
+# ============================================================================
+
+### List seasonal & weekly pricing rules for a provider space
+GET {{baseUrl}}/provider/spaces/{{providerSpaceId}}/pricing-rules
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Create a weekly weekend pricing rule for a studio or darkroom
+POST {{baseUrl}}/provider/spaces/{{providerSpaceId}}/pricing-rules
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Weekend Analog Studio Peak Rate",
+  "ruleType": "RECURRING_WEEKLY",
+  "daysOfWeek": [6, 7],
+  "specificDate": null,
+  "startsOn": null,
+  "endsOn": null,
+  "adjustmentType": "PERCENTAGE",
+  "adjustmentValue": 20,
+  "priority": 10,
+  "isActive": true
+}
+
+### Update a space pricing rule
+PUT {{baseUrl}}/provider/spaces/{{providerSpaceId}}/pricing-rules/{{pricingRuleId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Lunar New Year Darkroom Holiday Surcharge",
+  "ruleType": "SPECIFIC_DATE",
+  "daysOfWeek": [],
+  "specificDate": "2027-02-06",
+  "startsOn": null,
+  "endsOn": null,
+  "adjustmentType": "PERCENTAGE",
+  "adjustmentValue": 30,
+  "priority": 50,
+  "isActive": true
+}
+
+### Delete a space pricing rule
+DELETE {{baseUrl}}/provider/spaces/{{providerSpaceId}}/pricing-rules/{{pricingRuleId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Update equipment catalog metadata (safe for multi-unit equipment)
+PUT {{baseUrl}}/provider/equipment/{{equipmentId}}/catalog
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "equipmentType": "STUDIO",
+  "name": "Hasselblad 500C/M Medium Format Kit",
+  "category": "Camera",
+  "variant": "Carl Zeiss Planar 80mm f/2.8 T* + A12 6x6 Film Back",
+  "description": "Mechanical 6x6 medium-format V-system portrait camera kit.",
+  "specificationsJson": "{\"Mount\":\"Hasselblad V\",\"Format\":\"120 (6x6)\"}",
+  "rentalPrice": 400000
+}
+
+### List physical serialized units of an equipment item
+GET {{baseUrl}}/provider/equipment/{{equipmentId}}/units
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Get a single physical equipment unit detail
+GET {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Add a new physical serialized unit to an equipment item
+POST {{baseUrl}}/provider/equipment/{{equipmentId}}/units
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "serialNumber": "HB500CM-SG-002",
+  "status": "ACTIVE",
+  "conditionStatus": "GOOD",
+  "statusNote": "Synchro-Compur leaf shutter verified within +/- 3%."
+}
+
+### Update a physical equipment unit
+PUT {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "serialNumber": "HB500CM-SG-002",
+  "status": "ACTIVE",
+  "conditionStatus": "GOOD",
+  "statusNote": "A12 magazine light seals inspected and cleaned."
+}
+
+### Delete a physical equipment unit
+DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### List chemical lots / batches for a darkroom chemical
+GET {{baseUrl}}/provider/chemicals/{{chemicalId}}/batches
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Get a single chemical lot / batch detail
+GET {{baseUrl}}/provider/chemicals/{{chemicalId}}/batches/{{chemicalBatchId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Receive a new chemical lot / batch
+POST {{baseUrl}}/provider/chemicals/{{chemicalId}}/batches
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "batchNumber": "ILFORD-ID11-LOT27A",
+  "quantity": 5,
+  "unitCost": 180000,
+  "expiresOn": "2027-09-30",
+  "openedAt": null,
+  "openedShelfLifeDays": 180,
+  "supplierOrReference": "Saigon Analog Chemistry Supply",
+  "note": "Fresh 5L powder stock mixed with distilled water"
+}
+
+### Update chemical lot / batch expiry, opened timestamp, or status
+PUT {{baseUrl}}/provider/chemicals/{{chemicalId}}/batches/{{chemicalBatchId}}
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "expiresOn": "2027-09-30",
+  "openedAt": "2026-12-28T02:00:00Z",
+  "openedShelfLifeDays": 90,
+  "status": "ACTIVE",
+  "statusNote": "Opened bottle stored in collapsible accordion container"
+}
+
+### Record consumption or waste movement on a specific chemical lot / batch
+POST {{baseUrl}}/provider/chemicals/{{chemicalId}}/batches/{{chemicalBatchId}}/movements
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "movementType": "CONSUMPTION",
+  "quantity": 0.5,
+  "note": "Used 500mL working solution for two 120 Paterson tank sessions"
+}
+
+### List booking damage reports for signed-in Provider or Photographer
+GET {{baseUrl}}/booking-cases/damage-reports?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Report equipment or studio damage on an active or completed booking schedule
+POST {{baseUrl}}/booking-cases/damage-reports
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "scheduleId": "{{scheduleId}}",
+  "severity": "MODERATE",
+  "description": "Scratched ground-glass focusing screen and bent dark-slide on A12 6x6 film back.",
+  "conditionBefore": "Clean Acute-Matte screen and straight stainless dark-slide at check-in.",
+  "conditionAfter": "Deep corner scratch and warped dark-slide light trap at check-out.",
+  "evidenceUrl": "https://images.unsplash.com/photo-1516035069371-29a1b244cc32",
+  "repairEstimate": 450000
+}
+
+### List booking disputes / complaints for signed-in Provider or Photographer
+GET {{baseUrl}}/booking-cases/disputes?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### Open a booking dispute / complaint as Provider or Photographer
+POST {{baseUrl}}/booking-cases/disputes
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "orderId": "{{bookingId}}",
+  "shareRequestId": null,
+  "category": "DAMAGE",
+  "subject": "A12 Film Back Dark-Slide Repair Assessment",
+  "description": "Requesting platform review of repair estimate for damaged Hasselblad A12 dark-slide after portrait session."
+}
+
+### Admin: List booking-case disputes
+GET {{baseUrl}}/admin/booking-cases/disputes?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Admin: Resolve or update booking-case dispute
+PATCH {{baseUrl}}/admin/booking-cases/disputes/{{disputeId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "RESOLVED",
+  "resolutionNote": "Reviewed check-in/check-out photos; approved replacement dark-slide cost from deposit."
+}
+
+### Admin: List booking-case damage reports
+GET {{baseUrl}}/admin/booking-cases/damage-reports?page=1&pageSize=20
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Admin: Resolve or reject a damage report with final cost
+PATCH {{baseUrl}}/admin/booking-cases/damage-reports/{{damageReportId}}
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "status": "RESOLVED",
+  "finalCost": 350000,
+  "resolutionNote": "Approved genuine A12 dark-slide replacement fee of 350,000 VND."
+}
+
+### Admin: Execute deposit & damage settlement for a completed order
+POST {{baseUrl}}/admin/booking-cases/orders/{{bookingId}}/damage-settlement
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Admin: Get deposit & damage settlement summary for an order
+GET {{baseUrl}}/admin/booking-cases/orders/{{bookingId}}/damage-settlement
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+
+### Admin: Confirm pending deposit refund after damage settlement
+POST {{baseUrl}}/admin/booking-cases/orders/{{bookingId}}/damage-settlement/refund-confirmation
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reference": "VNPAY-REFUND-20261228-01"
+}
+
+### Admin: Record manual payment for outstanding damage exceeding deposit
+POST {{baseUrl}}/admin/booking-cases/orders/{{bookingId}}/damage-settlement/payments
+Authorization: Bearer {{adminLogin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "reference": "BANK-TRANSFER-DAMAGE-20261228",
+  "amount": 150000
+}

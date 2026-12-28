@@ -207,6 +207,10 @@ export function invalidateCacheForMutation(url: string | undefined): void {
     invalidateByPrefixes(["/provider/bookings", "/provider/dashboard", "/provider/spaces"]);
     return;
   }
+  if (clean.startsWith("/booking-cases")) {
+    invalidateByPrefixes(["/booking-cases", "/provider/bookings"]);
+    return;
+  }
   if (clean.startsWith("/account")) {
     invalidateByPrefixes(["/account", "/provider/account"]);
     return;
