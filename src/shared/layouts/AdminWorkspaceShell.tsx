@@ -63,7 +63,6 @@ function AdminToolbar({ sidebarCollapsed, theme, onMenuClick, onToggleSidebar, o
     { label: messages.nav.contents, href: "/contents" },
     { label: messages.nav.transactions, href: "/transactions" },
     { label: messages.nav.disputes, href: "/disputes" },
-    { label: messages.nav.aiManagement, href: "/ai-management" },
     { label: messages.nav.reports, href: "/reports" },
     { label: messages.nav.settings, href: "/settings/profile" },
   ];

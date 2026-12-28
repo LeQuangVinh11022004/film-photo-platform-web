@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { FileSpreadsheet, Plus } from "lucide-react";
 import {
   EQUIPMENT_CATEGORIES,
   FIELD_CLASS_NAME,
@@ -15,6 +15,8 @@ export interface EquipmentFiltersBarProps {
   onCategoryChange: (value: string) => void;
   onStatusChange: (value: string) => void;
   onAddClick: () => void;
+  onImportClick?: () => void;
+  importButtonLabel?: string;
 }
 
 export function EquipmentFiltersBar({
@@ -26,6 +28,8 @@ export function EquipmentFiltersBar({
   onCategoryChange,
   onStatusChange,
   onAddClick,
+  onImportClick,
+  importButtonLabel = "Import Excel",
 }: EquipmentFiltersBarProps) {
   return (
     <div className="flex flex-col gap-3 border-b border-[#e8e8e2] p-4 sm:px-5">
@@ -36,13 +40,25 @@ export function EquipmentFiltersBar({
           </h2>
           <p className="mt-1 text-sm text-[#777973]">{totalItems} total items</p>
         </div>
-        <button
-          type="button"
-          onClick={onAddClick}
-          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e]"
-        >
-          <Plus size={16} /> Add equipment
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onImportClick && (
+            <button
+              type="button"
+              onClick={onImportClick}
+              className="inline-flex h-9 w-fit items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3.5 text-sm font-semibold text-[#39724b] transition-colors hover:bg-[#eef6ef]"
+            >
+              <FileSpreadsheet size={16} />
+              {importButtonLabel}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onAddClick}
+            className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white hover:bg-[#2f603e]"
+          >
+            <Plus size={16} /> Add equipment
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">

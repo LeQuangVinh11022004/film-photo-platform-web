@@ -148,7 +148,7 @@ export type AdminDispute = {
 	updatedAt: string | null;
 };
 
-export type AdminConfigGroup = "GENERAL" | "BOOKING" | "PAYMENT" | "AI" | "NOTIFICATION";
+export type AdminConfigGroup = "GENERAL" | "BOOKING" | "PAYMENT" | "NOTIFICATION";
 
 export type AdminConfiguration = {
 	configKey: string;
@@ -163,34 +163,6 @@ export type AdminConfigurationUpsertRequest = {
 	configGroup: AdminConfigGroup;
 	configValue: unknown;
 	description?: string | null;
-};
-
-export type AdminAiOverview = {
-	geminiApiKeyConfigured: boolean;
-	activeGeminiModel: string;
-	totalChatSessions: number;
-	totalChatMessages: number;
-	totalRestorationJobs: number;
-	pendingRestorationJobs: number;
-	completedRestorationJobs: number;
-	failedRestorationJobs: number;
-	averageRestorationMs: number | null;
-	aiConfigurations: AdminConfiguration[];
-};
-
-export type AdminPhotoRestorationJob = {
-	jobId: string;
-	userId: string;
-	userName: string;
-	photoId: string | null;
-	enhancementType: string;
-	originalFileUrl: string;
-	restoredFileUrl: string | null;
-	status: string;
-	errorMessage: string | null;
-	processingTimeMs: number | null;
-	createdAt: string;
-	completedAt: string | null;
 };
 
 export type AdminTopProviderReport = {

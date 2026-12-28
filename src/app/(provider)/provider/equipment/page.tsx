@@ -5,6 +5,11 @@ import dynamic from "next/dynamic";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { ExcelImportModal } from "@/shared/components/ExcelImportModal";
+import {
+  EQUIPMENT_EXCEL_COLUMNS,
+  parseEquipmentExcelRow,
+} from "@/features/provider-equipment/excelImport";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import {
@@ -101,6 +106,7 @@ export default function ProviderEquipmentPage() {
   const [deactivatingEquipment, setDeactivatingEquipment] =
     useState<ProviderEquipment | null>(null);
   const [deactivating, setDeactivating] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -504,6 +510,8 @@ export default function ProviderEquipmentPage() {
             setEquipmentPage(1);
           }}
           onAddClick={startCreateEquipment}
+          onImportClick={() => setImportModalOpen(true)}
+          importButtonLabel={locale === "vi" ? "Nhập Excel" : "Import Excel"}
         />
 
         <EquipmentTable
@@ -605,6 +613,39 @@ export default function ProviderEquipmentPage() {
           onConfirm={() => void confirmDeleteEquipment()}
         />
       )}
+
+      <ExcelImportModal
+        open={importModalOpen}
+        locale={locale}
+        title={
+          locale === "vi"
+            ? "Nhập danh sách Thiết bị từ Excel"
+            : "Import Equipment from Excel"
+        }
+        description={
+          locale === "vi"
+            ? "Hỗ trợ nhập nhiều mã serial trên cùng 1 dòng (ngăn cách bằng dấu ; hoặc ,) và thông số dạng Key: Value mà không cần gõ JSON."
+            : "Supports multiple serial numbers per row (separated by ; or ,) and plain Key: Value specifications without writing JSON."
+        }
+        templateFilename="provider-equipment-template.xlsx"
+        columns={EQUIPMENT_EXCEL_COLUMNS}
+        parseRow={(raw) => parseEquipmentExcelRow(raw)}
+        importRow={async (item) => {
+          const created = await createMyProviderEquipment(item.primary);
+          for (const extraSerial of item.extraSerialNumbers) {
+            await addMyProviderEquipmentUnit(created.equipmentId, {
+              serialNumber: extraSerial,
+              status: "ACTIVE",
+              conditionStatus: "GOOD",
+              statusNote: null,
+            });
+          }
+        }}
+        onClose={() => setImportModalOpen(false)}
+        onCompleted={() => {
+          setEquipmentReloadKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }

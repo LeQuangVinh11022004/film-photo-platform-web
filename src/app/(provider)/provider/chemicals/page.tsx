@@ -5,6 +5,11 @@ import dynamic from "next/dynamic";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { ExcelImportModal } from "@/shared/components/ExcelImportModal";
+import {
+  CHEMICAL_EXCEL_COLUMNS,
+  parseChemicalExcelRow,
+} from "@/features/provider-chemical/excelImport";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import type { PagedResponse } from "@/types";
@@ -121,6 +126,7 @@ export default function ProviderChemicalsPage() {
   const [stockForm, setStockForm] =
     useState<StockAdjustmentFormValues>(INITIAL_STOCK_FORM);
   const [savingAdjustment, setSavingAdjustment] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -428,6 +434,8 @@ export default function ProviderChemicalsPage() {
             setChemicalPage(1);
           }}
           onAddClick={startCreateChemical}
+          onImportClick={() => setImportModalOpen(true)}
+          importButtonLabel={locale === "vi" ? "Nhập Excel" : "Import Excel"}
         />
 
         <ChemicalTable
@@ -515,6 +523,31 @@ export default function ProviderChemicalsPage() {
           onConfirm={() => void confirmDeleteChemical()}
         />
       )}
+
+      <ExcelImportModal
+        open={importModalOpen}
+        locale={locale}
+        title={
+          locale === "vi"
+            ? "Nhập danh sách Hóa chất từ Excel"
+            : "Import Darkroom Chemicals from Excel"
+        }
+        description={
+          locale === "vi"
+            ? "Tải file mẫu .xlsx và điền danh sách hóa chất phòng tối. Lưu ý: nếu tồn kho đầu kỳ > 0 thì cột expiresOn phải là ngày còn hạn (YYYY-MM-DD)."
+            : "Download the .xlsx template to bulk-add darkroom chemicals. Note: when stockQuantity > 0, expiresOn must be an unexpired date (YYYY-MM-DD)."
+        }
+        templateFilename="provider-chemicals-template.xlsx"
+        columns={CHEMICAL_EXCEL_COLUMNS}
+        parseRow={(raw) => parseChemicalExcelRow(raw)}
+        importRow={async (item) => {
+          await createMyProviderChemical(item);
+        }}
+        onClose={() => setImportModalOpen(false)}
+        onCompleted={() => {
+          setChemicalReloadKey((k) => k + 1);
+        }}
+      />
     </div>
   );
 }

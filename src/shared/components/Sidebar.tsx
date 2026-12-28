@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Aperture, BadgeDollarSign, Bot, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, Film, FlaskConical, Layers, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
+import { Aperture, BadgeDollarSign, Bug, Building2, CalendarDays, Camera, ChartNoAxesCombined, ClipboardCheck, CreditCard, Film, FlaskConical, Layers, LayoutDashboard, MessageCircle, MessageSquareWarning, Package, Settings2, Star, Tags, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { useAdminLanguage } from "@/shared/providers/AdminLanguageProvider";
 import { useAdminProfile } from "@/shared/providers/AdminProfileProvider";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
@@ -22,7 +22,6 @@ const iconByPath: Record<string, LucideIcon> = {
   "/content": ClipboardCheck,
   "/transactions": CreditCard,
   "/disputes": MessageSquareWarning,
-  "/ai-management": Bot,
   "/reports": ChartNoAxesCombined,
   "/errors": Bug,
   "/settings/profile": Settings2,
@@ -89,7 +88,6 @@ export const Sidebar = memo(function Sidebar({ role, collapsed = false, onNaviga
             { label: adminMessages.nav.contents, href: "/contents" },
             { label: adminMessages.nav.transactions, href: "/transactions" },
             { label: adminMessages.nav.disputes, href: "/disputes" },
-            { label: adminMessages.nav.aiManagement, href: "/ai-management" },
             { label: adminMessages.nav.reports, href: "/reports" },
             { label: adminMessages.nav.settings, href: "/settings/profile" },
           ],
