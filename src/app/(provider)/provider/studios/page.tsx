@@ -24,8 +24,14 @@ import { ProviderSpaceEmptyState } from "@/features/provider-space/components/Pr
 import { ProviderSpaceFiltersBar } from "@/features/provider-space/components/ProviderSpaceFiltersBar";
 import { ProviderSpaceTable } from "@/features/provider-space/components/ProviderSpaceTable";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { ExcelImportModal } from "@/shared/components/ExcelImportModal";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
+import {
+  STUDIO_EXCEL_COLUMNS,
+  enrichSpaceWithBestEffortGeocoding,
+  parseStudioExcelRow,
+} from "@/features/provider-space/excelImport";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import type { PagedResponse } from "@/types";
@@ -87,6 +93,7 @@ export default function ProviderStudiosPage() {
   const [deletingSpace, setDeletingSpace] = useState(false);
   const [deactivatingSpace, setDeactivatingSpace] = useState<ProviderSpace | null>(null);
   const [deactivating, setDeactivating] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,6 +148,7 @@ export default function ProviderStudiosPage() {
   );
 
   const addButtonLabel = locale === "vi" ? "Thêm studio mới" : "Add new studio";
+  const importButtonLabel = locale === "vi" ? "Nhập Excel" : "Import Excel";
 
   function resetFilters() {
     if (status) {
@@ -389,7 +397,9 @@ export default function ProviderStudiosPage() {
           singularLabel="studio"
           pluralLabel="studios"
           addButtonLabel={addButtonLabel}
+          importButtonLabel={importButtonLabel}
           onAdd={startCreate}
+          onImport={() => setImportModalOpen(true)}
         />
       ) : (
         <section
@@ -401,6 +411,7 @@ export default function ProviderStudiosPage() {
             heading={locale === "vi" ? "Tất cả studio" : "All studios"}
             pluralLabel="studios"
             addButtonLabel={addButtonLabel}
+            importButtonLabel={importButtonLabel}
             totalItems={result?.totalItems ?? 0}
             currentPage={currentPage}
             pageSize={PAGE_SIZE}
@@ -408,6 +419,7 @@ export default function ProviderStudiosPage() {
             status={status}
             onPageChange={handlePageChange}
             onAddClick={startCreate}
+            onImportClick={() => setImportModalOpen(true)}
             onQueryChange={setQuery}
             onStatusChange={(value) => {
               setLoading(true);
@@ -515,6 +527,27 @@ export default function ProviderStudiosPage() {
           onConfirm={() => void handleDeleteSpace()}
         />
       )}
+      <ExcelImportModal
+        open={importModalOpen}
+        locale={locale}
+        title={locale === "vi" ? "Nhập danh sách Studio từ Excel" : "Import Studios from Excel"}
+        description={
+          locale === "vi"
+            ? "Tải file mẫu .xlsx, điền thông tin cơ bản (tên, địa chỉ, sức chứa, giá/giờ) để thêm nhanh nhiều studio cùng lúc."
+            : "Download the .xlsx template and fill in studio rows (optional columns use sensible studio defaults automatically)."
+        }
+        templateFilename="provider-studios-template.xlsx"
+        columns={STUDIO_EXCEL_COLUMNS}
+        parseRow={(raw) => parseStudioExcelRow(raw)}
+        importRow={async (item) => {
+          const enriched = await enrichSpaceWithBestEffortGeocoding(item);
+          await createMyProviderSpace(enriched);
+        }}
+        onClose={() => setImportModalOpen(false)}
+        onCompleted={() => {
+          void refreshSpaces();
+        }}
+      />
     </div>
   );
 }

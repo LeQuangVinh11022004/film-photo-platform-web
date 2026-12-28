@@ -1,13 +1,17 @@
 "use client";
 
+import { FileSpreadsheet } from "lucide-react";
+
 export interface ProviderSpaceEmptyStateProps {
   variant: "loading" | "error" | "empty";
   initials: string;
   singularLabel: string;
   pluralLabel: string;
   addButtonLabel: string;
+  importButtonLabel?: string;
   onRetry?: () => void;
   onAdd?: () => void;
+  onImport?: () => void;
 }
 
 export function ProviderSpaceEmptyState({
@@ -16,8 +20,10 @@ export function ProviderSpaceEmptyState({
   singularLabel,
   pluralLabel,
   addButtonLabel,
+  importButtonLabel = "Import Excel",
   onRetry,
   onAdd,
+  onImport,
 }: ProviderSpaceEmptyStateProps) {
   if (variant === "loading") {
     return (
@@ -62,14 +68,28 @@ export function ProviderSpaceEmptyState({
           Add your first {singularLabel} to make it available for customers to
           reserve.
         </p>
-        {onAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="mt-5 h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]"
-          >
-            {addButtonLabel}
-          </button>
+        {(onAdd || onImport) && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            {onAdd && (
+              <button
+                type="button"
+                onClick={onAdd}
+                className="h-9 rounded-md bg-[#39724b] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2f603e]"
+              >
+                {addButtonLabel}
+              </button>
+            )}
+            {onImport && (
+              <button
+                type="button"
+                onClick={onImport}
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-4 text-sm font-semibold text-[#39724b] transition-colors hover:bg-[#eef6ef]"
+              >
+                <FileSpreadsheet size={16} />
+                {importButtonLabel}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </section>

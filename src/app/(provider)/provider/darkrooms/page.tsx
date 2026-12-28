@@ -24,8 +24,14 @@ import { ProviderSpaceEmptyState } from "@/features/provider-space/components/Pr
 import { ProviderSpaceFiltersBar } from "@/features/provider-space/components/ProviderSpaceFiltersBar";
 import { ProviderSpaceTable } from "@/features/provider-space/components/ProviderSpaceTable";
 import { ConfirmDeleteDialog } from "@/shared/components/ConfirmDeleteDialog";
+import { ExcelImportModal } from "@/shared/components/ExcelImportModal";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { Pagination } from "@/shared/components/Pagination";
+import {
+  DARKROOM_EXCEL_COLUMNS,
+  enrichSpaceWithBestEffortGeocoding,
+  parseDarkroomExcelRow,
+} from "@/features/provider-space/excelImport";
 import { useApiRevalidationVersion } from "@/shared/hooks/useSmartApiRevalidation";
 import { useProviderLanguage } from "@/shared/providers/ProviderLanguageProvider";
 import type { PagedResponse } from "@/types";
@@ -87,6 +93,7 @@ export default function ProviderDarkroomsPage() {
   const [deletingSpace, setDeletingSpace] = useState(false);
   const [deactivatingSpace, setDeactivatingSpace] = useState<ProviderSpace | null>(null);
   const [deactivating, setDeactivating] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,6 +149,7 @@ export default function ProviderDarkroomsPage() {
 
   const addButtonLabel =
     locale === "vi" ? "Thêm phòng tối mới" : "Add new darkroom";
+  const importButtonLabel = locale === "vi" ? "Nhập Excel" : "Import Excel";
 
   function resetFilters() {
     if (status) {
@@ -390,7 +398,9 @@ export default function ProviderDarkroomsPage() {
           singularLabel="darkroom"
           pluralLabel="darkrooms"
           addButtonLabel={addButtonLabel}
+          importButtonLabel={importButtonLabel}
           onAdd={startCreate}
+          onImport={() => setImportModalOpen(true)}
         />
       ) : (
         <section
@@ -402,6 +412,7 @@ export default function ProviderDarkroomsPage() {
             heading={locale === "vi" ? "Tất cả phòng tối" : "All darkrooms"}
             pluralLabel="darkrooms"
             addButtonLabel={addButtonLabel}
+            importButtonLabel={importButtonLabel}
             totalItems={result?.totalItems ?? 0}
             currentPage={currentPage}
             pageSize={PAGE_SIZE}
@@ -409,6 +420,7 @@ export default function ProviderDarkroomsPage() {
             status={status}
             onPageChange={handlePageChange}
             onAddClick={startCreate}
+            onImportClick={() => setImportModalOpen(true)}
             onQueryChange={setQuery}
             onStatusChange={(value) => {
               setLoading(true);
@@ -516,6 +528,31 @@ export default function ProviderDarkroomsPage() {
           onConfirm={() => void handleDeleteSpace()}
         />
       )}
+      <ExcelImportModal
+        open={importModalOpen}
+        locale={locale}
+        title={
+          locale === "vi"
+            ? "Nhập danh sách Phòng tối từ Excel"
+            : "Import Darkrooms from Excel"
+        }
+        description={
+          locale === "vi"
+            ? "Tải file mẫu .xlsx, điền thông tin cơ bản (tên, địa chỉ, sức chứa, giá/giờ) và quy trình tráng rửa để tạo nhanh nhiều phòng tối."
+            : "Download the .xlsx template and fill in darkroom rows (processes, formats, and lab amenities include smart defaults)."
+        }
+        templateFilename="provider-darkrooms-template.xlsx"
+        columns={DARKROOM_EXCEL_COLUMNS}
+        parseRow={(raw) => parseDarkroomExcelRow(raw)}
+        importRow={async (item) => {
+          const enriched = await enrichSpaceWithBestEffortGeocoding(item);
+          await createMyProviderSpace(enriched);
+        }}
+        onClose={() => setImportModalOpen(false)}
+        onCompleted={() => {
+          void refreshSpaces();
+        }}
+      />
     </div>
   );
 }

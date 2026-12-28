@@ -1,5 +1,6 @@
 "use client";
 
+import { FileSpreadsheet } from "lucide-react";
 import { Pagination } from "@/shared/components/Pagination";
 
 const FIELD_CLASS_NAME =
@@ -17,6 +18,8 @@ export interface ProviderSpaceFiltersBarProps {
   status: string;
   onPageChange: (page: number) => void;
   onAddClick: () => void;
+  onImportClick?: () => void;
+  importButtonLabel?: string;
   onQueryChange: (value: string) => void;
   onStatusChange: (value: string) => void;
 }
@@ -33,6 +36,8 @@ export function ProviderSpaceFiltersBar({
   status,
   onPageChange,
   onAddClick,
+  onImportClick,
+  importButtonLabel = "Import Excel",
   onQueryChange,
   onStatusChange,
 }: ProviderSpaceFiltersBarProps) {
@@ -61,6 +66,16 @@ export function ProviderSpaceFiltersBar({
           >
             {addButtonLabel}
           </button>
+          {onImportClick && (
+            <button
+              type="button"
+              onClick={onImportClick}
+              className="inline-flex h-9 w-fit shrink-0 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3.5 text-sm font-semibold text-[#39724b] transition-colors hover:bg-[#eef6ef]"
+            >
+              <FileSpreadsheet size={16} />
+              {importButtonLabel}
+            </button>
+          )}
         </div>
         <div className="grid gap-2 sm:grid-cols-[minmax(180px,260px)_150px]">
           <label className="sr-only" htmlFor={`${idPrefix}-search`}>

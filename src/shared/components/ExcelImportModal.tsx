@@ -24,11 +24,22 @@ type ExcelImportModalProps<T> = {
 	description: string;
 	templateFilename: string;
 	columns: ExcelColumnDef[];
+	locale?: "en" | "vi";
 	parseRow: (raw: Record<string, string>, rowNumber: number) => { parsed?: T; error?: string };
 	importRow: (item: T) => Promise<void>;
 	onClose: () => void;
 	onCompleted: (importedCount: number) => void;
 };
+
+function formatCellValue(value: unknown): string {
+	if (value instanceof Date && !Number.isNaN(value.getTime())) {
+		const y = value.getFullYear();
+		const m = String(value.getMonth() + 1).padStart(2, "0");
+		const d = String(value.getDate()).padStart(2, "0");
+		return `${y}-${m}-${d}`;
+	}
+	return String(value ?? "").trim();
+}
 
 export function ExcelImportModal<T>({
 	open,
@@ -36,11 +47,13 @@ export function ExcelImportModal<T>({
 	description,
 	templateFilename,
 	columns,
+	locale = "en",
 	parseRow,
 	importRow,
 	onClose,
 	onCompleted,
 }: ExcelImportModalProps<T>) {
+	const isVi = locale === "vi";
 	const fileInputRef = useRef<HTMLInputElement | null>(null);
 	const [fileName, setFileName] = useState("");
 	const [rows, setRows] = useState<ParsedExcelRow<T>[]>([]);
@@ -53,6 +66,16 @@ export function ExcelImportModal<T>({
 
 	const validRows = rows.filter((r) => r.parsed !== undefined && !r.error);
 	const invalidRows = rows.filter((r) => Boolean(r.error));
+
+	function handleClose() {
+		if (importing) return;
+		setFileName("");
+		setRows([]);
+		setParseError("");
+		setProgress({ done: 0, total: 0, succeeded: 0, failed: 0 });
+		setRowFailures([]);
+		onClose();
+	}
 
 	async function handleDownloadTemplate() {
 		const XLSX = await import("xlsx");
@@ -77,24 +100,31 @@ export function ExcelImportModal<T>({
 		try {
 			const XLSX = await import("xlsx");
 			const buffer = await file.arrayBuffer();
-			const workbook = XLSX.read(buffer, { type: "array" });
+			const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
 			const firstSheet = workbook.SheetNames[0];
 			if (!firstSheet) {
-				setParseError("The uploaded workbook has no sheets.");
+				setParseError(
+					isVi ? "Tệp tải lên không có trang tính nào." : "The uploaded workbook has no sheets.",
+				);
 				setRows([]);
 				return;
 			}
 			const sheet = workbook.Sheets[firstSheet];
 			const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "" });
 			if (jsonRows.length === 0) {
-				setParseError("No data rows found. Make sure row 1 contains the template column headers.");
+				setParseError(
+					isVi
+						? "Không tìm thấy dòng dữ liệu nào. Hãy giữ nguyên dòng 1 là tiêu đề cột của file mẫu."
+						: "No data rows found. Make sure row 1 contains the template column headers.",
+				);
 				setRows([]);
 				return;
 			}
 			const parsed: ParsedExcelRow<T>[] = jsonRows.map((record, index) => {
 				const normalized: Record<string, string> = {};
 				for (const [k, v] of Object.entries(record)) {
-					normalized[k.trim().toLowerCase()] = String(v ?? "").trim();
+					const cleanKey = k.trim().replace(/\*+$/, "").trim().toLowerCase();
+					normalized[cleanKey] = formatCellValue(v);
 				}
 				const result = parseRow(normalized, index + 2);
 				return {
@@ -106,7 +136,11 @@ export function ExcelImportModal<T>({
 			});
 			setRows(parsed);
 		} catch {
-			setParseError("Could not read this file. Please upload a valid .xlsx, .xls, or .csv file.");
+			setParseError(
+				isVi
+					? "Không thể đọc tệp này. Vui lòng tải lên tệp .xlsx, .xls hoặc .csv hợp lệ."
+					: "Could not read this file. Please upload a valid .xlsx, .xls, or .csv file.",
+			);
 			setRows([]);
 		} finally {
 			if (fileInputRef.current) fileInputRef.current.value = "";
@@ -137,8 +171,10 @@ export function ExcelImportModal<T>({
 						? (err as { response: { data: { message: string } } }).response.data.message
 						: err instanceof Error
 							? err.message
-							: "Failed to import";
-				failures.push(`Row ${item.rowNumber}: ${msg}`);
+							: isVi
+								? "Nhập thất bại"
+								: "Failed to import";
+				failures.push(`${isVi ? "Dòng" : "Row"} ${item.rowNumber}: ${msg}`);
 			}
 			setProgress({ done: i + 1, total: validRows.length, succeeded, failed });
 		}
@@ -153,9 +189,7 @@ export function ExcelImportModal<T>({
 	return (
 		<div
 			className="fixed inset-0 z-50 flex items-center justify-center bg-[#171815]/45 p-4"
-			onClick={() => {
-				if (!importing) onClose();
-			}}
+			onClick={handleClose}
 		>
 			<section
 				role="dialog"
@@ -176,7 +210,7 @@ export function ExcelImportModal<T>({
 					<button
 						type="button"
 						disabled={importing}
-						onClick={onClose}
+						onClick={handleClose}
 						aria-label="Close import dialog"
 						className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#686a64] hover:bg-[#f0f0ec] disabled:opacity-50"
 					>
@@ -187,15 +221,17 @@ export function ExcelImportModal<T>({
 				<div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
 					{/* Step 1: Download Template & Upload File */}
 					<div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e5e8e2] bg-[#f8faf7] p-4">
-						<div>
-							<p className="text-sm font-semibold text-[#20221f]">1. Download Excel template</p>
-							<p className="mt-0.5 text-xs text-[#686a64]">
-								Columns: {columns.map((c) => `${c.key}${c.required ? "*" : ""}`).join(", ")}
+						<div className="min-w-0 flex-1">
+							<p className="text-sm font-semibold text-[#20221f]">
+								{isVi ? "1. Tải file mẫu Excel (.xlsx)" : "1. Download Excel template"}
+							</p>
+							<p className="mt-0.5 break-words text-xs text-[#686a64]">
+								{isVi ? "Các cột" : "Columns"}: {columns.map((c) => `${c.key}${c.required ? "*" : ""}`).join(", ")}
 							</p>
 						</div>
 						<Button type="button" variant="outlinePrimary" onClick={() => void handleDownloadTemplate()}>
 							<Download size={16} />
-							Download .xlsx Template
+							{isVi ? "Tải mẫu .xlsx" : "Download .xlsx Template"}
 						</Button>
 					</div>
 
@@ -210,7 +246,11 @@ export function ExcelImportModal<T>({
 						/>
 						<Upload size={24} className="mx-auto text-[#39724b]" />
 						<p className="mt-2 text-sm font-semibold text-[#20221f]">
-							{fileName ? `Selected: ${fileName}` : "2. Upload filled Excel (.xlsx, .xls) or CSV file"}
+							{fileName
+								? `${isVi ? "Đã chọn" : "Selected"}: ${fileName}`
+								: isVi
+									? "2. Tải lên file Excel (.xlsx, .xls) hoặc CSV đã điền thông tin"
+									: "2. Upload filled Excel (.xlsx, .xls) or CSV file"}
 						</p>
 						<Button
 							type="button"
@@ -220,7 +260,7 @@ export function ExcelImportModal<T>({
 							onClick={() => fileInputRef.current?.click()}
 						>
 							<Upload size={15} />
-							Choose Excel / CSV File
+							{isVi ? "Chọn file Excel / CSV" : "Choose Excel / CSV File"}
 						</Button>
 					</div>
 
@@ -235,12 +275,12 @@ export function ExcelImportModal<T>({
 							<div className="flex flex-wrap items-center gap-3 text-sm">
 								<span className="inline-flex items-center gap-1.5 rounded-full bg-[#e5f0e8] px-3 py-1 font-semibold text-[#39724b]">
 									<CheckCircle2 size={14} />
-									{validRows.length} valid rows
+									{validRows.length} {isVi ? "dòng hợp lệ" : "valid rows"}
 								</span>
 								{invalidRows.length > 0 && (
 									<span className="inline-flex items-center gap-1.5 rounded-full bg-[#fdf1ef] px-3 py-1 font-semibold text-[#a34d42]">
 										<AlertCircle size={14} />
-										{invalidRows.length} invalid rows (skipped)
+										{invalidRows.length} {isVi ? "dòng lỗi (bỏ qua)" : "invalid rows (skipped)"}
 									</span>
 								)}
 							</div>
@@ -249,13 +289,13 @@ export function ExcelImportModal<T>({
 								<table className="w-full border-collapse text-left text-xs">
 									<thead className="sticky top-0 bg-[#f8f8f5] font-semibold uppercase text-[#64665f]">
 										<tr>
-											<th className="px-3 py-2">Row</th>
+											<th className="px-3 py-2">{isVi ? "Dòng" : "Row"}</th>
 											{columns.slice(0, 4).map((c) => (
 												<th key={c.key} className="px-3 py-2">
 													{c.label}
 												</th>
 											))}
-											<th className="px-3 py-2">Validation</th>
+											<th className="px-3 py-2">{isVi ? "Kiểm tra" : "Validation"}</th>
 										</tr>
 									</thead>
 									<tbody className="divide-y divide-[#eeeeea]">
@@ -271,7 +311,9 @@ export function ExcelImportModal<T>({
 													{row.error ? (
 														<span className="font-medium text-[#a34d42]">{row.error}</span>
 													) : (
-														<span className="font-semibold text-[#39724b]">Ready</span>
+														<span className="font-semibold text-[#39724b]">
+															{isVi ? "Sẵn sàng" : "Ready"}
+														</span>
 													)}
 												</td>
 											</tr>
@@ -285,12 +327,16 @@ export function ExcelImportModal<T>({
 					{progress.total > 0 && (
 						<div className="rounded-lg border border-[#dce6de] bg-[#f4f8f5] p-4 text-sm">
 							<p className="font-semibold text-[#20221f]">
-								Import progress: {progress.done}/{progress.total} ·{" "}
-								<span className="text-[#39724b]">{progress.succeeded} succeeded</span>
+								{isVi ? "Tiến độ nhập" : "Import progress"}: {progress.done}/{progress.total} ·{" "}
+								<span className="text-[#39724b]">
+									{progress.succeeded} {isVi ? "thành công" : "succeeded"}
+								</span>
 								{progress.failed > 0 && (
 									<>
 										{" · "}
-										<span className="text-[#a34d42]">{progress.failed} failed</span>
+										<span className="text-[#a34d42]">
+											{progress.failed} {isVi ? "thất bại" : "failed"}
+										</span>
 									</>
 								)}
 							</p>
@@ -306,8 +352,8 @@ export function ExcelImportModal<T>({
 				</div>
 
 				<footer className="flex flex-col-reverse gap-2 border-t border-[#e8e8e2] bg-[#fafaf8] px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
-					<Button type="button" variant="secondary" disabled={importing} onClick={onClose}>
-						Close
+					<Button type="button" variant="secondary" disabled={importing} onClick={handleClose}>
+						{isVi ? "Đóng" : "Close"}
 					</Button>
 					<Button
 						type="button"
@@ -316,7 +362,13 @@ export function ExcelImportModal<T>({
 						onClick={() => void handleImport()}
 					>
 						<FileSpreadsheet size={16} />
-						{importing ? `Importing (${progress.done}/${progress.total})…` : `Import ${validRows.length} Valid Row(s)`}
+						{importing
+							? isVi
+								? `Đang nhập (${progress.done}/${progress.total})…`
+								: `Importing (${progress.done}/${progress.total})…`
+							: isVi
+								? `Nhập ${validRows.length} dòng hợp lệ`
+								: `Import ${validRows.length} Valid Row(s)`}
 					</Button>
 				</footer>
 			</section>
