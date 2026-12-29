@@ -25,6 +25,7 @@ const pageSize = 10;
 export default function ProviderCommunityPage() {
   const revalidationVersion = useApiRevalidationVersion();
   const lastRevalidationVersion = useRef(revalidationVersion);
+  const silentRefreshRef = useRef(false);
   const { messages } = useProviderLanguage();
   const t = messages.community;
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
@@ -51,8 +52,11 @@ export default function ProviderCommunityPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const isBackgroundRefresh = lastRevalidationVersion.current !== revalidationVersion;
+    const isBackgroundRefresh =
+      lastRevalidationVersion.current !== revalidationVersion ||
+      silentRefreshRef.current;
     lastRevalidationVersion.current = revalidationVersion;
+    silentRefreshRef.current = false;
     const load = async () => {
       if (!isBackgroundRefresh) setLoading(true);
       setLoadError("");
@@ -120,17 +124,20 @@ export default function ProviderCommunityPage() {
 
   async function handleConfirmDelete() {
     if (!deletingPost || deleting) return;
+    const targetPostId = deletingPost.postId;
     setDeleting(true);
     setDeleteError("");
     try {
-      await deleteCommunityPost(deletingPost.postId);
-      const remainingOnPage = posts.filter((item) => item.postId !== deletingPost.postId);
+      await deleteCommunityPost(targetPostId);
+      const remainingOnPage = posts.filter((item) => item.postId !== targetPostId);
       setPosts(remainingOnPage);
       setTotalItems((count) => Math.max(0, count - 1));
       setDeletingPost(null);
       if (remainingOnPage.length === 0 && page > 1) {
+        silentRefreshRef.current = true;
         setPage((current) => current - 1);
       } else {
+        silentRefreshRef.current = true;
         setRefreshKey((key) => key + 1);
       }
     } catch (error) {
