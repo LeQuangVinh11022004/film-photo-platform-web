@@ -4,8 +4,6 @@ import { convertBookingFromUtc } from "@/shared/utils/scheduleTimezone";
 import type { PagedResponse } from "@/types";
 import type { ProviderBooking, ProviderBookingAllocation, ProviderBookingCancellation } from "../types";
 
-export const reservationEndpoint = endpoints.reservations;
-
 export async function listProviderBookings(params: { status?: string; page?: number; pageSize?: number } = {}) {
 	const response = await httpClient.get<PagedResponse<ProviderBooking>>(endpoints.provider.bookings, { params });
 	return {
