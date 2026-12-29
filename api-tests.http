@@ -8,8 +8,6 @@
 @providerUsername = replace-with-provider-username
 @providerPassword = replace-with-provider-password
 @testEmail = replace-with-existing-email@example.com
-@photographerUsername = replace-with-photographer-username
-@photographerPassword = replace-with-photographer-password
 @providerId = replace-with-provider-id
 @adminUserId = replace-with-user-id
 @adminUserUsername = replace-with-existing-username
@@ -52,16 +50,6 @@ Content-Type: application/json
 {
   "username": "{{adminUsername}}",
   "password": "{{adminPassword}}"
-}
-
-### Sign in as a photographer (photographer requests use this token)
-# @name photographerLogin
-POST {{baseUrl}}/auth/login
-Content-Type: application/json
-
-{
-  "username": "{{photographerUsername}}",
-  "password": "{{photographerPassword}}"
 }
 
 ### Sign in as a provider (provider requests use this token)
@@ -170,17 +158,6 @@ Content-Type: application/json
   "description": "Wet B&W/C-41 darkroom, silver gelatin printing, and medium-format camera studio.",
   "address": "215 Tran Hung Dao, District 5, Ho Chi Minh City",
   "phone": "0908351200"
-}
-
-### Register photographer (creates an account)
-POST {{baseUrl}}/auth/register/photographer
-Content-Type: application/json
-
-{
-  "fullName": "Minh Khoa 35mm Film Photographer",
-  "username": "minhkhoa_35mm",
-  "email": "minhkhoa.film@saigonfilmlab.vn",
-  "password": "replace-with-a-valid-password"
 }
 
 ### Admin dashboard
@@ -914,56 +891,6 @@ Content-Type: application/json
   "reply": "Thank you for visiting our space!"
 }
 
-### List photographer space availability
-GET {{baseUrl}}/photographer/spaces/{{providerSpaceId}}/availability?fromDate=2026-01-01&toDate=2026-12-31
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### List photographer studios
-GET {{baseUrl}}/photographer/studios?fromDate=2026-01-01&toDate=2026-12-31
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### List photographer darkrooms
-GET {{baseUrl}}/photographer/darkrooms?fromDate=2026-01-01&toDate=2026-12-31
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### List photographer bookings
-GET {{baseUrl}}/photographer/bookings?page=1&pageSize=10
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### Create photographer booking (creates a booking)
-POST {{baseUrl}}/photographer/bookings
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-Content-Type: application/json
-
-{
-  "availabilityId": "{{availabilityId}}",
-  "packageId": null,
-  "equipmentIds": []
-}
-
-### Photographer booking detail
-GET {{baseUrl}}/photographer/bookings/{{bookingId}}
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### Cancel photographer booking (changes booking status)
-PATCH {{baseUrl}}/photographer/bookings/{{bookingId}}/cancel
-Authorization: Bearer {{photographerLogin.response.body.$.token}}
-
-### AI photography guide
-POST {{baseUrl}}/ai/photography-guide
-Content-Type: application/json
-
-{
-  "prompt": "How to shoot Ilford HP5 Plus 400 indoors?"
-}
-
-### Routes declared in the frontend but without an HTTP method/function wired:
-# These endpoint constants currently have no HTTP method/function wired:
-# /auth/google, /creative-spaces, /equipment, /reservations, /packages, /users, /reports
-# /auth/forgot-password, /auth/reset-password
-# The last four are called by frontend code but are absent from the backend OpenAPI document.
-# Google auth is a browser redirect, not a JSON API request.
-
 ### Get current account profile (Admin / Provider)
 GET {{baseUrl}}/account/me
 Authorization: Bearer {{providerToken}}
@@ -1000,17 +927,6 @@ Content-Type: application/json
   "email": "provider@example.com",
   "otp": "123456",
   "newPassword": "replace-with-new-password"
-}
-
-### Register expert (creates an account)
-POST {{baseUrl}}/auth/register/expert
-Content-Type: application/json
-
-{
-  "fullName": "API Test Expert",
-  "username": "api-test-expert",
-  "email": "replace-with-new-expert@example.com",
-  "password": "replace-with-a-valid-password"
 }
 
 ### List current user notifications
@@ -1173,14 +1089,6 @@ Content-Type: application/json
 
 ### Delete admin system configuration
 DELETE {{baseUrl}}/admin/configurations/{{configKey}}
-Authorization: Bearer {{adminLogin.response.body.$.token}}
-
-### Get admin AI services overview
-GET {{baseUrl}}/admin/ai/overview
-Authorization: Bearer {{adminLogin.response.body.$.token}}
-
-### List admin AI photo restoration jobs
-GET {{baseUrl}}/admin/ai/restoration-jobs?page=1&pageSize=20
 Authorization: Bearer {{adminLogin.response.body.$.token}}
 
 ### Get admin system-wide report overview

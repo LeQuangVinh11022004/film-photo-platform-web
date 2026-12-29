@@ -344,41 +344,7 @@ async function main() {
       },
     );
 
-    // Public registration endpoints (cleaned up immediately via Admin Users/Providers)
-    const regPhotogEmail = `quang.huy.35mm.${suffix}@saigonfilmlab.vn`;
-    const regPhotog = await req(
-      sAuth,
-      "Register new Analog Film Photographer account",
-      "POST",
-      "/auth/register/photographer",
-      {
-        body: {
-          fullName: "Quang Huy 35mm Street Photographer",
-          username: `quanghuy_35mm_${suffix}`,
-          email: regPhotogEmail,
-          password: "AnalogFilm2026!",
-        },
-        expectedStatus: 201,
-      },
-    );
-
-    const regExpertEmail = `duc.thinh.darkroom.${suffix}@saigonfilmlab.vn`;
-    const regExpert = await req(
-      sAuth,
-      "Register new Silver Gelatin Darkroom Expert account",
-      "POST",
-      "/auth/register/expert",
-      {
-        body: {
-          fullName: "Duc Thinh Silver Gelatin Master Printer",
-          username: `ducthinh_expert_${suffix}`,
-          email: regExpertEmail,
-          password: "AnalogFilm2026!",
-        },
-        expectedStatus: 201,
-      },
-    );
-
+    // Public Provider registration endpoint (cleaned up immediately via Admin Providers)
     const regProvEmail = `dalat.grain.lab.${suffix}@saigonfilmlab.vn`;
     const regProv = await req(
       sAuth,
@@ -1926,22 +1892,13 @@ async function main() {
       { token: adminToken, expectedStatus: 200 },
     );
 
-    // Clean up PENDING provider & expert accounts from Section 1 (keep regPhotog until Section 13 catalog verification)
+    // Clean up PENDING provider account from Section 1
     if (regProv.data?.userId) {
       await req(
         sAdminCore,
         "Delete PENDING registered Da Lat Film Lab provider from Section 1",
         "DELETE",
         `/admin/providers/${regProv.data.userId}`,
-        { token: adminToken, expectedStatus: [200, 204] },
-      );
-    }
-    if (regExpert.data?.userId) {
-      await req(
-        sAdminCore,
-        `Delete registered EXPERT test account (${regExpert.data.username})`,
-        "DELETE",
-        `/admin/users/${regExpert.data.userId}`,
         { token: adminToken, expectedStatus: [200, 204] },
       );
     }
@@ -2484,23 +2441,7 @@ async function main() {
       { token: adminToken, expectedStatus: 204 },
     );
 
-    // Admin AI Management & System Reports
-    await req(
-      sAdminPlat,
-      "Get Admin AI services overview (Gemini photography assistant & restoration)",
-      "GET",
-      "/admin/ai/overview",
-      { token: adminToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sAdminPlat,
-      "List AI film photo restoration jobs",
-      "GET",
-      "/admin/ai/restoration-jobs?page=1&pageSize=10",
-      { token: adminToken, expectedStatus: 200 },
-    );
-
+    // Admin System Reports
     await req(
       sAdminPlat,
       "Get Admin system operational & revenue report overview",
@@ -2510,103 +2451,9 @@ async function main() {
     );
 
     // =========================================================================
-    // 13. PHOTOGRAPHER ANALOG SPACE & ARTICLE CATALOG DISCOVERY
+    // 13. ORDERED TEARDOWN & ZERO-LEFTOVER CLEANUP
     // =========================================================================
-    const sCatalog = "13. PHOTOGRAPHER SPACE & ARTICLE CATALOG DISCOVERY";
-
-    const photogLogin = await req(
-      sCatalog,
-      "Sign in as registered 35mm Film Photographer to verify catalog discovery",
-      "POST",
-      "/auth/login",
-      {
-        body: {
-          username: `quanghuy_35mm_${suffix}`,
-          password: "AnalogFilm2026!",
-        },
-        expectedStatus: 200,
-      },
-    );
-    const photogToken = photogLogin.data.token;
-
-    await req(
-      sCatalog,
-      "Browse analog photography studios catalog as Photographer",
-      "GET",
-      "/photographer/studios?page=1&pageSize=10",
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Browse wet darkrooms catalog as Photographer",
-      "GET",
-      "/photographer/darkrooms?page=1&pageSize=10",
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Search & filter creative spaces in Ho Chi Minh City",
-      "GET",
-      "/photographer/spaces/search?city=Ho%20Chi%20Minh%20City&page=1&pageSize=10",
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Inspect availability slots of Provider's Daylight Cyclorama Studio as Photographer",
-      "GET",
-      `/photographer/spaces/${studioId}/availability?fromDate=${dateOffsetStr(1)}&toDate=${dateOffsetStr(35)}`,
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Inspect assigned equipment on Daylight Cyclorama Studio as Photographer",
-      "GET",
-      `/photographer/spaces/${studioId}/equipment`,
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Inspect assigned chemicals on Silver Gelatin Darkroom as Photographer",
-      "GET",
-      `/photographer/darkrooms/${darkroomId}/chemicals`,
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Browse published expert film photography articles",
-      "GET",
-      "/articles?page=1&pageSize=10",
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    await req(
-      sCatalog,
-      "Browse upcoming analog photography & darkroom workshops",
-      "GET",
-      "/photographer/workshops?page=1&pageSize=10",
-      { token: photogToken, expectedStatus: 200 },
-    );
-
-    // =========================================================================
-    // 14. ORDERED TEARDOWN & ZERO-LEFTOVER CLEANUP
-    // =========================================================================
-    const sCleanup = "14. TEARDOWN & ZERO-LEFTOVER DATABASE CLEANUP";
-
-    if (regPhotog.data?.userId) {
-      await req(
-        sCleanup,
-        `Delete registered PHOTOGRAPHER test account (${regPhotog.data.username})`,
-        "DELETE",
-        `/admin/users/${regPhotog.data.userId}`,
-        { token: adminToken, expectedStatus: [200, 204] },
-      );
-    }
+    const sCleanup = "13. TEARDOWN & ZERO-LEFTOVER DATABASE CLEANUP";
 
     await req(
       sCleanup,

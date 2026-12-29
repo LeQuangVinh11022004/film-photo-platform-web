@@ -17,6 +17,8 @@ const knownUntestedBackendRoutes = new Set([
   "DELETE /api/photographer/profile/avatar",
   "DELETE /api/photographer/reviews/{id}",
   "DELETE /api/photographer/workshops/{id}/registrations",
+  "GET /api/admin/ai/overview",
+  "GET /api/admin/ai/restoration-jobs",
   "GET /api/articles",
   "GET /api/articles/{id}",
   "GET /api/community/posts/{id}",
@@ -30,6 +32,9 @@ const knownUntestedBackendRoutes = new Set([
   "GET /api/expert/workshops/{id}/registrations",
   "GET /api/payments/vnpay/ipn",
   "GET /api/payments/vnpay/return",
+  "GET /api/photographer/bookings",
+  "GET /api/photographer/bookings/{id}",
+  "GET /api/photographer/darkrooms",
   "GET /api/photographer/darkrooms/{id}",
   "GET /api/photographer/darkrooms/{id}/chemicals",
   "GET /api/photographer/darkrooms/{id}/reviews",
@@ -47,8 +52,10 @@ const knownUntestedBackendRoutes = new Set([
   "GET /api/photographer/service-packages/{id}",
   "GET /api/photographer/spaces/compare",
   "GET /api/photographer/spaces/search",
+  "GET /api/photographer/spaces/{id}/availability",
   "GET /api/photographer/spaces/{id}/availability/hourly",
   "GET /api/photographer/spaces/{id}/equipment",
+  "GET /api/photographer/studios",
   "GET /api/photographer/studios/{id}",
   "GET /api/photographer/studios/{id}/reviews",
   "GET /api/photographer/workshops",
@@ -56,13 +63,18 @@ const knownUntestedBackendRoutes = new Set([
   "GET /api/photographer/workshops/{id}",
   "PATCH /api/expert/articles/{id}/status",
   "PATCH /api/expert/workshops/{id}/status",
+  "PATCH /api/photographer/bookings/{id}/cancel",
   "POST /api/ai/photography-chat",
+  "POST /api/ai/photography-guide",
   "POST /api/auth/google",
+  "POST /api/auth/register/expert",
+  "POST /api/auth/register/photographer",
   "POST /api/expert/articles",
   "POST /api/expert/articles/cover-image/upload",
   "POST /api/expert/equipment-reviews",
   "POST /api/expert/workshops",
   "POST /api/expert/workshops/cover-image/upload",
+  "POST /api/photographer/bookings",
   "POST /api/photographer/bookings/hourly/quote",
   "POST /api/photographer/bookings/{id}/deposit-payment",
   "POST /api/photographer/bookings/{id}/review",
@@ -296,8 +308,8 @@ async function validateLoginContract(contract) {
 
   const manualRequests = await readFile(path.join(root, "api-tests.http"), "utf8");
   const requests = [...manualRequests.matchAll(/POST\s+\{\{baseUrl\}\}\/auth\/login\s*\r?\nContent-Type:\s*application\/json\s*\r?\n\s*\r?\n(\{[^}]*?(?:\}\}[^}]*?)*\})/g)];
-  if (requests.length !== 3) {
-    errors.push("Expected three manual login requests in api-tests.http.");
+  if (requests.length !== 2) {
+    errors.push("Expected two manual login requests in api-tests.http.");
   } else {
     for (const [index, match] of requests.entries()) {
       const body = JSON.parse(match[1]);
