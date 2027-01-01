@@ -9,12 +9,9 @@ import type {
 	AdminCategoryWriteRequest,
 	AdminCommunityPost,
 	AdminCommunityPostStatus,
-	AdminConfiguration,
-	AdminConfigurationUpsertRequest,
 	AdminDispute,
 	AdminDisputeStatus,
 	AdminReviewModeration,
-	AdminSystemReport,
 	AdminTransaction,
 	AdminTransactionSummary,
 } from "../types";
@@ -187,36 +184,5 @@ export async function updateAdminDisputeStatus(
 			resolutionNote: resolutionNote?.trim() || null,
 		},
 	);
-	return response.data;
-}
-
-// 5. System Configurations
-export async function listAdminConfigurations(params: { configGroup?: string } = {}) {
-	const response = await httpClient.get<AdminConfiguration[]>(endpoints.admin.configurations, { params });
-	return response.data;
-}
-
-export async function getAdminConfigurationByKey(configKey: string) {
-	const response = await httpClient.get<AdminConfiguration>(
-		`${endpoints.admin.configurations}/${encodeURIComponent(configKey)}`,
-	);
-	return response.data;
-}
-
-export async function upsertAdminConfiguration(configKey: string, input: AdminConfigurationUpsertRequest) {
-	const response = await httpClient.put<AdminConfiguration>(
-		`${endpoints.admin.configurations}/${encodeURIComponent(configKey)}`,
-		input,
-	);
-	return response.data;
-}
-
-export async function deleteAdminConfiguration(configKey: string) {
-	await httpClient.delete(`${endpoints.admin.configurations}/${encodeURIComponent(configKey)}`);
-}
-
-// 6. System-wide Reports
-export async function getAdminSystemReport(params: { fromDate?: string; toDate?: string } = {}) {
-	const response = await httpClient.get<AdminSystemReport>(`${endpoints.admin.reports}/overview`, { params });
 	return response.data;
 }
