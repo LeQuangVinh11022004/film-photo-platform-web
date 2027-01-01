@@ -26,8 +26,6 @@ export const endpoints = {
     content: "/admin/content",
     transactions: "/admin/transactions",
     disputes: "/admin/disputes",
-    configurations: "/admin/configurations",
-    reports: "/admin/reports",
   },
   provider: {
     account: "/provider/account",
