@@ -535,7 +535,7 @@ export default function MaintenancePage() {
             : undefined) ?? (units.length === 1 ? units[0] : undefined);
         const nextEqStatus =
           action === "start"
-            ? (matchedUnit?.status ?? eqItem.status).toUpperCase() === "ACTIVE"
+            ? (matchedUnit?.status ?? eqItem.status ?? "ACTIVE").toUpperCase() === "ACTIVE"
               ? "ACTIVE"
               : "INACTIVE"
             : "ACTIVE";
