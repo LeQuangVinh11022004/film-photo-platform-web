@@ -892,15 +892,15 @@ async function main() {
       },
     );
 
-    // Equipment <-> Space Assignments (4 Dec-21 endpoints)
+    // Equipment <-> Space Assignments (Jan-02 quantity/space endpoints)
     await req(
       sProvEq,
-      "Assign Hasselblad 500C/M unit to Daylight Cyclorama Studio",
+      "Assign Hasselblad 500C/M equipment (quantity=1) to Daylight Cyclorama Studio",
       "PUT",
-      `/provider/equipment/${cameraId}/units/${cameraUnitId}/spaces/${studioId}`,
+      `/provider/equipment/${cameraId}/spaces/${studioId}`,
       {
         token: providerToken,
-        body: { isIncludedInSpaceRate: false, overrideRentalPrice: 350000 },
+        body: { quantity: 1, isIncludedInSpaceRate: false, overrideRentalPrice: 350000 },
         expectedStatus: 204,
       },
     );
@@ -1596,6 +1596,14 @@ async function main() {
       "List Provider studio & darkroom reservations",
       "GET",
       "/provider/bookings?page=1&pageSize=10",
+      { token: providerToken, expectedStatus: 200 },
+    );
+
+    await req(
+      sProvBk,
+      "List Provider payment & transaction history (/provider/payments)",
+      "GET",
+      "/provider/payments?page=1&pageSize=20",
       { token: providerToken, expectedStatus: 200 },
     );
 
@@ -2489,9 +2497,9 @@ async function main() {
 
     await req(
       sCleanup,
-      "Unassign Hasselblad 500C/M unit from Daylight Studio before deletion",
+      "Unassign Hasselblad 500C/M from Daylight Studio before deletion",
       "DELETE",
-      `/provider/equipment/${cameraId}/units/${cameraUnitId}/spaces/${studioId}`,
+      `/provider/equipment/${cameraId}/spaces/${studioId}`,
       { token: providerToken, expectedStatus: 204 },
     );
 

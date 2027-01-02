@@ -329,6 +329,7 @@ async function validateRequestFields(contract) {
   // accounts are provisioned elsewhere, so this app no longer posts registration payloads.
   const cases = [
     ["src/features/provider-chemical/types.ts", "ProviderChemicalRequest", "ProviderChemicalRequestDTO", "unitSellingPrice", "number"],
+    ["src/features/provider-equipment/types.ts", "ProviderEquipmentAssignmentRequest", "ProviderEquipmentAssignmentRequestDTO", "quantity", "number"],
     ["src/features/service-package/types.ts", "ProviderServicePackageItemRequest", "ProviderServicePackageItemRequestDTO", "stepOrder", "number"],
   ];
   const errors = [];

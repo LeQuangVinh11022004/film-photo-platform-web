@@ -123,8 +123,14 @@ export type ListProviderEquipmentAvailabilityParams = {
 };
 
 export type ProviderEquipmentAssignmentRequest = {
+	quantity: number;
 	isIncludedInSpaceRate: boolean;
 	overrideRentalPrice?: number | null;
+};
+
+export type RemoveProviderEquipmentFromSpaceParams = {
+	quantity?: number;
+	unitIds?: string[];
 };
 
 export type ProviderEquipmentAssignment = {

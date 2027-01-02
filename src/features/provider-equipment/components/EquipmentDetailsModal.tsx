@@ -13,7 +13,7 @@ import type {
 import {
   addMyProviderEquipmentImage,
   addMyProviderEquipmentUnit,
-  assignMyProviderEquipmentUnitToSpace,
+  assignMyProviderEquipmentToSpace,
   deleteMyProviderEquipmentImage,
   deleteMyProviderEquipmentImageById,
   deleteMyProviderEquipmentUnit,
@@ -21,7 +21,7 @@ import {
   getMyProviderEquipmentUnit,
   listMyProviderEquipmentAssignments,
   listMyProviderEquipmentUnits,
-  removeMyProviderEquipmentUnitFromSpace,
+  removeMyProviderEquipmentFromSpace,
   updateMyProviderEquipmentUnit,
 } from "@/features/provider-equipment/api";
 import { listMyProviderSpaces } from "@/features/provider-space/api";
@@ -163,9 +163,12 @@ export function EquipmentDetailsModal({
   const [assignments, setAssignments] = useState<ProviderEquipmentAssignment[]>(
     [],
   );
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [assigningUnit, setAssigningUnit] =
     useState<ProviderEquipmentUnit | null>(null);
+  const [assignTargetEquipmentId, setAssignTargetEquipmentId] = useState("");
   const [assignSpaceId, setAssignSpaceId] = useState("");
+  const [assignQuantity, setAssignQuantity] = useState("1");
   const [assignIncludedInRate, setAssignIncludedInRate] = useState(false);
   const [assignOverridePrice, setAssignOverridePrice] = useState("");
   const [assignBusy, setAssignBusy] = useState(false);
@@ -221,24 +224,80 @@ export function EquipmentDetailsModal({
     setAssignments(lists.flat());
   }
 
-  function startAssignUnit(unit: ProviderEquipmentUnit) {
-    const current = assignmentByUnitId.get(unit.unitId);
-    setAssignError("");
-    setAssigningUnit(unit);
-    setAssignSpaceId(current?.spaceId ?? spaces[0]?.spaceId ?? "");
-    setAssignIncludedInRate(current?.isIncludedInSpaceRate ?? false);
+  function syncSpaceAssignmentDraft(
+    targetEqId: string,
+    nextSpaceId: string,
+    fallbackUnit?: ProviderEquipmentUnit | null,
+  ) {
+    const rowsOnSpace = assignments.filter(
+      (row) => row.equipmentId === targetEqId && row.spaceId === nextSpaceId,
+    );
+    if (rowsOnSpace.length > 0) {
+      const sample = rowsOnSpace[0];
+      setAssignQuantity(String(rowsOnSpace.length));
+      setAssignIncludedInRate(sample.isIncludedInSpaceRate);
+      setAssignOverridePrice(
+        sample.overrideRentalPrice != null
+          ? String(sample.overrideRentalPrice)
+          : "",
+      );
+      return;
+    }
+    const unitExisting = fallbackUnit
+      ? assignmentByUnitId.get(fallbackUnit.unitId)
+      : undefined;
+    setAssignQuantity("1");
+    setAssignIncludedInRate(unitExisting?.isIncludedInSpaceRate ?? false);
     setAssignOverridePrice(
-      current?.overrideRentalPrice != null
-        ? String(current.overrideRentalPrice)
+      unitExisting?.overrideRentalPrice != null
+        ? String(unitExisting.overrideRentalPrice)
         : "",
     );
   }
 
-  async function handleSaveUnitAssignment(event: FormEvent<HTMLFormElement>) {
+  function startAssignEquipmentToSpace(preferredSpaceId?: string, preferredEquipmentId?: string) {
+    if (!equipment) return;
+    const targetEqId = preferredEquipmentId ?? equipment.equipmentId;
+    const initialSpaceId = preferredSpaceId ?? spaces[0]?.spaceId ?? "";
+    setAssignError("");
+    setAssigningUnit(null);
+    setAssignTargetEquipmentId(targetEqId);
+    setAssignSpaceId(initialSpaceId);
+    syncSpaceAssignmentDraft(targetEqId, initialSpaceId, null);
+    setAssignModalOpen(true);
+  }
+
+  function startAssignUnit(unit: ProviderEquipmentUnit) {
+    if (!equipment) return;
+    const targetEqId = unit.equipmentId ?? equipment.equipmentId;
+    const current = assignmentByUnitId.get(unit.unitId);
+    const initialSpaceId = current?.spaceId ?? spaces[0]?.spaceId ?? "";
+    setAssignError("");
+    setAssigningUnit(unit);
+    setAssignTargetEquipmentId(targetEqId);
+    setAssignSpaceId(initialSpaceId);
+    syncSpaceAssignmentDraft(targetEqId, initialSpaceId, unit);
+    setAssignModalOpen(true);
+  }
+
+  function closeAssignModal() {
+    setAssignModalOpen(false);
+    setAssigningUnit(null);
+    setAssignError("");
+  }
+
+  async function handleSaveSpaceAssignment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!equipment || !assigningUnit || !assignSpaceId || assignBusy) return;
-    const targetEquipmentId = assigningUnit.equipmentId ?? equipment.equipmentId;
-    const current = assignmentByUnitId.get(assigningUnit.unitId);
+    if (!equipment || !assignSpaceId || assignBusy) return;
+    const targetEquipmentId =
+      assignTargetEquipmentId ||
+      assigningUnit?.equipmentId ||
+      equipment.equipmentId;
+    const desiredQuantity = Number.parseInt(assignQuantity, 10);
+    if (!Number.isFinite(desiredQuantity) || desiredQuantity < 1) {
+      setAssignError("Quantity must be at least 1.");
+      return;
+    }
     const parsedOverride =
       assignOverridePrice.trim() === "" ? null : Number(assignOverridePrice);
     if (
@@ -252,25 +311,43 @@ export function EquipmentDetailsModal({
     setAssignBusy(true);
     setAssignError("");
     try {
-      // Backend enforces 1 space per physical unit; unassign previous space if switching
-      if (current && current.spaceId !== assignSpaceId) {
-        await removeMyProviderEquipmentUnitFromSpace(
+      const currentUnitAssignment = assigningUnit
+        ? assignmentByUnitId.get(assigningUnit.unitId)
+        : undefined;
+      // If opened from an assigned physical unit and switching it to another space, release it from the old space first
+      if (
+        assigningUnit &&
+        currentUnitAssignment &&
+        currentUnitAssignment.spaceId !== assignSpaceId
+      ) {
+        await removeMyProviderEquipmentFromSpace(
           targetEquipmentId,
-          assigningUnit.unitId,
-          current.spaceId,
+          currentUnitAssignment.spaceId,
+          { unitIds: [assigningUnit.unitId] },
         );
       }
-      await assignMyProviderEquipmentUnitToSpace(
-        targetEquipmentId,
-        assigningUnit.unitId,
-        assignSpaceId,
-        {
-          isIncludedInSpaceRate: assignIncludedInRate,
-          overrideRentalPrice: assignIncludedInRate ? null : parsedOverride,
-        },
-      );
+
+      const currentlyAssignedCount = assignments.filter(
+        (row) =>
+          row.equipmentId === targetEquipmentId &&
+          row.spaceId === assignSpaceId,
+      ).length;
+
+      if (desiredQuantity < currentlyAssignedCount) {
+        await removeMyProviderEquipmentFromSpace(
+          targetEquipmentId,
+          assignSpaceId,
+          { quantity: currentlyAssignedCount - desiredQuantity },
+        );
+      }
+
+      await assignMyProviderEquipmentToSpace(targetEquipmentId, assignSpaceId, {
+        quantity: desiredQuantity,
+        isIncludedInSpaceRate: assignIncludedInRate,
+        overrideRentalPrice: assignIncludedInRate ? null : parsedOverride,
+      });
       await reloadAssignments();
-      setAssigningUnit(null);
+      closeAssignModal();
     } catch (err) {
       setAssignError(errorMessage(err, "Could not update space assignment."));
     } finally {
@@ -278,7 +355,7 @@ export function EquipmentDetailsModal({
     }
   }
 
-  async function handleUnassignUnit() {
+  async function handleUnassignSingleUnit() {
     if (!equipment || !assigningUnit || assignBusy) return;
     const current = assignmentByUnitId.get(assigningUnit.unitId);
     if (!current) return;
@@ -286,13 +363,35 @@ export function EquipmentDetailsModal({
     setAssignBusy(true);
     setAssignError("");
     try {
-      await removeMyProviderEquipmentUnitFromSpace(
+      await removeMyProviderEquipmentFromSpace(
         targetEquipmentId,
-        assigningUnit.unitId,
         current.spaceId,
+        { unitIds: [assigningUnit.unitId] },
       );
       await reloadAssignments();
-      setAssigningUnit(null);
+      closeAssignModal();
+    } catch (err) {
+      setAssignError(errorMessage(err, "Could not remove unit from space."));
+    } finally {
+      setAssignBusy(false);
+    }
+  }
+
+  async function handleUnassignAllFromSpace(spaceIdToClear?: string, equipmentIdToClear?: string) {
+    if (!equipment || assignBusy) return;
+    const targetSpaceId = spaceIdToClear ?? assignSpaceId;
+    const targetEquipmentId =
+      equipmentIdToClear ||
+      assignTargetEquipmentId ||
+      assigningUnit?.equipmentId ||
+      equipment.equipmentId;
+    if (!targetSpaceId) return;
+    setAssignBusy(true);
+    setAssignError("");
+    try {
+      await removeMyProviderEquipmentFromSpace(targetEquipmentId, targetSpaceId);
+      await reloadAssignments();
+      if (assignModalOpen) closeAssignModal();
     } catch (err) {
       setAssignError(errorMessage(err, "Could not remove space assignment."));
     } finally {
@@ -582,10 +681,10 @@ export function EquipmentDetailsModal({
     try {
       const assigned = assignmentByUnitId.get(deletingUnit.unitId);
       if (assigned) {
-        await removeMyProviderEquipmentUnitFromSpace(
+        await removeMyProviderEquipmentFromSpace(
           targetEquipmentId,
-          deletingUnit.unitId,
           assigned.spaceId,
+          { unitIds: [deletingUnit.unitId] },
         );
       }
       if (unitsInSameCatalog.length > 1) {
@@ -621,6 +720,65 @@ export function EquipmentDetailsModal({
   }
 
   const specifications = parseSpecifications(equipment.specificationsJson);
+
+  const activeModalEquipmentId =
+    assignTargetEquipmentId ||
+    assigningUnit?.equipmentId ||
+    equipment.equipmentId;
+  const assignedRowsForSelectedSpace = assignments.filter(
+    (row) =>
+      row.equipmentId === activeModalEquipmentId &&
+      row.spaceId === assignSpaceId,
+  );
+  const unassignedEligibleUnitsCount = unitList.filter((u) => {
+    const eqId = u.equipmentId ?? equipment.equipmentId;
+    if (eqId !== activeModalEquipmentId) return false;
+    const isGoodActive =
+      u.status.toUpperCase() === "ACTIVE" &&
+      u.conditionStatus.toUpperCase() === "GOOD";
+    if (!isGoodActive) return false;
+    const existing = assignmentByUnitId.get(u.unitId);
+    if (!existing) return true;
+    // If switching this exact unit from another space, it becomes eligible once unassigned
+    return Boolean(
+      assigningUnit &&
+        assigningUnit.unitId === u.unitId &&
+        existing.spaceId !== assignSpaceId,
+    );
+  }).length;
+  const maxAssignableForSelectedSpace =
+    assignedRowsForSelectedSpace.length + unassignedEligibleUnitsCount;
+
+  const groupedSpaceAssignments = Array.from(
+    assignments.reduce((map, row) => {
+      const key = `${row.equipmentId}::${row.spaceId}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(key, {
+          key,
+          equipmentId: row.equipmentId,
+          spaceId: row.spaceId,
+          spaceName: row.spaceName,
+          spaceType: row.spaceType,
+          isIncludedInSpaceRate: row.isIncludedInSpaceRate,
+          overrideRentalPrice: row.overrideRentalPrice,
+          count: 1,
+        });
+      }
+      return map;
+    }, new Map<string, {
+      key: string;
+      equipmentId: string;
+      spaceId: string;
+      spaceName: string;
+      spaceType: string;
+      isIncludedInSpaceRate: boolean;
+      overrideRentalPrice?: number | null;
+      count: number;
+    }>()).values(),
+  );
 
   return (
     <>
@@ -864,18 +1022,72 @@ export function EquipmentDetailsModal({
                     Equipment units ({unitList.length})
                   </h3>
                   <p className="text-xs text-[#64665f]">
-                    Manage serial numbers, status notes, deactivation, or deletion per unit.
+                    Manage serial numbers, space assignments, status notes, deactivation, or deletion.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={startAddUnit}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e]"
-                >
-                  <Plus size={14} />
-                  Add serial
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startAssignEquipmentToSpace()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3 text-xs font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0]"
+                  >
+                    <Link2 size={14} />
+                    Assign to space
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startAddUnit}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e]"
+                  >
+                    <Plus size={14} />
+                    Add serial
+                  </button>
+                </div>
               </div>
+
+              {groupedSpaceAssignments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 border-b border-[#eeeeea] bg-[#fcfcfa] px-4 py-2.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64665f]">
+                    Assigned spaces:
+                  </span>
+                  {groupedSpaceAssignments.map((group) => (
+                    <span
+                      key={group.key}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#d5e3d8] bg-[#eef5f0] px-2.5 py-1 text-xs text-[#264d32]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          startAssignEquipmentToSpace(
+                            group.spaceId,
+                            group.equipmentId,
+                          )
+                        }
+                        className="font-medium hover:underline"
+                        title="Edit quantity or rate for this space"
+                      >
+                        {group.spaceName} ({group.count}{" "}
+                        {group.count === 1 ? "unit" : "units"})
+                      </button>
+                      <button
+                        type="button"
+                        disabled={assignBusy}
+                        onClick={() =>
+                          void handleUnassignAllFromSpace(
+                            group.spaceId,
+                            group.equipmentId,
+                          )
+                        }
+                        aria-label={`Remove all units from ${group.spaceName}`}
+                        title={`Remove all units from ${group.spaceName}`}
+                        className="rounded-full p-0.5 text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {unitError && !addingUnit && !editingUnit && !deactivatingUnit && !deletingUnit && (
                 <p
@@ -1399,13 +1611,13 @@ export function EquipmentDetailsModal({
         </div>
       )}
 
-      {/* Sub-modal: Assign unit to space */}
-      {assigningUnit && (
+      {/* Sub-modal: Assign equipment / unit to space */}
+      {assignModalOpen && (
         <div
           className="fixed inset-0 z-60 flex items-center justify-center bg-[#171815]/45 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !assignBusy) {
-              setAssigningUnit(null);
+              closeAssignModal();
             }
           }}
         >
@@ -1424,22 +1636,28 @@ export function EquipmentDetailsModal({
                 >
                   Space assignment
                 </h3>
-                <p className="mt-0.5 font-mono text-xs text-[#64665f]">
-                  {assigningUnit.serialNumber ||
-                    `#${assigningUnit.unitId.slice(0, 8)}`}
+                <p className="mt-0.5 text-xs text-[#64665f]">
+                  {assigningUnit ? (
+                    <span className="font-mono">
+                      {assigningUnit.serialNumber ||
+                        `#${assigningUnit.unitId.slice(0, 8)}`}
+                    </span>
+                  ) : (
+                    equipment.name
+                  )}
                 </p>
               </div>
               <button
                 type="button"
                 disabled={assignBusy}
-                onClick={() => setAssigningUnit(null)}
+                onClick={closeAssignModal}
                 aria-label="Close"
                 className="flex h-7 w-7 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
               >
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={(event) => void handleSaveUnitAssignment(event)}>
+            <form onSubmit={(event) => void handleSaveSpaceAssignment(event)}>
               <div className="space-y-3.5 px-5 py-4">
                 {assignError && (
                   <p
@@ -1451,7 +1669,7 @@ export function EquipmentDetailsModal({
                 )}
                 {spaces.length === 0 ? (
                   <p className="text-xs text-[#777973]">
-                    No studio or darkroom spaces found yet. Create a space first to assign this unit.
+                    No studio or darkroom spaces found yet. Create a space first to assign equipment.
                   </p>
                 ) : (
                   <>
@@ -1465,7 +1683,15 @@ export function EquipmentDetailsModal({
                       <select
                         id="unit-assign-space"
                         value={assignSpaceId}
-                        onChange={(event) => setAssignSpaceId(event.target.value)}
+                        onChange={(event) => {
+                          const nextId = event.target.value;
+                          setAssignSpaceId(nextId);
+                          syncSpaceAssignmentDraft(
+                            activeModalEquipmentId,
+                            nextId,
+                            assigningUnit,
+                          );
+                        }}
                         className={inputClassName}
                       >
                         {spaces.map((space) => (
@@ -1474,6 +1700,36 @@ export function EquipmentDetailsModal({
                           </option>
                         ))}
                       </select>
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <label
+                        htmlFor="unit-assign-quantity"
+                        className="text-sm font-medium text-[#343630]"
+                      >
+                        Assigned quantity <span className="text-[#a34d42]">*</span>
+                      </label>
+                      <input
+                        id="unit-assign-quantity"
+                        type="number"
+                        required
+                        min={1}
+                        max={Math.max(1, maxAssignableForSelectedSpace)}
+                        step={1}
+                        value={assignQuantity}
+                        onChange={(event) => setAssignQuantity(event.target.value)}
+                        className={inputClassName}
+                      />
+                      <p className="text-xs text-[#686a64]">
+                        Currently assigned to this space:{" "}
+                        <strong className="text-[#20221f]">
+                          {assignedRowsForSelectedSpace.length}
+                        </strong>{" "}
+                        · Available unassigned (ACTIVE &amp; GOOD):{" "}
+                        <strong className="text-[#20221f]">
+                          {unassignedEligibleUnitsCount}
+                        </strong>
+                      </p>
                     </div>
 
                     <label className="flex items-center gap-2 text-sm font-medium text-[#343630]">
@@ -1520,28 +1776,48 @@ export function EquipmentDetailsModal({
                   </>
                 )}
               </div>
-              <ModalActions className="px-5 py-3.5">
-                {assignmentByUnitId.has(assigningUnit.unitId) && (
+              <ModalActions className="flex-wrap px-5 py-3.5">
+                {assigningUnit && assignmentByUnitId.has(assigningUnit.unitId) && (
                   <Button
                     type="button"
                     variant="dangerOutline"
                     className="sm:mr-auto"
                     disabled={assignBusy}
-                    onClick={() => void handleUnassignUnit()}
+                    onClick={() => void handleUnassignSingleUnit()}
                   >
-                    Unassign
+                    Unassign unit
                   </Button>
                 )}
+                {(!assigningUnit || !assignmentByUnitId.has(assigningUnit.unitId)) &&
+                  assignedRowsForSelectedSpace.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="dangerOutline"
+                      className="sm:mr-auto"
+                      disabled={assignBusy}
+                      onClick={() => void handleUnassignAllFromSpace()}
+                    >
+                      Remove all ({assignedRowsForSelectedSpace.length})
+                    </Button>
+                  )}
                 <Button
                   type="button"
                   variant="secondary"
                   disabled={assignBusy}
-                  onClick={() => setAssigningUnit(null)}
+                  onClick={closeAssignModal}
                 >
                   Cancel
                 </Button>
                 {spaces.length > 0 && (
-                  <Button type="submit" variant="primary" disabled={assignBusy || !assignSpaceId}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={
+                      assignBusy ||
+                      !assignSpaceId ||
+                      maxAssignableForSelectedSpace < 1
+                    }
+                  >
                     {assignBusy ? "Saving…" : "Save assignment"}
                   </Button>
                 )}

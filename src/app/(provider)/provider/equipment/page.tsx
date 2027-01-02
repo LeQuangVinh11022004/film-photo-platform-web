@@ -16,10 +16,9 @@ import {
   addMyProviderEquipmentImage,
   addMyProviderEquipmentUnit,
   createMyProviderEquipment,
-  deleteAllMyProviderEquipmentImages,
-  deleteMyProviderEquipment,
   deleteMyProviderEquipmentImage,
   deleteMyProviderEquipmentImageById,
+  deleteMyProviderEquipmentWithImages,
   getMyProviderEquipment,
   listMyProviderEquipment,
   updateMyProviderEquipment,
@@ -176,11 +175,14 @@ export default function ProviderEquipmentPage() {
     const q = deferredEquipmentQuery.trim().toLowerCase();
     const list = Array.from(groups.values());
     if (!q) return list;
-    return list.filter(({ item }) =>
-      `${item.name} ${item.serialNumber ?? ""} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
+    return list.filter(({ item }) => {
+      const unitSerials = (item.units ?? [])
+        .map((u) => u.serialNumber ?? "")
+        .join(" ");
+      return `${item.name} ${item.serialNumber ?? ""} ${unitSerials} ${item.category} ${item.equipmentType} ${item.variant ?? ""} ${item.equipmentId}`
         .toLowerCase()
-        .includes(q),
-    );
+        .includes(q);
+    });
   }, [allEquipmentItems, deferredEquipmentQuery]);
 
   const totalGroupedPages = Math.max(
@@ -433,14 +435,8 @@ export default function ProviderEquipmentPage() {
       const targets =
         relatedItems.length > 0 ? relatedItems : [pendingDeleteEquipment];
 
-      // 1. Delete all images of all related equipment records first
       for (const item of targets) {
-        await deleteAllMyProviderEquipmentImages(item.equipmentId);
-      }
-
-      // 2. Then delete all related equipment records
-      for (const item of targets) {
-        await deleteMyProviderEquipment(item.equipmentId);
+        await deleteMyProviderEquipmentWithImages(item.equipmentId);
       }
 
       if (

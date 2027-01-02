@@ -16,12 +16,13 @@ export type {
 	ProviderEquipmentUnit,
 	ProviderEquipmentUnitRequest,
 	ProviderEquipmentUpdateRequest,
+	RemoveProviderEquipmentFromSpaceParams,
 } from "./types";
 
 export {
 	addMyProviderEquipmentImage,
 	addMyProviderEquipmentUnit,
-	assignMyProviderEquipmentUnitToSpace,
+	assignMyProviderEquipmentToSpace,
 	createMyProviderEquipment,
 	createMyProviderEquipmentAvailability,
 	deleteAllMyProviderEquipmentImages,
@@ -38,7 +39,7 @@ export {
 	listMyProviderEquipmentAvailability,
 	listMyProviderEquipmentUnits,
 	listMyProviderSpaceEquipmentAssignments,
-	removeMyProviderEquipmentUnitFromSpace,
+	removeMyProviderEquipmentFromSpace,
 	updateMyProviderEquipment,
 	updateMyProviderEquipmentAvailability,
 	updateMyProviderEquipmentCatalog,

@@ -199,13 +199,22 @@ test("provider can submit a space condition and clear its note", async () => {
   const ui = harness();
   const validation = await load("../src/shared/utils/validation.ts", {});
   const operatingHours = await load("../src/features/provider-space/operatingHours.ts", {});
-  const { CreativeSpaceModal } = await load("../src/features/provider-space/components/CreativeSpaceModal.tsx", {
+  const spaceModalShared = await load("../src/features/provider-space/components/spaceModalShared.tsx", {
     react: ui.react, "react/jsx-runtime": jsx, "lucide-react": icons,
-    "@/features/provider-space/addressGeocoding": { normalizeAddressKey: (value) => value, verifyRealAddress: async () => ({ valid: true }) },
+    "@/features/provider-space/operatingHours": operatingHours,
+    "@/shared/components/ResolvedImage": { ResolvedImage: "image" },
+  });
+  const { StudioModal } = await load("../src/features/provider-space/components/StudioModal.tsx", {
+    react: ui.react, "react/jsx-runtime": jsx, "lucide-react": icons,
+    "@/features/provider-space/addressGeocoding": {
+      extractCityDistrictFromAddress: () => ({ city: "", district: "" }),
+      normalizeAddressKey: (value) => value,
+      verifyRealAddress: async () => ({ valid: true }),
+    },
     "@/features/provider-space/components/SpaceAddressMapModal": { SpaceAddressMapModal: "map-modal" },
+    "@/features/provider-space/components/spaceModalShared": spaceModalShared,
     "@/features/provider-space/operatingHours": operatingHours,
     "@/shared/components/ConfirmDeleteDialog": { ConfirmDeleteDialog: "confirm" },
-    "@/shared/components/ResolvedImage": { ResolvedImage: "image" },
     "@/shared/components/Button": sharedComponents,
     "@/shared/utils/imageUpload": {},
     "@/shared/utils/validation": validation,
@@ -216,14 +225,22 @@ test("provider can submit a space condition and clear its note", async () => {
     space: {
       name: "Studio", type: "STUDIO", address: "Address 123", capacity: 2,
       hourlyRate: 1000, description: "", status: "INACTIVE", conditionStatus: "DAMAGED", statusNote: "Old note",
-      details: { lengthM: 2, widthM: 3, heightM: 4, artisticStyle: "", supportedProcesses: "", amenities: [], operatingHours: "" },
+      details: {
+        lengthM: 2, widthM: 3, heightM: 4,
+        artisticStyle: "Daylight", lightingConditions: "North light",
+        acousticDetails: "Quiet", usagePolicies: "No smoking",
+        supportedProcesses: "", amenities: "Cyclorama Wall",
+        operatingHours: JSON.stringify({ monday: "09:00-18:00" }),
+      },
     },
   };
-  await ui.render(CreativeSpaceModal, props);
-  ui.find((node) => node.type === "select" && node.props.id === "space-condition").props.onChange({ target: { value: "GOOD" } });
+  await ui.render(StudioModal, props);
+  ui.find((node) => node.type === "select" && node.props.id === "studio-condition").props.onChange({ target: { value: "GOOD" } });
   ui.find((node) => node.type === "input" && node.props.value === "Old note").props.onChange({ target: { value: "" } });
-  await ui.render(CreativeSpaceModal, props);
-  await ui.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  for (let stepIdx = 0; stepIdx < 3; stepIdx++) {
+    await ui.render(StudioModal, props);
+    await ui.find((node) => node.type === "form").props.onSubmit({ preventDefault() {} });
+  }
   assert.equal(submitted.conditionStatus, "GOOD");
   assert.equal(submitted.statusNote, "");
   assert.equal(submitted.status, "INACTIVE");
@@ -232,6 +249,7 @@ test("provider can submit a space condition and clear its note", async () => {
 test("reservation details show only backend-authorized segment actions", async () => {
   const { ReservationDetailsModal } = await load("../src/features/provider-reservation/components/ReservationDetailsModal.tsx", {
     "react/jsx-runtime": jsx,
+    "next/link": { default: "a" },
     "@/shared/components/Button": sharedComponents,
     "@/shared/providers/ProviderLanguageProvider": { useProviderLanguage: () => ({ messages: {
       reservations: { checkIn: "Check in", checkOut: "Check out" },
@@ -259,4 +277,89 @@ test("reservation details show only backend-authorized segment actions", async (
   assert.equal(allButtons.some((button) => button.props.children === "Check in"), false);
   allButtons.find((button) => button.props.children === "Check out").props.onClick();
   assert.deepEqual(action, ["check-out", "current"]);
+});
+
+test("provider equipment API derives unit state from units array and uses quantity-based space assignment routes", async () => {
+  const calls = [];
+  const api = await load("../src/features/provider-equipment/api/index.ts", {
+    "@/services/endpoints": { endpoints: { provider: { equipment: "/provider/equipment", spaces: "/provider/spaces" } } },
+    "@/services/httpClient": {
+      httpClient: {
+        get: async (url, config) => {
+          calls.push({ method: "GET", url, config });
+          return {
+            data: {
+              equipmentId: "eq-1",
+              providerId: "pv-1",
+              equipmentType: "STUDIO",
+              name: "Hasselblad 500C/M",
+              category: "CAMERA",
+              rentalPrice: 250000,
+              images: [],
+              units: [
+                { unitId: "u-1", serialNumber: "SN-001", status: "INACTIVE", conditionStatus: "UNDER_MAINTENANCE", statusNote: "Cleaning" },
+                { unitId: "u-2", serialNumber: "SN-002", status: "ACTIVE", conditionStatus: "GOOD", statusNote: null },
+              ],
+            },
+          };
+        },
+        put: async (url, data) => { calls.push({ method: "PUT", url, data }); return { data: null }; },
+        delete: async (url, config) => { calls.push({ method: "DELETE", url, config }); return { data: null }; },
+      },
+    },
+    "@/features/provider-space/imageUrl": { providerSpaceImageUrl: (u) => u },
+    "@/shared/utils/imageUpload": { prepareImageForUpload: async (f) => f },
+    "@/shared/utils/scheduleTimezone": {
+      convertAvailabilityFromUtc: (x) => x,
+      convertAvailabilityRequestToUtc: (x) => x,
+      expandLocalDateRangeToUtcQuery: () => ({}),
+    },
+  });
+
+  const eq = await api.getMyProviderEquipment("eq-1");
+  assert.equal(eq.unitId, "u-1");
+  assert.equal(eq.serialNumber, "SN-001");
+  assert.equal(eq.status, "ACTIVE");
+  assert.equal(eq.conditionStatus, "GOOD");
+  assert.equal(eq.statusNote, "Cleaning");
+
+  await api.assignMyProviderEquipmentToSpace("eq-1", "sp-1", {
+    quantity: 2,
+    isIncludedInSpaceRate: false,
+    overrideRentalPrice: 180000,
+  });
+  await api.removeMyProviderEquipmentFromSpace("eq-1", "sp-1", { unitIds: ["u-1"] });
+  await api.removeMyProviderEquipmentFromSpace("eq-1", "sp-1", { quantity: 1 });
+  await api.removeMyProviderEquipmentFromSpace("eq-1", "sp-1");
+
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(calls[1]), {
+    method: "PUT",
+    url: "/provider/equipment/eq-1/spaces/sp-1",
+    data: { quantity: 2, isIncludedInSpaceRate: false, overrideRentalPrice: 180000 },
+  });
+  assert.equal(calls[2].method, "DELETE");
+  assert.equal(calls[2].url, "/provider/equipment/eq-1/spaces/sp-1");
+  assert.deepEqual(plain(calls[2].config.params), { unitIds: ["u-1"] });
+  assert.equal(calls[2].config.paramsSerializer.indexes, null);
+  assert.deepEqual(plain(calls[3].config.params), { quantity: 1 });
+  assert.equal(calls[4].config, undefined);
+});
+
+test("provider payments API requests GET /provider/payments with filters", async () => {
+  let captured;
+  const api = await load("../src/features/provider-transaction/api/index.ts", {
+    "@/services/endpoints": { endpoints: { provider: { payments: "/provider/payments" } } },
+    "@/services/httpClient": {
+      httpClient: {
+        get: async (url, config) => {
+          captured = { url, config };
+          return { data: { items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 } };
+        },
+      },
+    },
+  });
+  await api.listMyProviderPayments({ status: "SUCCESS", transactionType: "DEPOSIT", page: 1, pageSize: 20 });
+  assert.equal(captured.url, "/provider/payments");
+  assert.deepEqual(captured.config.params, { status: "SUCCESS", transactionType: "DEPOSIT", page: 1, pageSize: 20 });
 });

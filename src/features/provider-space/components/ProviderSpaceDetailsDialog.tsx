@@ -3,17 +3,22 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import axios from "axios";
-import { BadgeDollarSign, Calendar, Check, Clock, Link2, MapPin, Trash2, Upload, X } from "lucide-react";
+import { BadgeDollarSign, Calendar, Check, Clock, Link2, MapPin, Plus, Trash2, Upload, X } from "lucide-react";
 import {
     addMyProviderSpaceImage,
     deleteMyProviderSpaceImage,
 } from "../api";
 import { uploadProviderSpaceImage } from "../api/uploadImage";
 import {
+    assignMyProviderEquipmentToSpace,
+    listMyProviderEquipment,
     listMyProviderSpaceEquipmentAssignments,
-    removeMyProviderEquipmentUnitFromSpace,
+    removeMyProviderEquipmentFromSpace,
 } from "@/features/provider-equipment/api";
-import type { ProviderEquipmentAssignment } from "@/features/provider-equipment";
+import type {
+    ProviderEquipment,
+    ProviderEquipmentAssignment,
+} from "@/features/provider-equipment";
 import {
     listMyProviderDarkroomChemicalAssignments,
     removeMyProviderChemicalFromDarkroom,
@@ -163,6 +168,15 @@ export function ProviderSpaceDetailsDialog({
     const [assignmentBusyKey, setAssignmentBusyKey] = useState<string | null>(null);
     const [assignmentError, setAssignmentError] = useState("");
 
+    const [showAssignForm, setShowAssignForm] = useState(false);
+    const [equipmentCatalog, setEquipmentCatalog] = useState<ProviderEquipment[]>([]);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [selectedEquipmentId, setSelectedEquipmentId] = useState("");
+    const [assignQuantity, setAssignQuantity] = useState("1");
+    const [assignIncludedInRate, setAssignIncludedInRate] = useState(false);
+    const [assignOverridePrice, setAssignOverridePrice] = useState("");
+    const [savingEquipmentAssign, setSavingEquipmentAssign] = useState(false);
+
     const isDarkroomSpace = space.type.toUpperCase() === "DARKROOM";
 
     useEffect(() => {
@@ -186,12 +200,97 @@ export function ProviderSpaceDetailsDialog({
         };
     }, [space.spaceId, isDarkroomSpace]);
 
+    function syncEquipmentDraftForSpace(eqId: string, currentRows = equipmentAssignments) {
+        const existingRows = currentRows.filter((row) => row.equipmentId === eqId);
+        if (existingRows.length > 0) {
+            setAssignQuantity(String(existingRows.length));
+            setAssignIncludedInRate(existingRows[0].isIncludedInSpaceRate);
+            setAssignOverridePrice(
+                existingRows[0].overrideRentalPrice != null
+                    ? String(existingRows[0].overrideRentalPrice)
+                    : "",
+            );
+        } else {
+            setAssignQuantity("1");
+            setAssignIncludedInRate(false);
+            setAssignOverridePrice("");
+        }
+    }
+
+    async function handleOpenAssignEquipmentForm() {
+        setAssignmentError("");
+        if (showAssignForm) {
+            setShowAssignForm(false);
+            return;
+        }
+        setShowAssignForm(true);
+        if (equipmentCatalog.length > 0) return;
+        setCatalogLoading(true);
+        try {
+            const res = await listMyProviderEquipment({ page: 1, pageSize: 100 });
+            setEquipmentCatalog(res.items);
+            const firstId = res.items[0]?.equipmentId ?? "";
+            setSelectedEquipmentId(firstId);
+            if (firstId) syncEquipmentDraftForSpace(firstId);
+        } catch (err) {
+            setAssignmentError(errorMessage(err));
+        } finally {
+            setCatalogLoading(false);
+        }
+    }
+
+    async function handleSaveSpaceEquipmentAssignment(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!selectedEquipmentId || savingEquipmentAssign) return;
+        const desiredQuantity = Number.parseInt(assignQuantity, 10);
+        if (!Number.isFinite(desiredQuantity) || desiredQuantity < 1) {
+            setAssignmentError("Quantity must be at least 1.");
+            return;
+        }
+        const parsedOverride =
+            assignOverridePrice.trim() === "" ? null : Number(assignOverridePrice);
+        if (
+            parsedOverride !== null &&
+            (!Number.isFinite(parsedOverride) || parsedOverride < 0)
+        ) {
+            setAssignmentError("Override rental price must be zero or greater.");
+            return;
+        }
+
+        setSavingEquipmentAssign(true);
+        setAssignmentError("");
+        try {
+            const currentlyAssignedCount = equipmentAssignments.filter(
+                (row) => row.equipmentId === selectedEquipmentId,
+            ).length;
+            if (desiredQuantity < currentlyAssignedCount) {
+                await removeMyProviderEquipmentFromSpace(selectedEquipmentId, space.spaceId, {
+                    quantity: currentlyAssignedCount - desiredQuantity,
+                });
+            }
+            await assignMyProviderEquipmentToSpace(selectedEquipmentId, space.spaceId, {
+                quantity: desiredQuantity,
+                isIncludedInSpaceRate: assignIncludedInRate,
+                overrideRentalPrice: assignIncludedInRate ? null : parsedOverride,
+            });
+            const refreshed = await listMyProviderSpaceEquipmentAssignments(space.spaceId);
+            setEquipmentAssignments(refreshed);
+            setShowAssignForm(false);
+        } catch (err) {
+            setAssignmentError(errorMessage(err));
+        } finally {
+            setSavingEquipmentAssign(false);
+        }
+    }
+
     async function handleUnassignSpaceEquipment(row: ProviderEquipmentAssignment) {
         const key = `eq-${row.unitId}`;
         setAssignmentBusyKey(key);
         setAssignmentError("");
         try {
-            await removeMyProviderEquipmentUnitFromSpace(row.equipmentId, row.unitId, space.spaceId);
+            await removeMyProviderEquipmentFromSpace(row.equipmentId, space.spaceId, {
+                unitIds: [row.unitId],
+            });
             setEquipmentAssignments((prev) => prev.filter((item) => item.unitId !== row.unitId));
         } catch (err) {
             setAssignmentError(errorMessage(err));
@@ -831,9 +930,124 @@ export function ProviderSpaceDetailsDialog({
                         ) : (
                             <div className="space-y-3">
                                 <div className="rounded-lg border border-[#eeeeea] bg-[#fcfcfa] p-3">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64665f]">
-                                        Equipment units ({equipmentAssignments.length})
-                                    </p>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#64665f]">
+                                            Equipment units ({equipmentAssignments.length})
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleOpenAssignEquipmentForm()}
+                                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#39724b] bg-white px-2.5 text-xs font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0]"
+                                        >
+                                            <Plus size={13} />
+                                            {showAssignForm ? "Cancel" : "Assign equipment"}
+                                        </button>
+                                    </div>
+
+                                    {showAssignForm && (
+                                        <form
+                                            onSubmit={(event) => void handleSaveSpaceEquipmentAssignment(event)}
+                                            className="mt-2.5 space-y-2.5 rounded-md border border-[#e0e0da] bg-white p-3"
+                                        >
+                                            {catalogLoading ? (
+                                                <p className="text-xs text-[#777973]">Loading equipment catalog…</p>
+                                            ) : equipmentCatalog.length === 0 ? (
+                                                <p className="text-xs text-[#777973]">
+                                                    No equipment items found in your catalog yet.
+                                                </p>
+                                            ) : (
+                                                <>
+                                                    <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_120px]">
+                                                        <label className="grid gap-1 text-xs font-medium text-[#343630]">
+                                                            Equipment
+                                                            <select
+                                                                value={selectedEquipmentId}
+                                                                onChange={(event) => {
+                                                                    const nextId = event.target.value;
+                                                                    setSelectedEquipmentId(nextId);
+                                                                    syncEquipmentDraftForSpace(nextId);
+                                                                }}
+                                                                className={fieldClassName}
+                                                            >
+                                                                {equipmentCatalog.map((eq) => {
+                                                                    const activeUnits = (eq.units ?? []).filter(
+                                                                        (u) =>
+                                                                            u.status.toUpperCase() === "ACTIVE" &&
+                                                                            u.conditionStatus.toUpperCase() === "GOOD",
+                                                                    ).length;
+                                                                    return (
+                                                                        <option key={eq.equipmentId} value={eq.equipmentId}>
+                                                                            {eq.name} ({activeUnits} GOOD/ACTIVE)
+                                                                        </option>
+                                                                    );
+                                                                })}
+                                                            </select>
+                                                        </label>
+                                                        <label className="grid gap-1 text-xs font-medium text-[#343630]">
+                                                            Quantity
+                                                            <input
+                                                                type="number"
+                                                                required
+                                                                min={1}
+                                                                step={1}
+                                                                value={assignQuantity}
+                                                                onChange={(event) => setAssignQuantity(event.target.value)}
+                                                                className={fieldClassName}
+                                                            />
+                                                        </label>
+                                                    </div>
+
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#343630]">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={assignIncludedInRate}
+                                                                onChange={(event) =>
+                                                                    setAssignIncludedInRate(event.target.checked)
+                                                                }
+                                                                className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
+                                                            />
+                                                            Included in space hourly rate
+                                                        </label>
+                                                        {!assignIncludedInRate && (
+                                                            <input
+                                                                type="number"
+                                                                min={0}
+                                                                step="1000"
+                                                                value={assignOverridePrice}
+                                                                onChange={(event) =>
+                                                                    setAssignOverridePrice(event.target.value)
+                                                                }
+                                                                placeholder="Override price (VND, optional)"
+                                                                className="h-9 w-full rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none focus:border-[#39724b] sm:w-56"
+                                                            />
+                                                        )}
+                                                    </div>
+
+                                                    <div className="flex justify-end gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            disabled={savingEquipmentAssign}
+                                                            onClick={() => setShowAssignForm(false)}
+                                                        >
+                                                            Cancel
+                                                        </Button>
+                                                        <Button
+                                                            type="submit"
+                                                            variant="primary"
+                                                            size="sm"
+                                                            disabled={savingEquipmentAssign || !selectedEquipmentId}
+                                                        >
+                                                            {savingEquipmentAssign ? "Saving…" : "Save assignment"}
+                                                        </Button>
+                                                    </div>
+                                                </>
+                                            )}
+                                        </form>
+                                    )}
+
                                     {equipmentAssignments.length === 0 ? (
                                         <p className="mt-1 text-xs text-[#777973]">
                                             No equipment units assigned to this space yet.

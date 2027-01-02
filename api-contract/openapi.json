@@ -13812,7 +13812,7 @@
         }
       }
     },
-    "/api/provider/equipment/{equipmentId}/units/{unitId}/spaces/{spaceId}": {
+    "/api/provider/equipment/{equipmentId}/spaces/{spaceId}": {
       "put": {
         "tags": [
           "ProviderEquipment"
@@ -13820,15 +13820,6 @@
         "parameters": [
           {
             "name": "equipmentId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "unitId",
             "in": "path",
             "required": true,
             "schema": {
@@ -13886,7 +13877,7 @@
             }
           },
           {
-            "name": "unitId",
+            "name": "spaceId",
             "in": "path",
             "required": true,
             "schema": {
@@ -13895,12 +13886,22 @@
             }
           },
           {
-            "name": "spaceId",
-            "in": "path",
-            "required": true,
+            "name": "quantity",
+            "in": "query",
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "unitIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           }
         ],
@@ -14981,6 +14982,81 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/provider/payments": {
+      "get": {
+        "tags": [
+          "ProviderPayments"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPaymentHistoryResponseDTOPagedResponseDTO"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPaymentHistoryResponseDTOPagedResponseDTO"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderPaymentHistoryResponseDTOPagedResponseDTO"
+                }
+              }
+            }
           }
         }
       }
@@ -23489,6 +23565,12 @@
       "ProviderEquipmentAssignmentRequestDTO": {
         "type": "object",
         "properties": {
+          "quantity": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
           "isIncludedInSpaceRate": {
             "type": "boolean"
           },
@@ -23761,10 +23843,6 @@
             "type": "string",
             "format": "uuid"
           },
-          "unitId": {
-            "type": "string",
-            "format": "uuid"
-          },
           "units": {
             "type": "array",
             "items": {
@@ -23781,10 +23859,6 @@
             "nullable": true
           },
           "category": {
-            "type": "string",
-            "nullable": true
-          },
-          "serialNumber": {
             "type": "string",
             "nullable": true
           },
@@ -23814,18 +23888,6 @@
           "rentalPrice": {
             "type": "number",
             "format": "double",
-            "nullable": true
-          },
-          "status": {
-            "type": "string",
-            "nullable": true
-          },
-          "conditionStatus": {
-            "type": "string",
-            "nullable": true
-          },
-          "statusNote": {
-            "type": "string",
             "nullable": true
           },
           "createdAt": {
@@ -24142,6 +24204,98 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderPaymentHistoryResponseDTO": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderType": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "transactionType": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "nullable": true
+          },
+          "gatewayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "transactionCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProviderPaymentHistoryResponseDTOPagedResponseDTO": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderPaymentHistoryResponseDTO"
+            },
+            "nullable": true
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -25746,10 +25900,6 @@
             "type": "string",
             "nullable": true
           },
-          "price": {
-            "type": "number",
-            "format": "double"
-          },
           "spaceId": {
             "type": "string",
             "format": "uuid",
@@ -25902,11 +26052,6 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
-          },
-          "price": {
-            "minimum": 0,
-            "type": "number",
-            "format": "double"
           },
           "spaceId": {
             "type": "string",

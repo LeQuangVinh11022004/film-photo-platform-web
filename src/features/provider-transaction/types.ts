@@ -1,26 +1,25 @@
-
-export type TransactionType =
-  | "payment"
-  | "platform_fee"
-  | "refund"
-  | "adjustment"
-  | "payout";
-
-export type TransactionStatus =
-  | "completed"
-  | "pending"
-  | "failed";
-
-export type Transaction = {
-  id: string;
-  bookingId?: string;
-  customerName?: string;
-  description: string;
-  type: TransactionType;
-  status: TransactionStatus;
+/** Matches backend ProviderPaymentHistoryResponseDTO from GET /api/provider/payments. */
+export type ProviderPaymentHistory = {
+  transactionId: string;
+  orderId: string;
+  customerId: string;
+  customerName: string;
+  orderType: string;
+  orderStatus: string;
+  transactionType: string;
   amount: number;
-  fee: number;
-  netAmount: number;
+  paymentMethod: string | null;
+  gatewayName: string | null;
+  transactionCode: string | null;
+  status: string;
+  paidAt: string | null;
   createdAt: string;
-  paymentMethod: string;
+};
+
+export type ListProviderPaymentsParams = {
+  status?: string;
+  transactionType?: string;
+  orderId?: string;
+  page?: number;
+  pageSize?: number;
 };
