@@ -31,14 +31,14 @@ export type ProviderEquipment = {
 	equipmentType: string;
 	name: string;
 	category: string;
-	serialNumber: string | null;
+	serialNumber?: string | null;
 	variant: string | null;
 	description: string | null;
 	specificationsJson: string | null;
 	rentalPrice: number | null;
 	status: ProviderEquipmentStatus | string;
 	conditionStatus: ProviderEquipmentConditionStatus | string;
-	statusNote: string | null;
+	statusNote?: string | null;
 	imageUrl?: string | null;
 	images?: ProviderEquipmentImage[];
 	createdAt: string;
@@ -128,6 +128,7 @@ export type ProviderEquipmentAssignmentRequest = {
 	overrideRentalPrice?: number | null;
 };
 
+export type ProviderEquipmentSpaceAssignmentRequest = ProviderEquipmentAssignmentRequest;
 export type RemoveProviderEquipmentFromSpaceParams = {
 	quantity?: number;
 	unitIds?: string[];

@@ -158,21 +158,42 @@ export function EquipmentDetailsModal({
   );
   const [deletingBusy, setDeletingBusy] = useState(false);
 
-  // Space assignments state
+  // Space assignments state (equipment-level)
+  type SpaceAssignDraft = {
+    quantity: string;
+    isIncludedInSpaceRate: boolean;
+    overrideRentalPrice: string;
+  };
   const [spaces, setSpaces] = useState<ProviderSpace[]>([]);
   const [assignments, setAssignments] = useState<ProviderEquipmentAssignment[]>(
     [],
   );
   const [assignModalOpen, setAssignModalOpen] = useState(false);
-  const [assigningUnit, setAssigningUnit] =
-    useState<ProviderEquipmentUnit | null>(null);
-  const [assignTargetEquipmentId, setAssignTargetEquipmentId] = useState("");
-  const [assignSpaceId, setAssignSpaceId] = useState("");
-  const [assignQuantity, setAssignQuantity] = useState("1");
-  const [assignIncludedInRate, setAssignIncludedInRate] = useState(false);
-  const [assignOverridePrice, setAssignOverridePrice] = useState("");
-  const [assignBusy, setAssignBusy] = useState(false);
+  const [highlightedSpaceId, setHighlightedSpaceId] = useState<string | null>(
+    null,
+  );
+  const [spaceDrafts, setSpaceDrafts] = useState<
+    Record<string, SpaceAssignDraft>
+  >({});
+  const [savingSpaceId, setSavingSpaceId] = useState<string | null>(null);
   const [assignError, setAssignError] = useState("");
+  const [assignNotice, setAssignNotice] = useState("");
+
+  type SpaceAssignmentGroup = {
+    spaceId: string;
+    spaceName: string;
+    spaceType: string;
+    units: ProviderEquipmentAssignment[];
+    isIncludedInSpaceRate: boolean;
+    overrideRentalPrice: number | null;
+  };
+  const [removingSpaceGroup, setRemovingSpaceGroup] =
+    useState<SpaceAssignmentGroup | null>(null);
+  const [removeMode, setRemoveMode] = useState<"quantity" | "units">("quantity");
+  const [removeQuantity, setRemoveQuantity] = useState("1");
+  const [removeUnitIds, setRemoveUnitIds] = useState<string[]>([]);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState("");
 
   const distinctEquipmentIds = useMemo(() => {
     if (!equipment) return [] as string[];
@@ -213,6 +234,47 @@ export function EquipmentDetailsModal({
     [assignments],
   );
 
+  const spaceAssignmentGroups = useMemo<SpaceAssignmentGroup[]>(() => {
+    const map = new Map<string, SpaceAssignmentGroup>();
+    for (const row of assignments) {
+      const existing = map.get(row.spaceId);
+      if (existing) {
+        existing.units.push(row);
+      } else {
+        map.set(row.spaceId, {
+          spaceId: row.spaceId,
+          spaceName: row.spaceName,
+          spaceType: row.spaceType,
+          units: [row],
+          isIncludedInSpaceRate: row.isIncludedInSpaceRate,
+          overrideRentalPrice: row.overrideRentalPrice,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [assignments]);
+
+  const normalizedEquipmentType = equipment?.equipmentType?.toUpperCase() ?? "";
+
+  const matchingSpaces = useMemo(() => {
+    if (!normalizedEquipmentType) return spaces;
+    const filtered = spaces.filter(
+      (s) => s.type?.toUpperCase() === normalizedEquipmentType,
+    );
+    if (
+      normalizedEquipmentType === "STUDIO" ||
+      normalizedEquipmentType === "DARKROOM"
+    ) {
+      return filtered;
+    }
+    return filtered.length > 0 ? filtered : spaces;
+  }, [spaces, normalizedEquipmentType]);
+
+  const spaceAssignmentBySpaceId = useMemo(
+    () => new Map(spaceAssignmentGroups.map((g) => [g.spaceId, g])),
+    [spaceAssignmentGroups],
+  );
+
   if (!equipment) return null;
 
   async function reloadAssignments() {
@@ -224,178 +286,172 @@ export function EquipmentDetailsModal({
     setAssignments(lists.flat());
   }
 
-  function syncSpaceAssignmentDraft(
-    targetEqId: string,
-    nextSpaceId: string,
-    fallbackUnit?: ProviderEquipmentUnit | null,
-  ) {
-    const rowsOnSpace = assignments.filter(
-      (row) => row.equipmentId === targetEqId && row.spaceId === nextSpaceId,
-    );
-    if (rowsOnSpace.length > 0) {
-      const sample = rowsOnSpace[0];
-      setAssignQuantity(String(rowsOnSpace.length));
-      setAssignIncludedInRate(sample.isIncludedInSpaceRate);
-      setAssignOverridePrice(
-        sample.overrideRentalPrice != null
-          ? String(sample.overrideRentalPrice)
-          : "",
-      );
-      return;
+  function startAssignEquipmentToSpace(group?: SpaceAssignmentGroup) {
+    setAssignError("");
+    setAssignNotice("");
+    setHighlightedSpaceId(group?.spaceId ?? null);
+    const nextDrafts: Record<string, SpaceAssignDraft> = {};
+    for (const space of matchingSpaces) {
+      const existing = spaceAssignmentBySpaceId.get(space.spaceId);
+      nextDrafts[space.spaceId] = {
+        quantity: existing ? String(existing.units.length) : "1",
+        isIncludedInSpaceRate: existing?.isIncludedInSpaceRate ?? false,
+        overrideRentalPrice:
+          existing?.overrideRentalPrice != null
+            ? String(existing.overrideRentalPrice)
+            : "",
+      };
     }
-    const unitExisting = fallbackUnit
-      ? assignmentByUnitId.get(fallbackUnit.unitId)
-      : undefined;
-    setAssignQuantity("1");
-    setAssignIncludedInRate(unitExisting?.isIncludedInSpaceRate ?? false);
-    setAssignOverridePrice(
-      unitExisting?.overrideRentalPrice != null
-        ? String(unitExisting.overrideRentalPrice)
-        : "",
-    );
-  }
-
-  function startAssignEquipmentToSpace(preferredSpaceId?: string, preferredEquipmentId?: string) {
-    if (!equipment) return;
-    const targetEqId = preferredEquipmentId ?? equipment.equipmentId;
-    const initialSpaceId = preferredSpaceId ?? spaces[0]?.spaceId ?? "";
-    setAssignError("");
-    setAssigningUnit(null);
-    setAssignTargetEquipmentId(targetEqId);
-    setAssignSpaceId(initialSpaceId);
-    syncSpaceAssignmentDraft(targetEqId, initialSpaceId, null);
+    setSpaceDrafts(nextDrafts);
     setAssignModalOpen(true);
   }
 
-  function startAssignUnit(unit: ProviderEquipmentUnit) {
-    if (!equipment) return;
-    const targetEqId = unit.equipmentId ?? equipment.equipmentId;
-    const current = assignmentByUnitId.get(unit.unitId);
-    const initialSpaceId = current?.spaceId ?? spaces[0]?.spaceId ?? "";
-    setAssignError("");
-    setAssigningUnit(unit);
-    setAssignTargetEquipmentId(targetEqId);
-    setAssignSpaceId(initialSpaceId);
-    syncSpaceAssignmentDraft(targetEqId, initialSpaceId, unit);
-    setAssignModalOpen(true);
+  function updateSpaceDraft(
+    spaceId: string,
+    patch: Partial<SpaceAssignDraft>,
+  ) {
+    setSpaceDrafts((prev) => {
+      const current = prev[spaceId] ?? {
+        quantity: "1",
+        isIncludedInSpaceRate: false,
+        overrideRentalPrice: "",
+      };
+      return {
+        ...prev,
+        [spaceId]: { ...current, ...patch },
+      };
+    });
   }
 
-  function closeAssignModal() {
-    setAssignModalOpen(false);
-    setAssigningUnit(null);
-    setAssignError("");
-  }
-
-  async function handleSaveSpaceAssignment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!equipment || !assignSpaceId || assignBusy) return;
-    const targetEquipmentId =
-      assignTargetEquipmentId ||
-      assigningUnit?.equipmentId ||
-      equipment.equipmentId;
-    const desiredQuantity = Number.parseInt(assignQuantity, 10);
-    if (!Number.isFinite(desiredQuantity) || desiredQuantity < 1) {
-      setAssignError("Quantity must be at least 1.");
+  async function handleSaveSpaceRowAssignment(space: ProviderSpace) {
+    if (!equipment || savingSpaceId) return;
+    const draft = spaceDrafts[space.spaceId] ?? {
+      quantity: "1",
+      isIncludedInSpaceRate: false,
+      overrideRentalPrice: "",
+    };
+    const parsedQty = Number.parseInt(draft.quantity, 10);
+    if (!Number.isInteger(parsedQty) || parsedQty < 1) {
+      setAssignError(
+        `Quantity for "${space.name}" must be an integer of at least 1.`,
+      );
       return;
     }
     const parsedOverride =
-      assignOverridePrice.trim() === "" ? null : Number(assignOverridePrice);
+      draft.overrideRentalPrice.trim() === ""
+        ? null
+        : Number(draft.overrideRentalPrice);
     if (
+      !draft.isIncludedInSpaceRate &&
       parsedOverride !== null &&
       (!Number.isFinite(parsedOverride) || parsedOverride < 0)
     ) {
-      setAssignError("Override rental price must be zero or greater.");
+      setAssignError(
+        `Override rental price for "${space.name}" must be zero or greater.`,
+      );
       return;
     }
 
-    setAssignBusy(true);
+    setSavingSpaceId(space.spaceId);
     setAssignError("");
+    setAssignNotice("");
     try {
-      const currentUnitAssignment = assigningUnit
-        ? assignmentByUnitId.get(assigningUnit.unitId)
-        : undefined;
-      // If opened from an assigned physical unit and switching it to another space, release it from the old space first
-      if (
-        assigningUnit &&
-        currentUnitAssignment &&
-        currentUnitAssignment.spaceId !== assignSpaceId
-      ) {
+      const existingCount =
+        spaceAssignmentBySpaceId.get(space.spaceId)?.units.length ?? 0;
+      if (parsedQty < existingCount) {
         await removeMyProviderEquipmentFromSpace(
-          targetEquipmentId,
-          currentUnitAssignment.spaceId,
-          { unitIds: [assigningUnit.unitId] },
+          equipment.equipmentId,
+          space.spaceId,
+          { quantity: existingCount - parsedQty },
         );
       }
-
-      const currentlyAssignedCount = assignments.filter(
-        (row) =>
-          row.equipmentId === targetEquipmentId &&
-          row.spaceId === assignSpaceId,
-      ).length;
-
-      if (desiredQuantity < currentlyAssignedCount) {
-        await removeMyProviderEquipmentFromSpace(
-          targetEquipmentId,
-          assignSpaceId,
-          { quantity: currentlyAssignedCount - desiredQuantity },
-        );
-      }
-
-      await assignMyProviderEquipmentToSpace(targetEquipmentId, assignSpaceId, {
-        quantity: desiredQuantity,
-        isIncludedInSpaceRate: assignIncludedInRate,
-        overrideRentalPrice: assignIncludedInRate ? null : parsedOverride,
-      });
-      await reloadAssignments();
-      closeAssignModal();
-    } catch (err) {
-      setAssignError(errorMessage(err, "Could not update space assignment."));
-    } finally {
-      setAssignBusy(false);
-    }
-  }
-
-  async function handleUnassignSingleUnit() {
-    if (!equipment || !assigningUnit || assignBusy) return;
-    const current = assignmentByUnitId.get(assigningUnit.unitId);
-    if (!current) return;
-    const targetEquipmentId = assigningUnit.equipmentId ?? equipment.equipmentId;
-    setAssignBusy(true);
-    setAssignError("");
-    try {
-      await removeMyProviderEquipmentFromSpace(
-        targetEquipmentId,
-        current.spaceId,
-        { unitIds: [assigningUnit.unitId] },
+      await assignMyProviderEquipmentToSpace(
+        equipment.equipmentId,
+        space.spaceId,
+        {
+          quantity: parsedQty,
+          isIncludedInSpaceRate: draft.isIncludedInSpaceRate,
+          overrideRentalPrice: draft.isIncludedInSpaceRate
+            ? null
+            : parsedOverride,
+        },
       );
       await reloadAssignments();
-      closeAssignModal();
+      setAssignNotice(
+        `Saved assignment for "${space.name}" (${parsedQty} ${parsedQty === 1 ? "unit" : "units"}).`,
+      );
     } catch (err) {
-      setAssignError(errorMessage(err, "Could not remove unit from space."));
+      setAssignError(
+        errorMessage(err, `Could not update assignment for "${space.name}".`),
+      );
     } finally {
-      setAssignBusy(false);
+      setSavingSpaceId(null);
     }
   }
 
-  async function handleUnassignAllFromSpace(spaceIdToClear?: string, equipmentIdToClear?: string) {
-    if (!equipment || assignBusy) return;
-    const targetSpaceId = spaceIdToClear ?? assignSpaceId;
-    const targetEquipmentId =
-      equipmentIdToClear ||
-      assignTargetEquipmentId ||
-      assigningUnit?.equipmentId ||
-      equipment.equipmentId;
-    if (!targetSpaceId) return;
-    setAssignBusy(true);
-    setAssignError("");
+  function startRemoveSpaceAssignment(group: SpaceAssignmentGroup) {
+    setRemoveError("");
+    setRemovingSpaceGroup(group);
+    setRemoveMode("quantity");
+    setRemoveQuantity(String(group.units.length));
+    setRemoveUnitIds(group.units.map((u) => u.unitId));
+  }
+
+  async function handleConfirmRemoveSpaceAssignment(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    if (!equipment || !removingSpaceGroup || removeBusy) return;
+
+    if (removeMode === "quantity") {
+      const parsedQty = Number.parseInt(removeQuantity, 10);
+      if (
+        !Number.isInteger(parsedQty) ||
+        parsedQty < 1 ||
+        parsedQty > removingSpaceGroup.units.length
+      ) {
+        setRemoveError(
+          `Quantity must be between 1 and ${removingSpaceGroup.units.length}.`,
+        );
+        return;
+      }
+      setRemoveBusy(true);
+      setRemoveError("");
+      try {
+        await removeMyProviderEquipmentFromSpace(
+          equipment.equipmentId,
+          removingSpaceGroup.spaceId,
+          { quantity: parsedQty },
+        );
+        await reloadAssignments();
+        setRemovingSpaceGroup(null);
+      } catch (err) {
+        setRemoveError(errorMessage(err, "Could not remove space assignment."));
+      } finally {
+        setRemoveBusy(false);
+      }
+      return;
+    }
+
+    if (removeUnitIds.length === 0) {
+      setRemoveError("Select at least one unit to unassign.");
+      return;
+    }
+
+    setRemoveBusy(true);
+    setRemoveError("");
     try {
-      await removeMyProviderEquipmentFromSpace(targetEquipmentId, targetSpaceId);
+      await removeMyProviderEquipmentFromSpace(
+        equipment.equipmentId,
+        removingSpaceGroup.spaceId,
+        { unitIds: removeUnitIds },
+      );
       await reloadAssignments();
-      if (assignModalOpen) closeAssignModal();
+      setRemovingSpaceGroup(null);
     } catch (err) {
-      setAssignError(errorMessage(err, "Could not remove space assignment."));
+      setRemoveError(errorMessage(err, "Could not remove space assignment."));
     } finally {
-      setAssignBusy(false);
+      setRemoveBusy(false);
     }
   }
 
@@ -406,10 +462,10 @@ export function EquipmentDetailsModal({
       : [
           {
             unitId: equipment.unitId ?? equipment.equipmentId,
-            serialNumber: equipment.serialNumber,
-            status: equipment.status,
-            conditionStatus: equipment.conditionStatus,
-            statusNote: equipment.statusNote,
+            serialNumber: equipment.serialNumber ?? null,
+            status: equipment.status ?? "ACTIVE",
+            conditionStatus: equipment.conditionStatus ?? "GOOD",
+            statusNote: equipment.statusNote ?? null,
           },
         ];
 
@@ -721,65 +777,6 @@ export function EquipmentDetailsModal({
 
   const specifications = parseSpecifications(equipment.specificationsJson);
 
-  const activeModalEquipmentId =
-    assignTargetEquipmentId ||
-    assigningUnit?.equipmentId ||
-    equipment.equipmentId;
-  const assignedRowsForSelectedSpace = assignments.filter(
-    (row) =>
-      row.equipmentId === activeModalEquipmentId &&
-      row.spaceId === assignSpaceId,
-  );
-  const unassignedEligibleUnitsCount = unitList.filter((u) => {
-    const eqId = u.equipmentId ?? equipment.equipmentId;
-    if (eqId !== activeModalEquipmentId) return false;
-    const isGoodActive =
-      u.status.toUpperCase() === "ACTIVE" &&
-      u.conditionStatus.toUpperCase() === "GOOD";
-    if (!isGoodActive) return false;
-    const existing = assignmentByUnitId.get(u.unitId);
-    if (!existing) return true;
-    // If switching this exact unit from another space, it becomes eligible once unassigned
-    return Boolean(
-      assigningUnit &&
-        assigningUnit.unitId === u.unitId &&
-        existing.spaceId !== assignSpaceId,
-    );
-  }).length;
-  const maxAssignableForSelectedSpace =
-    assignedRowsForSelectedSpace.length + unassignedEligibleUnitsCount;
-
-  const groupedSpaceAssignments = Array.from(
-    assignments.reduce((map, row) => {
-      const key = `${row.equipmentId}::${row.spaceId}`;
-      const existing = map.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        map.set(key, {
-          key,
-          equipmentId: row.equipmentId,
-          spaceId: row.spaceId,
-          spaceName: row.spaceName,
-          spaceType: row.spaceType,
-          isIncludedInSpaceRate: row.isIncludedInSpaceRate,
-          overrideRentalPrice: row.overrideRentalPrice,
-          count: 1,
-        });
-      }
-      return map;
-    }, new Map<string, {
-      key: string;
-      equipmentId: string;
-      spaceId: string;
-      spaceName: string;
-      spaceType: string;
-      isIncludedInSpaceRate: boolean;
-      overrideRentalPrice?: number | null;
-      count: number;
-    }>()).values(),
-  );
-
   return (
     <>
       <div
@@ -1022,72 +1019,18 @@ export function EquipmentDetailsModal({
                     Equipment units ({unitList.length})
                   </h3>
                   <p className="text-xs text-[#64665f]">
-                    Manage serial numbers, space assignments, status notes, deactivation, or deletion.
+                    Manage serial numbers, status notes, deactivation, or deletion per unit.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startAssignEquipmentToSpace()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#39724b] bg-white px-3 text-xs font-semibold text-[#39724b] transition-colors hover:bg-[#eef5f0]"
-                  >
-                    <Link2 size={14} />
-                    Assign to space
-                  </button>
-                  <button
-                    type="button"
-                    onClick={startAddUnit}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e]"
-                  >
-                    <Plus size={14} />
-                    Add serial
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={startAddUnit}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e]"
+                >
+                  <Plus size={14} />
+                  Add serial
+                </button>
               </div>
-
-              {groupedSpaceAssignments.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-[#eeeeea] bg-[#fcfcfa] px-4 py-2.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64665f]">
-                    Assigned spaces:
-                  </span>
-                  {groupedSpaceAssignments.map((group) => (
-                    <span
-                      key={group.key}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#d5e3d8] bg-[#eef5f0] px-2.5 py-1 text-xs text-[#264d32]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startAssignEquipmentToSpace(
-                            group.spaceId,
-                            group.equipmentId,
-                          )
-                        }
-                        className="font-medium hover:underline"
-                        title="Edit quantity or rate for this space"
-                      >
-                        {group.spaceName} ({group.count}{" "}
-                        {group.count === 1 ? "unit" : "units"})
-                      </button>
-                      <button
-                        type="button"
-                        disabled={assignBusy}
-                        onClick={() =>
-                          void handleUnassignAllFromSpace(
-                            group.spaceId,
-                            group.equipmentId,
-                          )
-                        }
-                        aria-label={`Remove all units from ${group.spaceName}`}
-                        title={`Remove all units from ${group.spaceName}`}
-                        className="rounded-full p-0.5 text-[#a34d42] hover:bg-[#fbefed] disabled:opacity-50"
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
 
               {unitError && !addingUnit && !editingUnit && !deactivatingUnit && !deletingUnit && (
                 <p
@@ -1099,11 +1042,10 @@ export function EquipmentDetailsModal({
               )}
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-150 border-collapse text-left text-sm">
+                <table className="w-full min-w-130 border-collapse text-left text-sm">
                   <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.06em] text-[#777973]">
                     <tr>
                       <th className="px-4 py-2.5">Serial number</th>
-                      <th className="px-3 py-2.5">Assigned space</th>
                       <th className="px-3 py-2.5">Condition</th>
                       <th className="px-3 py-2.5">Status</th>
                       <th className="px-4 py-2.5 text-right">Actions</th>
@@ -1113,16 +1055,14 @@ export function EquipmentDetailsModal({
                     {unitList.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={5}
+                          colSpan={4}
                           className="px-4 py-8 text-center text-xs text-[#777973]"
                         >
                           No serial units yet. Click &ldquo;Add serial&rdquo; to add one.
                         </td>
                       </tr>
                     ) : (
-                      unitList.map((unit) => {
-                        const assigned = assignmentByUnitId.get(unit.unitId);
-                        return (
+                      unitList.map((unit) => (
                         <tr key={unit.unitId} className="hover:bg-[#fcfcfa]">
                           <td className="px-4 py-3">
                             <p className="font-mono text-xs font-semibold text-[#20221f]">
@@ -1132,25 +1072,6 @@ export function EquipmentDetailsModal({
                               <p className="mt-0.5 text-xs text-[#686a64]">
                                 {unit.statusNote}
                               </p>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 text-xs">
-                            {assigned ? (
-                              <div>
-                                <p className="font-medium text-[#20221f]">
-                                  {assigned.spaceName}
-                                </p>
-                                <p className="text-[11px] text-[#686a64]">
-                                  {assigned.spaceType} ·{" "}
-                                  {assigned.isIncludedInSpaceRate
-                                    ? "Included in rate"
-                                    : assigned.overrideRentalPrice != null
-                                      ? `${formatVndPrice(assigned.overrideRentalPrice)}/booking`
-                                      : "Base rental rate"}
-                                </p>
-                              </div>
-                            ) : (
-                              <span className="text-[#858680]">Unassigned</span>
                             )}
                           </td>
                           <td className="px-3 py-3">
@@ -1169,19 +1090,6 @@ export function EquipmentDetailsModal({
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex justify-end gap-1">
-                              <button
-                                type="button"
-                                onClick={() => startAssignUnit(unit)}
-                                title={
-                                  assigned
-                                    ? "Change or remove space assignment"
-                                    : "Assign unit to studio or darkroom"
-                                }
-                                aria-label={`Assign space for unit ${unit.serialNumber || unit.unitId}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-md text-[#39724b] hover:bg-[#e5f0e8]"
-                              >
-                                <Link2 size={14} />
-                              </button>
                               <button
                                 type="button"
                                 onClick={() => startEditUnit(unit)}
@@ -1227,8 +1135,130 @@ export function EquipmentDetailsModal({
                             </div>
                           </td>
                         </tr>
-                        );
-                      })
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* 5. Assign equipment to spaces */}
+            <section className="overflow-hidden rounded-lg border border-[#e0e0da] bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eeeeea] bg-[#fafaf8] px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#20221f]">
+                    Assign equipment ({spaceAssignmentGroups.length})
+                  </h3>
+                  <p className="text-xs text-[#64665f]">
+                    Assign equipment units to{" "}
+                    {normalizedEquipmentType === "STUDIO"
+                      ? "studios"
+                      : normalizedEquipmentType === "DARKROOM"
+                        ? "darkrooms"
+                        : "studios or darkrooms"}{" "}
+                    by quantity and configure pricing.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => startAssignEquipmentToSpace()}
+                  disabled={matchingSpaces.length === 0 || unitList.length === 0}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#39724b] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#2f603e] disabled:opacity-50"
+                >
+                  <Link2 size={14} />
+                  Assign to space
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-130 border-collapse text-left text-sm">
+                  <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.06em] text-[#777973]">
+                    <tr>
+                      <th className="px-4 py-2.5">Space</th>
+                      <th className="px-3 py-2.5">Quantity</th>
+                      <th className="px-3 py-2.5">Pricing</th>
+                      <th className="px-4 py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#eeeeea]">
+                    {spaceAssignmentGroups.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-4 py-8 text-center text-xs text-[#777973]"
+                        >
+                          {matchingSpaces.length === 0
+                            ? `No ${normalizedEquipmentType ? normalizedEquipmentType.toLowerCase() : "studio or darkroom"} spaces found yet.`
+                            : 'This equipment is not assigned to any space yet. Click "Assign to space" to assign.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      spaceAssignmentGroups.map((group) => (
+                        <tr key={group.spaceId} className="hover:bg-[#fcfcfa]">
+                          <td className="px-4 py-3">
+                            <p className="text-sm font-semibold text-[#20221f]">
+                              {group.spaceName}
+                            </p>
+                            <p className="text-xs text-[#686a64]">
+                              {group.spaceType}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className="text-xs font-semibold text-[#20221f]">
+                              {group.units.length}{" "}
+                              {group.units.length === 1 ? "unit" : "units"}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[11px] text-[#686a64]">
+                              {group.units
+                                .map(
+                                  (u) =>
+                                    u.serialNumber || `#${u.unitId.slice(0, 8)}`,
+                                )
+                                .join(", ")}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3 text-xs text-[#343630]">
+                            {group.isIncludedInSpaceRate ? (
+                              <span className="inline-flex rounded-full bg-[#e5f0e8] px-2.5 py-0.5 font-semibold text-[#2f603e]">
+                                Included in space rate
+                              </span>
+                            ) : group.overrideRentalPrice != null ? (
+                              <span>
+                                Override:{" "}
+                                <strong className="font-semibold text-[#20221f]">
+                                  {formatVndPrice(group.overrideRentalPrice)}
+                                </strong>
+                              </span>
+                            ) : (
+                              <span className="text-[#686a64]">
+                                Base rental rate
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => startAssignEquipmentToSpace(group)}
+                                title="Edit space assignment"
+                                aria-label={`Edit assignment for ${group.spaceName}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-md text-[#555750] hover:bg-[#f0f0ec]"
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => startRemoveSpaceAssignment(group)}
+                                title="Remove from space"
+                                aria-label={`Remove from ${group.spaceName}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-md text-[#a34d42] hover:bg-[#fbefed]"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
                     )}
                   </tbody>
                 </table>
@@ -1611,216 +1641,415 @@ export function EquipmentDetailsModal({
         </div>
       )}
 
-      {/* Sub-modal: Assign equipment / unit to space */}
+      {/* Sub-modal: Assign equipment to spaces (table view, PUT /api/provider/equipment/{equipmentId}/spaces/{spaceId}) */}
       {assignModalOpen && (
         <div
           className="fixed inset-0 z-60 flex items-center justify-center bg-[#171815]/45 p-4"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !assignBusy) {
-              closeAssignModal();
+            if (event.target === event.currentTarget && !savingSpaceId) {
+              setAssignModalOpen(false);
             }
           }}
         >
           <section
             role="dialog"
             aria-modal="true"
-            aria-labelledby="assign-unit-title"
-            className="w-full max-w-md overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+            aria-labelledby="assign-equipment-title"
+            className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 border-b border-[#eeeeea] px-5 py-4">
               <div>
-                <h3
-                  id="assign-unit-title"
-                  className="text-base font-semibold text-[#20221f]"
-                >
-                  Space assignment
-                </h3>
-                <p className="mt-0.5 text-xs text-[#64665f]">
-                  {assigningUnit ? (
-                    <span className="font-mono">
-                      {assigningUnit.serialNumber ||
-                        `#${assigningUnit.unitId.slice(0, 8)}`}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3
+                    id="assign-equipment-title"
+                    className="text-base font-semibold text-[#20221f]"
+                  >
+                    Assign equipment to{" "}
+                    {normalizedEquipmentType === "STUDIO"
+                      ? "Studios"
+                      : normalizedEquipmentType === "DARKROOM"
+                        ? "Darkrooms"
+                        : "Spaces"}
+                  </h3>
+                  {normalizedEquipmentType && (
+                    <span className="inline-flex rounded-full bg-[#eef5f0] px-2.5 py-0.5 text-[11px] font-semibold text-[#2f603e]">
+                      {normalizedEquipmentType}
                     </span>
-                  ) : (
-                    equipment.name
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-[#64665f]">
+                  {equipment.name} · Total units:{" "}
+                  <strong className="font-semibold text-[#20221f]">
+                    {unitList.length}
+                  </strong>{" "}
+                  · Assigned:{" "}
+                  <strong className="font-semibold text-[#20221f]">
+                    {assignments.length}
+                  </strong>{" "}
+                  · Unassigned:{" "}
+                  <strong className="font-semibold text-[#2f603e]">
+                    {Math.max(0, unitList.length - assignments.length)}
+                  </strong>
+                  {equipment.rentalPrice != null && (
+                    <>
+                      {" "}
+                      · Base rate:{" "}
+                      <strong className="font-semibold text-[#20221f]">
+                        {formatVndPrice(equipment.rentalPrice)}
+                      </strong>
+                    </>
                   )}
                 </p>
               </div>
               <button
                 type="button"
-                disabled={assignBusy}
-                onClick={closeAssignModal}
+                disabled={Boolean(savingSpaceId)}
+                onClick={() => setAssignModalOpen(false)}
                 aria-label="Close"
                 className="flex h-7 w-7 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
               >
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={(event) => void handleSaveSpaceAssignment(event)}>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4">
+              {assignError && (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-xs text-[#9c4339]"
+                >
+                  {assignError}
+                </p>
+              )}
+              {assignNotice && (
+                <p
+                  role="status"
+                  className="mb-3 rounded-md border border-[#c3decb] bg-[#eef5f0] px-3 py-2 text-xs text-[#2f603e]"
+                >
+                  {assignNotice}
+                </p>
+              )}
+
+              {matchingSpaces.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[#d8d8d1] bg-[#fafaf8] px-4 py-10 text-center text-xs text-[#777973]">
+                  No{" "}
+                  {normalizedEquipmentType
+                    ? normalizedEquipmentType.toLowerCase()
+                    : "studio or darkroom"}{" "}
+                  spaces found yet. Create a space first to assign this
+                  equipment.
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-[#e0e0da]">
+                  <table className="w-full min-w-170 border-collapse text-left text-sm">
+                    <thead className="bg-[#f8f8f5] text-xs font-semibold uppercase tracking-[0.06em] text-[#777973]">
+                      <tr>
+                        <th className="px-4 py-2.5">Space</th>
+                        <th className="w-28 px-3 py-2.5">Quantity</th>
+                        <th className="px-3 py-2.5">Pricing</th>
+                        <th className="w-28 px-4 py-2.5 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#eeeeea]">
+                      {matchingSpaces.map((space) => {
+                        const existing = spaceAssignmentBySpaceId.get(
+                          space.spaceId,
+                        );
+                        const draft = spaceDrafts[space.spaceId] ?? {
+                          quantity: existing
+                            ? String(existing.units.length)
+                            : "1",
+                          isIncludedInSpaceRate:
+                            existing?.isIncludedInSpaceRate ?? false,
+                          overrideRentalPrice:
+                            existing?.overrideRentalPrice != null
+                              ? String(existing.overrideRentalPrice)
+                              : "",
+                        };
+                        const isSavingThis = savingSpaceId === space.spaceId;
+                        const isHighlighted =
+                          highlightedSpaceId === space.spaceId;
+                        return (
+                          <tr
+                            key={space.spaceId}
+                            className={
+                              isHighlighted
+                                ? "bg-[#f3f8f4]"
+                                : "hover:bg-[#fcfcfa]"
+                            }
+                          >
+                            <td className="px-4 py-3 align-top">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="text-sm font-semibold text-[#20221f]">
+                                  {space.name}
+                                </p>
+                                {existing && (
+                                  <span className="inline-flex rounded-full bg-[#e5f0e8] px-2 py-0.5 text-[10px] font-semibold text-[#2f603e]">
+                                    Assigned: {existing.units.length}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-[#686a64]">
+                                {space.type}
+                                {space.address ? ` · ${space.address}` : ""}
+                              </p>
+                            </td>
+                            <td className="px-3 py-3 align-top">
+                              <input
+                                type="number"
+                                aria-label={`Quantity for ${space.name}`}
+                                min={1}
+                                max={Math.max(1, unitList.length)}
+                                step={1}
+                                disabled={Boolean(savingSpaceId)}
+                                value={draft.quantity}
+                                onChange={(event) =>
+                                  updateSpaceDraft(space.spaceId, {
+                                    quantity: event.target.value,
+                                  })
+                                }
+                                className="h-9 w-22 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-sm text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15 disabled:bg-[#f5f5f1]"
+                              />
+                            </td>
+                            <td className="px-3 py-3 align-top">
+                              <div className="space-y-2">
+                                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#343630]">
+                                  <input
+                                    type="checkbox"
+                                    disabled={Boolean(savingSpaceId)}
+                                    checked={draft.isIncludedInSpaceRate}
+                                    onChange={(event) =>
+                                      updateSpaceDraft(space.spaceId, {
+                                        isIncludedInSpaceRate:
+                                          event.target.checked,
+                                      })
+                                    }
+                                    className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
+                                  />
+                                  Included in space rate
+                                </label>
+                                {!draft.isIncludedInSpaceRate && (
+                                  <input
+                                    type="number"
+                                    aria-label={`Override rental price for ${space.name}`}
+                                    min={0}
+                                    step="1000"
+                                    disabled={Boolean(savingSpaceId)}
+                                    value={draft.overrideRentalPrice}
+                                    onChange={(event) =>
+                                      updateSpaceDraft(space.spaceId, {
+                                        overrideRentalPrice:
+                                          event.target.value,
+                                      })
+                                    }
+                                    placeholder={
+                                      equipment.rentalPrice != null
+                                        ? `Override (base ${equipment.rentalPrice.toLocaleString("vi-VN")} VND)`
+                                        : "Override price (optional)"
+                                    }
+                                    className="h-9 w-full min-w-44 rounded-md border border-[#d8d8d1] bg-white px-2.5 text-xs text-[#343630] outline-none transition-colors focus:border-[#39724b] focus:ring-2 focus:ring-[#39724b]/15 disabled:bg-[#f5f5f1]"
+                                  />
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-right align-top">
+                              <Button
+                                type="button"
+                                variant={existing ? "outlinePrimary" : "primary"}
+                                disabled={Boolean(savingSpaceId)}
+                                onClick={() =>
+                                  void handleSaveSpaceRowAssignment(space)
+                                }
+                                className="h-9 px-3 text-xs"
+                              >
+                                {isSavingThis
+                                  ? "Saving…"
+                                  : existing
+                                    ? "Update"
+                                    : "Assign"}
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <ModalActions className="px-5 py-3.5">
+              <Button
+                type="button"
+                variant="dark"
+                disabled={Boolean(savingSpaceId)}
+                onClick={() => setAssignModalOpen(false)}
+              >
+                Done
+              </Button>
+            </ModalActions>
+          </section>
+        </div>
+      )}
+
+      {/* Sub-modal: Remove equipment from space (DELETE /api/provider/equipment/{equipmentId}/spaces/{spaceId}) */}
+      {removingSpaceGroup && (
+        <div
+          className="fixed inset-0 z-60 flex items-center justify-center bg-[#171815]/45 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !removeBusy) {
+              setRemovingSpaceGroup(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-space-assignment-title"
+            className="w-full max-w-md overflow-hidden rounded-lg border border-[#e0e0da] bg-white shadow-xl"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#eeeeea] px-5 py-4">
+              <div>
+                <h3
+                  id="remove-space-assignment-title"
+                  className="text-base font-semibold text-[#20221f]"
+                >
+                  Remove from {removingSpaceGroup.spaceName}
+                </h3>
+                <p className="mt-0.5 text-xs text-[#64665f]">
+                  {removingSpaceGroup.units.length}{" "}
+                  {removingSpaceGroup.units.length === 1
+                    ? "unit currently assigned"
+                    : "units currently assigned"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={removeBusy}
+                onClick={() => setRemovingSpaceGroup(null)}
+                aria-label="Close"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[#64665f] hover:bg-[#f0f0ec]"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form
+              onSubmit={(event) =>
+                void handleConfirmRemoveSpaceAssignment(event)
+              }
+            >
               <div className="space-y-3.5 px-5 py-4">
-                {assignError && (
+                {removeError && (
                   <p
                     role="alert"
                     className="rounded-md border border-[#e6c3bd] bg-[#fbefed] px-3 py-2 text-xs text-[#9c4339]"
                   >
-                    {assignError}
+                    {removeError}
                   </p>
                 )}
-                {spaces.length === 0 ? (
-                  <p className="text-xs text-[#777973]">
-                    No studio or darkroom spaces found yet. Create a space first to assign equipment.
-                  </p>
-                ) : (
-                  <>
-                    <div className="grid gap-1.5">
-                      <label
-                        htmlFor="unit-assign-space"
-                        className="text-sm font-medium text-[#343630]"
-                      >
-                        Studio or darkroom <span className="text-[#a34d42]">*</span>
-                      </label>
-                      <select
-                        id="unit-assign-space"
-                        value={assignSpaceId}
-                        onChange={(event) => {
-                          const nextId = event.target.value;
-                          setAssignSpaceId(nextId);
-                          syncSpaceAssignmentDraft(
-                            activeModalEquipmentId,
-                            nextId,
-                            assigningUnit,
-                          );
-                        }}
-                        className={inputClassName}
-                      >
-                        {spaces.map((space) => (
-                          <option key={space.spaceId} value={space.spaceId}>
-                            {space.name} ({space.type})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
 
-                    <div className="grid gap-1.5">
-                      <label
-                        htmlFor="unit-assign-quantity"
-                        className="text-sm font-medium text-[#343630]"
-                      >
-                        Assigned quantity <span className="text-[#a34d42]">*</span>
-                      </label>
-                      <input
-                        id="unit-assign-quantity"
-                        type="number"
-                        required
-                        min={1}
-                        max={Math.max(1, maxAssignableForSelectedSpace)}
-                        step={1}
-                        value={assignQuantity}
-                        onChange={(event) => setAssignQuantity(event.target.value)}
-                        className={inputClassName}
-                      />
-                      <p className="text-xs text-[#686a64]">
-                        Currently assigned to this space:{" "}
-                        <strong className="text-[#20221f]">
-                          {assignedRowsForSelectedSpace.length}
-                        </strong>{" "}
-                        · Available unassigned (ACTIVE &amp; GOOD):{" "}
-                        <strong className="text-[#20221f]">
-                          {unassignedEligibleUnitsCount}
-                        </strong>
-                      </p>
-                    </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemoveMode("quantity");
+                      setRemoveError("");
+                    }}
+                    className={`flex-1 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                      removeMode === "quantity"
+                        ? "border-[#39724b] bg-[#eef5f0] text-[#2f603e]"
+                        : "border-[#d8d8d1] bg-white text-[#555750] hover:bg-[#f5f5f1]"
+                    }`}
+                  >
+                    By quantity
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRemoveMode("units");
+                      setRemoveError("");
+                    }}
+                    className={`flex-1 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                      removeMode === "units"
+                        ? "border-[#39724b] bg-[#eef5f0] text-[#2f603e]"
+                        : "border-[#d8d8d1] bg-white text-[#555750] hover:bg-[#f5f5f1]"
+                    }`}
+                  >
+                    Select units
+                  </button>
+                </div>
 
-                    <label className="flex items-center gap-2 text-sm font-medium text-[#343630]">
-                      <input
-                        type="checkbox"
-                        checked={assignIncludedInRate}
-                        onChange={(event) =>
-                          setAssignIncludedInRate(event.target.checked)
-                        }
-                        className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
-                      />
-                      Included in space hourly rate
+                {removeMode === "quantity" ? (
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor="remove-assignment-quantity"
+                      className="text-sm font-medium text-[#343630]"
+                    >
+                      Quantity to remove <span className="text-[#a34d42]">*</span>
                     </label>
-
-                    {!assignIncludedInRate && (
-                      <div className="grid gap-1.5">
-                        <label
-                          htmlFor="unit-assign-override-price"
-                          className="text-sm font-medium text-[#343630]"
-                        >
-                          Override rental price (VND){" "}
-                          <span className="font-normal text-[#64665f]">
-                            (optional)
-                          </span>
-                        </label>
-                        <input
-                          id="unit-assign-override-price"
-                          type="number"
-                          min={0}
-                          step="1000"
-                          value={assignOverridePrice}
-                          onChange={(event) =>
-                            setAssignOverridePrice(event.target.value)
-                          }
-                          placeholder={
-                            equipment.rentalPrice != null
-                              ? `Leave blank to use base (${equipment.rentalPrice.toLocaleString("vi-VN")} VND)`
-                              : "Leave blank to use base price"
-                          }
-                          className={inputClassName}
-                        />
-                      </div>
-                    )}
-                  </>
+                    <input
+                      id="remove-assignment-quantity"
+                      type="number"
+                      required
+                      min={1}
+                      max={removingSpaceGroup.units.length}
+                      step={1}
+                      value={removeQuantity}
+                      onChange={(event) =>
+                        setRemoveQuantity(event.target.value)
+                      }
+                      className={inputClassName}
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-[#343630]">
+                      Select units to unassign:
+                    </p>
+                    <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-md border border-[#e0e0da] bg-[#fafaf8] p-2.5">
+                      {removingSpaceGroup.units.map((u) => {
+                        const checked = removeUnitIds.includes(u.unitId);
+                        return (
+                          <label
+                            key={u.unitId}
+                            className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-xs hover:bg-white"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => {
+                                setRemoveUnitIds((prev) =>
+                                  event.target.checked
+                                    ? [...prev, u.unitId]
+                                    : prev.filter((id) => id !== u.unitId),
+                                );
+                              }}
+                              className="h-4 w-4 rounded border-[#d8d8d1] accent-[#39724b]"
+                            />
+                            <span className="font-mono font-semibold text-[#20221f]">
+                              {u.serialNumber || `#${u.unitId.slice(0, 8)}`}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
               </div>
-              <ModalActions className="flex-wrap px-5 py-3.5">
-                {assigningUnit && assignmentByUnitId.has(assigningUnit.unitId) && (
-                  <Button
-                    type="button"
-                    variant="dangerOutline"
-                    className="sm:mr-auto"
-                    disabled={assignBusy}
-                    onClick={() => void handleUnassignSingleUnit()}
-                  >
-                    Unassign unit
-                  </Button>
-                )}
-                {(!assigningUnit || !assignmentByUnitId.has(assigningUnit.unitId)) &&
-                  assignedRowsForSelectedSpace.length > 0 && (
-                    <Button
-                      type="button"
-                      variant="dangerOutline"
-                      className="sm:mr-auto"
-                      disabled={assignBusy}
-                      onClick={() => void handleUnassignAllFromSpace()}
-                    >
-                      Remove all ({assignedRowsForSelectedSpace.length})
-                    </Button>
-                  )}
+              <ModalActions className="px-5 py-3.5">
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={assignBusy}
-                  onClick={closeAssignModal}
+                  disabled={removeBusy}
+                  onClick={() => setRemovingSpaceGroup(null)}
                 >
                   Cancel
                 </Button>
-                {spaces.length > 0 && (
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={
-                      assignBusy ||
-                      !assignSpaceId ||
-                      maxAssignableForSelectedSpace < 1
-                    }
-                  >
-                    {assignBusy ? "Saving…" : "Save assignment"}
-                  </Button>
-                )}
+                <Button type="submit" variant="dangerOutline" disabled={removeBusy}>
+                  {removeBusy ? "Removing…" : "Remove assignment"}
+                </Button>
               </ModalActions>
             </form>
           </section>

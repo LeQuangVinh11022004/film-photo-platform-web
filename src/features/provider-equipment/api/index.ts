@@ -31,7 +31,12 @@ function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 				imageUrl: providerSpaceImageUrl(img.imageUrl) ?? img.imageUrl,
 			}))
 		: [];
-	const units = Array.isArray(item.units) ? item.units : [];
+	const units = Array.isArray(item.units)
+		? item.units.map((u) => ({
+				...u,
+				equipmentId: u.equipmentId ?? item.equipmentId,
+			}))
+		: [];
 	const primaryUnit = units[0];
 	const hasActiveUnit = units.some(
 		(u) => (u.status ?? "").toUpperCase() === "ACTIVE",

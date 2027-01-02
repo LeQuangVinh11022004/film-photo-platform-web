@@ -12,6 +12,7 @@ export type {
 	ProviderEquipmentConditionStatus,
 	ProviderEquipmentCreateRequest,
 	ProviderEquipmentImage,
+	ProviderEquipmentSpaceAssignmentRequest,
 	ProviderEquipmentStatus,
 	ProviderEquipmentUnit,
 	ProviderEquipmentUnitRequest,

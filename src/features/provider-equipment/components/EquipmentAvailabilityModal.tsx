@@ -169,10 +169,10 @@ export function EquipmentAvailabilityModal({
         {
           unitId: equipment.unitId,
           equipmentId: equipment.equipmentId,
-          serialNumber: equipment.serialNumber,
-          status: equipment.status,
-          conditionStatus: equipment.conditionStatus,
-          statusNote: equipment.statusNote,
+          serialNumber: equipment.serialNumber ?? null,
+          status: equipment.status ?? "ACTIVE",
+          conditionStatus: equipment.conditionStatus ?? "GOOD",
+          statusNote: equipment.statusNote ?? null,
         },
       ];
     }
