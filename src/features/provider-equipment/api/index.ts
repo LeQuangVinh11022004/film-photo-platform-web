@@ -18,9 +18,11 @@ import type {
 	ProviderEquipmentAvailabilityRequest,
 	ProviderEquipmentCatalogRequest,
 	ProviderEquipmentCreateRequest,
+	ProviderEquipmentSpaceAssignmentRequest,
 	ProviderEquipmentUnit,
 	ProviderEquipmentUnitRequest,
 	ProviderEquipmentUpdateRequest,
+	RemoveProviderEquipmentFromSpaceParams,
 } from "../types";
 
 function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
@@ -30,7 +32,12 @@ function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 				imageUrl: providerSpaceImageUrl(img.imageUrl) ?? img.imageUrl,
 			}))
 		: [];
-	const units = Array.isArray(item.units) ? item.units : [];
+	const units = Array.isArray(item.units)
+		? item.units.map((u) => ({
+				...u,
+				equipmentId: u.equipmentId ?? item.equipmentId,
+			}))
+		: [];
 	const primaryImage = item.imageUrl
 		? providerSpaceImageUrl(item.imageUrl)
 		: (images[0]?.imageUrl ?? null);
@@ -197,6 +204,37 @@ export async function removeMyProviderEquipmentUnitFromSpace(
 ) {
 	await httpClient.delete(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}/spaces/${encodeURIComponent(spaceId)}`,
+	);
+}
+
+export async function assignMyProviderEquipmentToSpace(
+	equipmentId: string,
+	spaceId: string,
+	input: ProviderEquipmentSpaceAssignmentRequest,
+) {
+	await httpClient.put(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/spaces/${encodeURIComponent(spaceId)}`,
+		input,
+	);
+}
+
+export async function removeMyProviderEquipmentFromSpace(
+	equipmentId: string,
+	spaceId: string,
+	params?: RemoveProviderEquipmentFromSpaceParams,
+) {
+	const search = new URLSearchParams();
+	if (params?.quantity != null) {
+		search.set("quantity", String(params.quantity));
+	}
+	if (params?.unitIds && params.unitIds.length > 0) {
+		for (const unitId of params.unitIds) {
+			search.append("unitIds", unitId);
+		}
+	}
+	const queryString = search.toString();
+	await httpClient.delete(
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/spaces/${encodeURIComponent(spaceId)}${queryString ? `?${queryString}` : ""}`,
 	);
 }
 
