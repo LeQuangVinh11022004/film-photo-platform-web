@@ -133,13 +133,19 @@ function buildSlotsForDayWindow(
     dayEnd: number,
     config: BulkAvailabilityConfig,
     hourlyRate: number | null | undefined,
-): Array<{ startTime: string; endTime: string; price: number | null; minutes: number }> {
+    minSlotDurationMinutes = 15,
+): {
+    slots: Array<{ startTime: string; endTime: string; price: number | null; minutes: number }>;
+    belowMinDurationMinutes?: number;
+} {
     const result: Array<{ startTime: string; endTime: string; price: number | null; minutes: number }> = [];
-    if (dayEnd <= dayStart) return result;
+    if (dayEnd <= dayStart) return { slots: result };
 
     if (config.slotSizingMode === "fixedDuration") {
         const slotMinutes = config.slotDurationMinutes;
-        if (slotMinutes <= 0) return result;
+        if (slotMinutes < minSlotDurationMinutes) {
+            return { slots: result, belowMinDurationMinutes: slotMinutes };
+        }
         const slotPrice = hourlyRate == null ? null : ceilToThousand((slotMinutes / 60) * hourlyRate);
         let cursor = dayStart;
         while (cursor + slotMinutes <= dayEnd) {
@@ -151,18 +157,21 @@ function buildSlotsForDayWindow(
             });
             cursor += slotMinutes + config.breakMinutes;
         }
-        return result;
+        return { slots: result };
     }
 
     const totalBreak = (config.slotsPerDay - 1) * config.breakMinutes;
     const usableMinutes = dayEnd - dayStart - totalBreak;
-    if (usableMinutes <= 0) return result;
+    if (usableMinutes <= 0) return { slots: result };
 
     let slotMinutes = Math.floor(usableMinutes / config.slotsPerDay);
     if (config.roundToMinutes > 0) {
         slotMinutes = Math.floor(slotMinutes / config.roundToMinutes) * config.roundToMinutes;
     }
-    if (slotMinutes <= 0) return result;
+    if (slotMinutes <= 0) return { slots: result };
+    if (slotMinutes < minSlotDurationMinutes) {
+        return { slots: result, belowMinDurationMinutes: slotMinutes };
+    }
 
     const slotPrice = hourlyRate == null ? null : ceilToThousand((slotMinutes / 60) * hourlyRate);
     for (let i = 0; i < config.slotsPerDay; i++) {
@@ -176,7 +185,7 @@ function buildSlotsForDayWindow(
             minutes: slotMinutes,
         });
     }
-    return result;
+    return { slots: result };
 }
 
 function buildBulkAvailabilitySlots(
@@ -184,6 +193,7 @@ function buildBulkAvailabilitySlots(
     hourlyRate: number | null | undefined,
     daySchedule: DayScheduleMap,
     existingSlotKeys: Set<string>,
+    minBookingHours?: number | null,
 ): {
     slots: ProviderSpaceAvailabilityRequest[];
     dayGroupPreviews: Array<{
@@ -202,6 +212,13 @@ function buildBulkAvailabilitySlots(
         skippedDuplicatesCount: 0,
     };
 
+    const validMinBookingHours =
+        minBookingHours != null && Number.isFinite(minBookingHours) && minBookingHours > 0
+            ? minBookingHours
+            : null;
+    const minSlotDurationMinutes =
+        validMinBookingHours != null ? Math.max(15, Math.round(validMinBookingHours * 60)) : 15;
+
     if (!config.startDate || !config.endDate) {
         return { ...emptyResult, error: "Please select both start date and end date." };
     }
@@ -212,8 +229,14 @@ function buildBulkAvailabilitySlots(
         if (!Number.isInteger(config.slotsPerDay) || config.slotsPerDay < 1) {
             return { ...emptyResult, error: "Slots per day must be at least 1." };
         }
-    } else if (!Number.isInteger(config.slotDurationMinutes) || config.slotDurationMinutes < 15) {
-        return { ...emptyResult, error: "Slot duration must be at least 15 minutes." };
+    } else if (!Number.isInteger(config.slotDurationMinutes) || config.slotDurationMinutes < minSlotDurationMinutes) {
+        return {
+            ...emptyResult,
+            error:
+                validMinBookingHours != null
+                    ? `Slot duration must be at least ${minSlotDurationMinutes} minutes (${validMinBookingHours}h minimal booking hours).`
+                    : "Slot duration must be at least 15 minutes.",
+        };
     }
     if (config.breakMinutes < 0 || Number.isNaN(config.breakMinutes)) {
         return { ...emptyResult, error: "Break duration cannot be negative." };
@@ -228,8 +251,23 @@ function buildBulkAvailabilitySlots(
         if (manualStart == null || manualEnd == null || manualEnd <= manualStart) {
             return { ...emptyResult, error: "End time must be later than start time." };
         }
-        const sample = buildSlotsForDayWindow(manualStart, manualEnd, config, hourlyRate);
-        if (sample.length === 0) {
+        const sample = buildSlotsForDayWindow(
+            manualStart,
+            manualEnd,
+            config,
+            hourlyRate,
+            minSlotDurationMinutes,
+        );
+        if (sample.belowMinDurationMinutes != null) {
+            return {
+                ...emptyResult,
+                error:
+                    validMinBookingHours != null
+                        ? `Calculated slot duration (${sample.belowMinDurationMinutes} min) is below the space's minimal booking hours (${validMinBookingHours}h / ${minSlotDurationMinutes} min). Reduce slots per day or break duration.`
+                        : `Calculated slot duration (${sample.belowMinDurationMinutes} min) is below the minimum of ${minSlotDurationMinutes} minutes.`,
+            };
+        }
+        if (sample.slots.length === 0) {
             return {
                 ...emptyResult,
                 error: "Operating hours are too short for the requested slot configuration.",
@@ -240,6 +278,7 @@ function buildBulkAvailabilitySlots(
     const slots: ProviderSpaceAvailabilityRequest[] = [];
     let matchedDaysCount = 0;
     let skippedDuplicatesCount = 0;
+    let lowestBelowMinDuration: number | null = null;
 
     const previewGroups = new Map<
         string,
@@ -271,7 +310,20 @@ function buildBulkAvailabilitySlots(
                 const startMin = parseTimeToMinutes(activeStart);
                 const endMin = parseTimeToMinutes(activeEnd);
                 if (startMin != null && endMin != null && endMin > startMin) {
-                    const daySlots = buildSlotsForDayWindow(startMin, endMin, config, hourlyRate);
+                    const built = buildSlotsForDayWindow(
+                        startMin,
+                        endMin,
+                        config,
+                        hourlyRate,
+                        minSlotDurationMinutes,
+                    );
+                    if (built.belowMinDurationMinutes != null) {
+                        lowestBelowMinDuration =
+                            lowestBelowMinDuration == null
+                                ? built.belowMinDurationMinutes
+                                : Math.min(lowestBelowMinDuration, built.belowMinDurationMinutes);
+                    }
+                    const daySlots = built.slots;
                     if (daySlots.length > 0) {
                         matchedDaysCount += 1;
                         const windowLabel = `${activeStart} - ${activeEnd}`;
@@ -309,6 +361,15 @@ function buildBulkAvailabilitySlots(
     }
 
     if (matchedDaysCount === 0) {
+        if (lowestBelowMinDuration != null) {
+            return {
+                ...emptyResult,
+                error:
+                    validMinBookingHours != null
+                        ? `Calculated slot duration (${lowestBelowMinDuration} min) is below the space's minimal booking hours (${validMinBookingHours}h / ${minSlotDurationMinutes} min). Reduce slots per day or break duration.`
+                        : `Calculated slot duration (${lowestBelowMinDuration} min) is below the minimum of ${minSlotDurationMinutes} minutes.`,
+            };
+        }
         return {
             ...emptyResult,
             error: "No operating days in the selected date range fit the requested slot configuration.",
@@ -366,6 +427,15 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
         };
     });
 
+    const minBookingHours =
+        space?.minBookingHours != null &&
+        Number.isFinite(space.minBookingHours) &&
+        space.minBookingHours > 0
+            ? space.minBookingHours
+            : null;
+    const minSlotDurationMinutes =
+        minBookingHours != null ? Math.max(15, Math.round(minBookingHours * 60)) : 15;
+
     const [bulkConfig, setBulkConfig] = useState<BulkAvailabilityConfig>(() => ({
         startDate: "",
         endDate: "",
@@ -373,7 +443,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
         endTime: firstScheduledWindow?.endTime ?? "17:00",
         slotSizingMode: "fixedDuration",
         slotsPerDay: 2,
-        slotDurationMinutes: 120,
+        slotDurationMinutes: Math.max(120, minSlotDurationMinutes),
         breakMinutes: 30,
         roundToMinutes: 15,
         status: "AVAILABLE",
@@ -381,6 +451,14 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
         skipNonOperatingDays: true,
         skipExistingSlots: true,
     }));
+
+    useEffect(() => {
+        setBulkConfig((current) =>
+            current.slotDurationMinutes < minSlotDurationMinutes
+                ? { ...current, slotDurationMinutes: minSlotDurationMinutes }
+                : current,
+        );
+    }, [minSlotDurationMinutes]);
 
     const [editingAvailabilityId, setEditingAvailabilityId] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -452,8 +530,15 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
     }, [availability]);
 
     const bulkPreview = useMemo(
-        () => buildBulkAvailabilitySlots(bulkConfig, space?.hourlyRate, daySchedule, existingSlotKeys),
-        [bulkConfig, space?.hourlyRate, daySchedule, existingSlotKeys],
+        () =>
+            buildBulkAvailabilitySlots(
+                bulkConfig,
+                space?.hourlyRate,
+                daySchedule,
+                existingSlotKeys,
+                minBookingHours,
+            ),
+        [bulkConfig, space?.hourlyRate, daySchedule, existingSlotKeys, minBookingHours],
     );
 
     if (!isOpen || !space) return null;
@@ -622,6 +707,7 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
                             ID: {currentSpace.spaceId} · Default Rate:{" "}
                             <span className="font-semibold text-[#343630]">{formattedHourlyRate}</span>
                             {currentSpace.capacity != null ? ` · Capacity: ${currentSpace.capacity} people` : ""}
+                            {minBookingHours != null ? ` · Min booking: ${minBookingHours}h` : ""}
                         </p>
                     </div>
                     <button
@@ -1041,17 +1127,34 @@ export function ProviderSpaceAvailabilityModal({ space, isOpen, onClose }: Props
 
                                 {bulkConfig.slotSizingMode === "fixedDuration" ? (
                                     <label className="min-w-0 grid gap-1.5 text-xs font-medium text-[#555750] lg:col-span-2">
-                                        Slot duration (min)
+                                        <span>
+                                            Slot duration (min)
+                                            {minBookingHours != null && (
+                                                <span className="ml-1 font-normal text-[#686a64]">
+                                                    (min {minSlotDurationMinutes})
+                                                </span>
+                                            )}
+                                        </span>
                                         <input
                                             type="number"
-                                            min="15"
+                                            min={minSlotDurationMinutes}
                                             step="15"
                                             required
-                                            value={bulkConfig.slotDurationMinutes}
-                                            onChange={(event) =>
+                                            value={bulkConfig.slotDurationMinutes || ""}
+                                            onChange={(event) => {
+                                                const raw = event.target.value;
                                                 setBulkConfig((current) => ({
                                                     ...current,
-                                                    slotDurationMinutes: Math.max(15, Number(event.target.value) || 60),
+                                                    slotDurationMinutes: raw === "" ? 0 : Number(raw),
+                                                }));
+                                            }}
+                                            onBlur={() =>
+                                                setBulkConfig((current) => ({
+                                                    ...current,
+                                                    slotDurationMinutes: Math.max(
+                                                        minSlotDurationMinutes,
+                                                        current.slotDurationMinutes || minSlotDurationMinutes,
+                                                    ),
                                                 }))
                                             }
                                             className={fieldClassName}
