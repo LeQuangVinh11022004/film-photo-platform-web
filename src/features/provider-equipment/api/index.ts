@@ -18,7 +18,6 @@ import type {
 	ProviderEquipmentAvailabilityRequest,
 	ProviderEquipmentCatalogRequest,
 	ProviderEquipmentCreateRequest,
-	ProviderEquipmentSpaceAssignmentRequest,
 	ProviderEquipmentUnit,
 	ProviderEquipmentUnitRequest,
 	ProviderEquipmentUpdateRequest,
@@ -38,11 +37,36 @@ function normalizeEquipment(item: ProviderEquipment): ProviderEquipment {
 				equipmentId: u.equipmentId ?? item.equipmentId,
 			}))
 		: [];
+	const primaryUnit = units[0];
+	const hasActiveUnit = units.some(
+		(u) => (u.status ?? "").toUpperCase() === "ACTIVE",
+	);
+	const derivedStatus =
+		units.length > 0
+			? hasActiveUnit
+				? "ACTIVE"
+				: "INACTIVE"
+			: (item.status ?? "INACTIVE");
+	const goodActiveUnit = units.find(
+		(u) =>
+			(u.status ?? "").toUpperCase() === "ACTIVE" &&
+			(u.conditionStatus ?? "").toUpperCase() === "GOOD",
+	);
+	const derivedCondition =
+		goodActiveUnit?.conditionStatus ??
+		primaryUnit?.conditionStatus ??
+		item.conditionStatus ??
+		"GOOD";
 	const primaryImage = item.imageUrl
 		? providerSpaceImageUrl(item.imageUrl)
 		: (images[0]?.imageUrl ?? null);
 	return {
 		...item,
+		unitId: item.unitId ?? primaryUnit?.unitId,
+		serialNumber: item.serialNumber ?? primaryUnit?.serialNumber ?? null,
+		status: derivedStatus,
+		conditionStatus: derivedCondition,
+		statusNote: item.statusNote ?? primaryUnit?.statusNote ?? null,
 		imageUrl: primaryImage,
 		images,
 		units,
@@ -185,32 +209,10 @@ export async function listMyProviderSpaceEquipmentAssignments(spaceId: string) {
 	return response.data;
 }
 
-export async function assignMyProviderEquipmentUnitToSpace(
-	equipmentId: string,
-	unitId: string,
-	spaceId: string,
-	input: ProviderEquipmentAssignmentRequest,
-) {
-	await httpClient.put(
-		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}/spaces/${encodeURIComponent(spaceId)}`,
-		input,
-	);
-}
-
-export async function removeMyProviderEquipmentUnitFromSpace(
-	equipmentId: string,
-	unitId: string,
-	spaceId: string,
-) {
-	await httpClient.delete(
-		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/units/${encodeURIComponent(unitId)}/spaces/${encodeURIComponent(spaceId)}`,
-	);
-}
-
 export async function assignMyProviderEquipmentToSpace(
 	equipmentId: string,
 	spaceId: string,
-	input: ProviderEquipmentSpaceAssignmentRequest,
+	input: ProviderEquipmentAssignmentRequest,
 ) {
 	await httpClient.put(
 		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/spaces/${encodeURIComponent(spaceId)}`,
@@ -221,20 +223,19 @@ export async function assignMyProviderEquipmentToSpace(
 export async function removeMyProviderEquipmentFromSpace(
 	equipmentId: string,
 	spaceId: string,
-	params?: RemoveProviderEquipmentFromSpaceParams,
+	options?: RemoveProviderEquipmentFromSpaceParams,
 ) {
-	const search = new URLSearchParams();
-	if (params?.quantity != null) {
-		search.set("quantity", String(params.quantity));
+	const params: Record<string, unknown> = {};
+	if (options?.unitIds && options.unitIds.length > 0) {
+		params.unitIds = options.unitIds;
+	} else if (options?.quantity !== undefined) {
+		params.quantity = options.quantity;
 	}
-	if (params?.unitIds && params.unitIds.length > 0) {
-		for (const unitId of params.unitIds) {
-			search.append("unitIds", unitId);
-		}
-	}
-	const queryString = search.toString();
 	await httpClient.delete(
-		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/spaces/${encodeURIComponent(spaceId)}${queryString ? `?${queryString}` : ""}`,
+		`${endpoints.provider.equipment}/${encodeURIComponent(equipmentId)}/spaces/${encodeURIComponent(spaceId)}`,
+		Object.keys(params).length > 0
+			? { params, paramsSerializer: { indexes: null } }
+			: undefined,
 	);
 }
 
@@ -252,12 +253,9 @@ export async function deleteAllMyProviderEquipmentImages(equipmentId: string) {
 
 export async function deleteMyProviderEquipmentWithImages(equipmentId: string) {
 	const assignments = await listMyProviderEquipmentAssignments(equipmentId).catch(() => []);
-	for (const assignment of assignments) {
-		await removeMyProviderEquipmentUnitFromSpace(
-			equipmentId,
-			assignment.unitId,
-			assignment.spaceId,
-		);
+	const assignedSpaceIds = Array.from(new Set(assignments.map((a) => a.spaceId)));
+	for (const spaceId of assignedSpaceIds) {
+		await removeMyProviderEquipmentFromSpace(equipmentId, spaceId);
 	}
 	await deleteAllMyProviderEquipmentImages(equipmentId);
 	await deleteMyProviderEquipment(equipmentId);

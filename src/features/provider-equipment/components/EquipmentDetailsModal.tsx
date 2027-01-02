@@ -356,6 +356,15 @@ export function EquipmentDetailsModal({
     setAssignError("");
     setAssignNotice("");
     try {
+      const existingCount =
+        spaceAssignmentBySpaceId.get(space.spaceId)?.units.length ?? 0;
+      if (parsedQty < existingCount) {
+        await removeMyProviderEquipmentFromSpace(
+          equipment.equipmentId,
+          space.spaceId,
+          { quantity: existingCount - parsedQty },
+        );
+      }
       await assignMyProviderEquipmentToSpace(
         equipment.equipmentId,
         space.spaceId,

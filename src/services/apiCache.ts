@@ -204,11 +204,11 @@ export function invalidateCacheForMutation(url: string | undefined): void {
     return;
   }
   if (clean.startsWith("/provider/bookings")) {
-    invalidateByPrefixes(["/provider/bookings", "/provider/dashboard", "/provider/spaces"]);
+    invalidateByPrefixes(["/provider/bookings", "/provider/payments", "/provider/dashboard", "/provider/spaces"]);
     return;
   }
   if (clean.startsWith("/booking-cases")) {
-    invalidateByPrefixes(["/booking-cases", "/provider/bookings"]);
+    invalidateByPrefixes(["/booking-cases", "/provider/bookings", "/provider/payments"]);
     return;
   }
   if (clean.startsWith("/account")) {

@@ -481,18 +481,19 @@ Authorization: Bearer {{providerLogin.response.body.$.token}}
 GET {{baseUrl}}/provider/spaces/{{providerSpaceId}}/equipment-assignments
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
-### Assign provider equipment unit to space
-PUT {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}/spaces/{{providerSpaceId}}
+### Assign provider equipment to space (by quantity)
+PUT {{baseUrl}}/provider/equipment/{{equipmentId}}/spaces/{{providerSpaceId}}
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 Content-Type: application/json
 
 {
+  "quantity": 1,
   "isIncludedInSpaceRate": false,
   "overrideRentalPrice": 250000
 }
 
-### Remove provider equipment unit from space
-DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/units/{{equipmentUnitId}}/spaces/{{providerSpaceId}}
+### Remove provider equipment from space (optional ?quantity= or ?unitIds=)
+DELETE {{baseUrl}}/provider/equipment/{{equipmentId}}/spaces/{{providerSpaceId}}?quantity=1
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Update provider equipment
@@ -880,6 +881,10 @@ Content-Type: application/json
 
 ### List provider space reviews
 GET {{baseUrl}}/provider/reviews?page=1&pageSize=20
+Authorization: Bearer {{providerLogin.response.body.$.token}}
+
+### List provider payment & transaction history
+GET {{baseUrl}}/provider/payments?page=1&pageSize=20
 Authorization: Bearer {{providerLogin.response.body.$.token}}
 
 ### Reply to a provider space review

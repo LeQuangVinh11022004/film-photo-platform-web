@@ -17,10 +17,9 @@ import {
   addMyProviderEquipmentImage,
   addMyProviderEquipmentUnit,
   createMyProviderEquipment,
-  deleteAllMyProviderEquipmentImages,
-  deleteMyProviderEquipment,
   deleteMyProviderEquipmentImage,
   deleteMyProviderEquipmentImageById,
+  deleteMyProviderEquipmentWithImages,
   getMyProviderEquipment,
   listMyProviderEquipment,
   updateMyProviderEquipment,
@@ -375,10 +374,9 @@ export default function ProviderEquipmentPage() {
     setDeletingEquipment(true);
     setEquipmentError("");
     try {
-      await deleteAllMyProviderEquipmentImages(
+      await deleteMyProviderEquipmentWithImages(
         pendingDeleteEquipment.equipmentId,
       );
-      await deleteMyProviderEquipment(pendingDeleteEquipment.equipmentId);
 
       if (
         selectedEquipment?.equipmentId === pendingDeleteEquipment.equipmentId
